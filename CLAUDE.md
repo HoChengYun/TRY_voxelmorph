@@ -1,14 +1,14 @@
 # VoxelMorph × IXI 專案交接筆記
 
 > 給 Claude Code 的上下文文件。閱讀本文後應可直接接手任何子任務，無需重新詢問背景。
-> 最後更新：**2026-11-17**（11-17：消融第 4 顆 `mix_cascade_pyramid_dwp_ms1`（`--dwp`，④ 粗層 loss 改加在第 1 級）帶回 **0.8196**：回到不開的水準（rep2 0.8198，p = 0.40），50/51 位高於只開 `--dwp` → **合併版變低的主因是 ④ 放錯級**，③ detach 沒問題（手冊 §31.14.4）；改好之後合併又比單獨兩顆高約 0.003。同日 v3 三種去頭殼（1323 位、aparc+aseg 標籤、切分 1061／131／131）前處理在筆電開跑，見待辦 0c。11-13：合併版變低的消融帶回三顆（手冊 §31.14.1～3）：重練 rep2 **0.8198**（下降是真的；重練一次差 0.0006）、只開 `--rcn` **0.8200**（不是 RCN）、只開 `--dwp` **0.8161**（**是 DWP**）；拆兩級（`ASD/analyze_combo_ablation.py`）：有 `--dwp` 時第 2 級在 1/16、1/8 層多動 2～3 倍、細層少動 → 懷疑 ④「粗層 loss 只加在第 2 級」；第 4 顆 `mix_cascade_pyramid_dwp_ms1`（④ 改加在第 1 級，新選項 `--dwp-ms-stage first`）排上 AI。11-11 meeting 簡報 39 頁（`ASD/slides_src/2026-11-11_meeting/`）；原理筆記重寫、符號統一成 Φ／φ。11-04：11-04：RCN 只換成局部 NCC 帶回 **0.7894**（小腦修好；訓練每隔數千步崩一次），下一顆：RCN 原作只把 VTN 換成 VoxelMorph × 3（操作單 B4）；11-03：RCN 換真人 atlas（sub-0036）帶回：affine 0.6499 → **0.7976**，小腦白質 0.736 → 0.819（50/51 位高於 affine）；小腦比 atlas 暗的人才被撐大（兩個 atlas 都是），手冊 §31.11；11-02：照原作重現帶回 RCN **0.7602**（小腦白質低於 affine、被撐大 1.72 倍）、DWP **0.8104**（val 掃完 60 顆挑第 32 輪；小腦正常），手冊 §31.11；VoxelMorph 對照組改用論文設定的 mix_exp3；10-30：三種去顱骨那份資料 745 位正在虛擬機上跑，輸入 `orig.mgz`；IXI 等 FreeSurfer 跑完再併進 v3；筆電的 FSS_A001 已刪，見待辦 0c；🔴 10-29 meeting 老師紅字 4 頁記在待辦 0c、手冊 §32（p3 p 值定義、p8 只換去頭殼工具各訓練一顆、p15 加參數量、p17 細分標籤看殘留影響哪一區）；RCN、DWP 的原作／重現版／舊設定三方對照記在手冊 §31.10；更正：DWP 原作訓練量其實是 2.5 萬步（每輪 250 步）、平滑實際權重 0.5 × 2 = 1（§31.4、§31.9））
+> 最後更新：**2026-11-30**（11-29：消融第 5 顆（完整合併 `--rcn --dwp --dwp-ms-stage first`）帶回 **0.8188**，照事先定的挑選規則沒選上，**合併版定案用只開 `--rcn`**（0.8200，手冊 §31.14.5）；合併版比單獨的 cascade、pyramid、原版都好（§31.14.6）；下一顆在 v3 FreeSurfer 那組練合併版 `v3_freesurfer_cascade_pyramid_rcn`。ANTs 分工改了：AI 的 freesurfer 11-27 就停了，改到 5060ti；tigerbx 在筆電（待辦 0d p7）。11-17：消融第 4 顆 `mix_cascade_pyramid_dwp_ms1`（`--dwp`，④ 粗層 loss 改加在第 1 級）帶回 **0.8196**：回到不開的水準（rep2 0.8198，p = 0.40），50/51 位高於只開 `--dwp` → **合併版變低的主因是 ④ 放錯級**，③ detach 沒問題（手冊 §31.14.4）；改好之後合併又比單獨兩顆高約 0.003。同日 v3 三種去頭殼（1323 位、aparc+aseg 標籤、切分 1061／131／131）前處理在筆電開跑，見待辦 0c。11-13：合併版變低的消融帶回三顆（手冊 §31.14.1～3）：重練 rep2 **0.8198**（下降是真的；重練一次差 0.0006）、只開 `--rcn` **0.8200**（不是 RCN）、只開 `--dwp` **0.8161**（**是 DWP**）；拆兩級（`ASD/analyze_combo_ablation.py`）：有 `--dwp` 時第 2 級在 1/16、1/8 層多動 2～3 倍、細層少動 → 懷疑 ④「粗層 loss 只加在第 2 級」；第 4 顆 `mix_cascade_pyramid_dwp_ms1`（④ 改加在第 1 級，新選項 `--dwp-ms-stage first`）排上 AI。11-11 meeting 簡報 39 頁（`ASD/slides_src/2026-11-11_meeting/`）；原理筆記重寫、符號統一成 Φ／φ。11-04：11-04：RCN 只換成局部 NCC 帶回 **0.7894**（小腦修好；訓練每隔數千步崩一次），下一顆：RCN 原作只把 VTN 換成 VoxelMorph × 3（操作單 B4）；11-03：RCN 換真人 atlas（sub-0036）帶回：affine 0.6499 → **0.7976**，小腦白質 0.736 → 0.819（50/51 位高於 affine）；小腦比 atlas 暗的人才被撐大（兩個 atlas 都是），手冊 §31.11；11-02：照原作重現帶回 RCN **0.7602**（小腦白質低於 affine、被撐大 1.72 倍）、DWP **0.8104**（val 掃完 60 顆挑第 32 輪；小腦正常），手冊 §31.11；VoxelMorph 對照組改用論文設定的 mix_exp3；10-30：三種去顱骨那份資料 745 位正在虛擬機上跑，輸入 `orig.mgz`；IXI 等 FreeSurfer 跑完再併進 v3；筆電的 FSS_A001 已刪，見待辦 0c；🔴 10-29 meeting 老師紅字 4 頁記在待辦 0c、手冊 §32（p3 p 值定義、p8 只換去頭殼工具各訓練一顆、p15 加參數量、p17 細分標籤看殘留影響哪一區）；RCN、DWP 的原作／重現版／舊設定三方對照記在手冊 §31.10；更正：DWP 原作訓練量其實是 2.5 萬步（每輪 250 步）、平滑實際權重 0.5 × 2 = 1（§31.4、§31.9））
 > 10-28 晚：（🔴 **新方法第一步改成「照原作程式重現」，只改逼不得已的**（使用者，手冊 §31）：DWP 原作程式不改、只換資料（`ASD/reproduce/train_dwp.py`，獨立環境 venv_dwp）；
 > RCN 從 TF 1.4 逐行翻成 PyTorch（`rcn_torch.py`，`verify_rcn_port.py` 直接執行原作 TF 程式比對，全部相同；RCN 的腦部實驗本來就是 atlas 配準）；TransMorph 兩支改成每輪全部資料洗牌、預設 500 輪（官方）。
 > 四顆筆電試跑、評估（`eval_repro.py`）都跑通，**沒有正式訓練**（訓練量不必照原作）；操作單 `ASD/指令_reproduce.md`。之前的 cascade／pyramid 系列、兩顆 TransMorph 註記為舊設定（表上 ⁵）；舊設定跟原作逐項差在哪見手冊 §31.9。兩個 repo 已 push（`228dd12`、TransMorph 專案 `a7f42ca`）。
 > 同日稍早：照原作補齊的三顆＋官方 TransMorph-diff 帶回（手冊 §30.6）：mix_cascade_rcn **0.8166**、mix_pyramid_dwp **0.8162**（單獨的都比舊版 +0.001）、
 > 但合併 mix_cascade_pyramid_rcn_dwp **0.8149**（舊版 0.8192，只有 3/51 位較高；低於單獨兩顆，差在第 1 級）；TransMorph-diff **0.7143**（官方 MSE 碰上 MNI152 atlas 亮度跟受試者不同，小腦低於 affine）。
 > 10/28 簡報換成新三顆、多兩頁，共 24 頁；標題結論改成依數字判斷。TransMorph-diff 加進所有比較圖；🔴 使用者決定 Dice／HD95 只用論文 30 個結構（不放「未參與訓練之結構」），
-> 多項指標頁加半監督兩列（標 *）；全份減字（每頁 ≤ 3 條、每條一行、註腳一行，細節放講稿備忘）。
+> 多項指標頁加半監督兩列（標 *）；全份減字（每頁 ≤ 3 條、每條一行、註腳一行，細節放講稿備忘；「每頁 ≤ 3 條」11-22 使用者取消）。
 > 同晚再改成 26 頁：⑥ 前加 RCN、DWP 兩篇原作之原理（原文圖＋編號公式，`make_principle.py`）、p11／p21 加半監督、依原作補齊細節移到最後（手冊 §30.6）。
 > 公式核對（p11、p12）：跟 arch.py／train_arch.py 一致；標明 exp（SVF）、局部 NCC、λ = 1 是我們的設定（RCN 原文：位移場＋全域相關係數；DWP 原文：位移場、λ = 0.5、另有 Dice loss γ = 0.5）；更正：DWP 子層 loss 論文 Implementation Details 有寫，只有 detach 是程式才有。p14 加半監督（上排同軸、下排另計）。報告沒有雙螢幕 → `make_script.py` 出 `講稿_10-28.pdf`（縮圖＋講稿＋備忘，A4，Edge 列印要從 PowerShell 跑）。
 > 10-23：AI 帶回 TransMorph（mixv2，46.8 M 參數）test **0.8139**：比對齊的 mix_exp3 高 0.008，但低於 cascade／pyramid／cascade_pyramid（只有 3/51 位贏 cascade_pyramid），手冊 §30.3。
@@ -86,6 +86,7 @@ ASD（老師提供）那條線已擴充成**四包 FreeSurfer 資料（ASD 164 +
 | **mix_cascade_pyramid_rcn** | 同上，只開 `--rcn`（消融第 2 顆，11-11），val 挑 epoch 200 | 0.6882 | **0.8200** | +0.132 | 0.0037% | 69⁴ | **2.29** | 0.619 |
 | **mix_cascade_pyramid_dwp** | 同上，只開 `--dwp`（消融第 3 顆，11-13），val 挑 epoch 215 | 0.6882 | **0.8161** | +0.128 | 0.0044% | 82⁴ | 2.38 | 0.654 |
 | **mix_cascade_pyramid_dwp_ms1** | 同上，`--dwp` 但 ④ 粗層 loss 改加在**第 1 級**（`--dwp-ms-stage first`，消融第 4 顆，11-17），val 挑 epoch 195 | 0.6882 | **0.8196** | +0.131 | 0.0040% | 75⁴ | 2.34 | 0.635 |
+| **mix_cascade_pyramid_rcn_dwp_ms1** | 同上再加開 `--rcn`＝照兩篇原作的完整合併（消融第 5 顆，11-29），val 挑 epoch 205 | 0.6882 | **0.8188** | +0.131 | 0.0043% | 81⁴ | 2.33 | 0.632 |
 | TransMorph-diff（另一專案 mixv2）⁵ | 官方 TransMorphDiff 照官方訓練方式（機率式 SVF、MSE＋KL、Adamax、lr 遞減、三向翻轉），只把訓練量改成 2.5 萬步，val 挑 epoch 75 | 0.6882 | **0.7143** | +0.026 | 0.916% | 17,101 | 3.83 | 2.342 |
 | **orig_rcn_vtn3**（照原作重現）| RCN：affine＋VTN × 3、全域相關係數、batch 4、2.5 萬步（原作 10 萬步），val 挑第 23,000 步 | 0.6882 | **0.7602** | +0.072 | 0.0012% | 22 | 3.12 | 0.500 |
 | **orig_dwp**（照原作重現）| DWP 期刊版：局部 NCC、60 輪 = 25,080 步，val 掃完 60 顆挑第 32 輪（第 51 輪 0.8092）| 0.6882 | **0.8104** | +0.122 | 0.31% | 5,810 | 2.33 | 1.262 |
@@ -155,6 +156,8 @@ mixed_v2 起切分不做歸戶，每個掃描各自算一位受試者。
    拆兩級（`make_stage_diag.py`）：差在第 1 級（Dice 0.796 → 0.791），第 1 級位移變多、第 2 級變少；推測是 DWP 的子層 loss 只加在第 2 級。沒做消融（只開 --rcn／只開 --dwp）確認。
    ✅ **11-07～11-17 消融做完，推測成立**（手冊 §31.14）：只開 `--dwp` 就掉（0.8161），把 ④ 粗層 loss 改加在第 1 級（`mix_cascade_pyramid_dwp_ms1`）就回到 **0.8196**（50/51 高於只開 `--dwp`，跟不開打平）→ 合併版變低是 ④ 放錯級；改好之後合併又比單獨兩顆高（cascade_rcn +0.003、41/51；pyramid_dwp +0.003、49/51）。
    11-18 補算 HD95 等指標：第 4 顆的沒參與訓練的結構 0.693，是消融幾顆裡最高的（比不開 +0.005，37/51）；但 HD95 2.34 只修回一半（不開 2.29、只開 `--dwp` 2.38；比不開差，只有 11/51 位較好），SDlogJ 也略高。跟單獨兩顆比 HD95 打平（§31.14.4）。
+   ✅ **11-29 第 5 顆（`--rcn --dwp --dwp-ms-stage first`，完整合併）帶回 0.8188**（§31.14.5）：比只開 `--rcn` 低 0.0012（15/51）、HD95 2.33 vs 2.29（7/51 位較好），沒參與訓練的結構一樣（0.688）。照事先定的挑選規則（Dice 差 < 0.001 算打平 → 比 HD95 等次要指標 → 再打平選最簡單的），**v3 的合併版用只開 `--rcn` 那顆的設定（`mix_cascade_pyramid_rcn`）**。
+   ✅ **11-29 合併版 vs 單獨的 cascade、pyramid、原版**（§31.14.6）：合併（只開 `--rcn`）的 Dice、HD95、沒參與訓練的結構、影像 NCC 都比單獨的好（Dice 比 cascade_rcn +0.0034，45/51；比 pyramid_dwp +0.0038，49/51；比 mix_exp6 +0.0149，51/51），也不是參數多的關係（mix_wide_vel 約 1.2 M 參數 0.8111，51/51 較低）；兩種設計的好處約 70% 可相加，起點越差的人幫越多。代價是 SDlogJ 0.49 → 0.62、腦內 folding 每位 0.1 → 70。
    👉 **舊版「合併最好、部分可加成」只在舊實作成立**（11-17：④ 改加在第 1 級後又成立）；TransMorph vs 新三顆：低於 cascade、pyramid（13/51），跟合併打平（p = 0.12）。
    🔴 **TransMorph-diff（官方訓練方式）0.7143**，51/51 低於 tm_mixv2、小腦低於 affine（白質 0.717 → 0.500）：官方相似度是 MSE，MNI152 atlas 的小腦比受試者亮（0.87 vs 0.73）。TransMorph 論文 §5.2 在 IXI 也看到同樣的事（TransMorph-diff 0.594 vs TransMorph 0.754，用 MSE 的方法都偏低，作者歸因於 atlas 與受試者腦溝的亮度差異）；以前寫的「官方 atlas 是同批受試者平均、沒這問題」沒有根據，10-28 更正。
    官方積分前沒有除以 2^7（`TransMorph_diff.py:470`），腦內 folding 每位 17,101。要公平比 SVF 版 TransMorph 得改成 NCC＋除以 2^7。
@@ -280,9 +283,10 @@ C:\Users\h4524\claude_cheng\
 │   ├── 指令_mix_rcn_dwp.md             # 照原作「機制」補細節重跑三顆（舊設定，手冊 §29，10-28 已帶回）
 │   ├── 指令_reproduce.md               # ⭐ 照原作程式重現四顆：DWP、RCN（VTN 3 顆）、TransMorph、TransMorph-diff（照原作／縮短兩種訓練量，手冊 §31）
 │   ├── 指令_rcn_ncc.md                 # RCN 只換成局部 NCC（第二步第一顆，`models\rcn_vtn3_ncc`，手冊 §31.11）
-│   ├── 指令_mix_cascade_pyramid_ablation.md # 合併版為什麼變低（11-05，手冊 §31.14）：第 1 顆舊設定再練一次（rep2）→ 第 2 顆（只開 --rcn）、第 3 顆（只開 --dwp）都已帶回；第 4 顆 mix_cascade_pyramid_dwp_ms1（--dwp --dwp-ms-stage first，④ 改加在第 1 級，11-13；11-17 帶回 0.8196）
-│   ├── 指令_v3_skullstrip.md           # v3 三種去頭殼各練一顆（老師 10/29 p8）：原版 train.py、mix_exp6 設定（速度場，11-19 從 mix_exp3 改）、500 輪；v3_{freesurfer,synthstrip,tigerbx}_exp6，一次一顆（11-17）
+│   ├── 指令_mix_cascade_pyramid_ablation.md # 合併版為什麼變低（11-05，手冊 §31.14）：第 1 顆舊設定再練一次（rep2）→ 第 2 顆（只開 --rcn）、第 3 顆（只開 --dwp）都已帶回；第 4 顆 mix_cascade_pyramid_dwp_ms1（--dwp --dwp-ms-stage first，④ 改加在第 1 級，11-13；11-17 帶回 0.8196）；第 5 顆 mix_cascade_pyramid_rcn_dwp_ms1（再加 --rcn，11-29 帶回 0.8188）
+│   ├── 指令_v3_skullstrip.md           # v3 三種去頭殼各練一顆（老師 10/29 p8）：原版 train.py、mix_exp6 設定（速度場，11-19 從 mix_exp3 改）、500 輪；v3_{freesurfer,synthstrip,tigerbx}_exp6，一次一顆（11-17）；第 7 節合併版 v3_freesurfer_cascade_pyramid_rcn（架構版 --rcn，11-30）
 │   ├── analyze_combo_ablation.py       # 合併版消融各顆：拆兩級（第 1 級後／兩級後 Dice、各級位移、每一級每一層的總形變）＋訓練過程圖 → models\combo_ablation\（11-13，手冊 §31.14.2；第 4 顆 11-17 已加入，§31.14.4）
+│   ├── v3_parcel_residue.py            # v3 三種去頭殼（11-22）：皮質 68 區（aparc+aseg）配準後 Dice＋每一區旁的殘留（定義同 skullstrip_volume.py，每個殘留點歸給最近的有標結構）→ models\skullstrip_check\v3_parcels\<工具>.csv（要模型；30 結構平均已跟 test_dice.py 的 CSV 對過，每位差 ≤ 1.4e-4）；--mask-only：殘留＋被遮罩切掉的有標 voxel（不要模型，tigerbx 也能算）→ <工具>_mask.csv
 │   ├── reproduce\                      # ⭐ 照原作程式重現（10-28，手冊 §31）：train_dwp.py（DWP 原作程式只 import、只換資料；要 venv_dwp，requirements_dwp.txt）、
 │   │                                   #   rcn_torch.py（RCN 原作 TF → PyTorch 逐行翻，MIT：LICENSE_RCN.txt）、train_rcn.py、verify_rcn_port.py（直接執行原作 TF 程式比對）、
 │   │                                   #   eval_repro.py（DWP、RCN 的評估，算法與 CSV 同 test_dice.py）。原作 repo 不放進來：筆電 D:\MyHome\MRI\orig_repos\、AI D:\chengyun\orig_repos\
@@ -294,6 +298,8 @@ C:\Users\h4524\claude_cheng\
 │                                       #   2026-10-14_redpen\ 是 10/14 回覆老師紅字的 49 頁（同一套做法＋make_method.py 畫公式頁＋make_arch.py 畫架構圖＋make_metrics.py 畫指標定義＋make_semisup.py 畫 cascade／半監督＋講稿.md 寫進每頁備忘稿，-> meeting報告\ASD_老師紅字回覆_20261014.pptx；⚠️ 10-13 起有老師紅字，不能覆蓋）；
 │                                       #   2026-10-28_redpen\ 是下次 meeting（日期暫定）回覆 10/14 紅字，16 頁：③ 殘留 8 頁（含 tigerbx 5 頁：對照 1 頁、同一人冠狀／矢狀／橫切各 5 個位置 3 頁、SVF 配準 1 頁）、⑥ 架構 3 頁（含訓練過程）、⑧ ANTs 5 頁（形變並排冠狀、矢狀、水平各一頁，11 個方法＋各結構 Dice 一頁）、第三套 SynthStrip＋SynthSeg（第 5～7 頁第三列＋標籤 2 頁，make_synthseg.py，只有 sub-0043）；最後 4 頁是論文常見視覺化試作（箱形圖、λ 曲線、誤差圖＋網格＋位移場 RGB（10-27 加，VoxelMorph Fig. 6，各方法同一刻度 ±8 mm）、C2F 各層，make_paper_vis.py，SHOW_TRY）；
 │                                       #   TransMorph 併入既有的圖；不放 ΔDice（手冊 §30.4）。make_resvol.py、make_arch_res.py、make_ants_vis.py、make_paper_vis.py 出數字與圖，build.js、講稿.md；三個架構修改模型集中在 deck_models.json，換模型照 換模型.md；10-28 換成照原作的三顆、加 p12 依原作補齊細節（make_stage_diag.py）、p15 TransMorph-diff（make_tmdiff.py），共 24 頁（手冊 §30.6）；make_principle.py（p11、p12 原文圖與公式，原文 PDF 在 文獻/reference）；make_script.py（報告用講稿 PDF）
+│                                       #   2026-11-25_meeting\ 是 11/25（日期暫定）26 頁（11-23）：Part 1 三種去頭殼方法 11 頁（使用者 11-22 要放最前面；第 3 頁殘留怎麼算的切面示意（make_v3_residue_demo.py → 1125_v3_residue_demo.png／.json）、第 5 頁 DK 34 區編號對照（make_v3_dk_atlas.py；make_v3_parcel_names.py 是只標 15 區的舊版，沒用）、第 8 頁殘留差地圖、第 9 頁 L superior parietal 每人連線圖、第 10～12 頁 🔴 事先依位置選的 32 個表面分區（使用者 11-23：「不希望是為了湊結果」；atlas 外側面看得到的面積左右平均 ≥ 300 voxel＝16 種，沒選到的最大只有約 52，不看 Dice；第一版用腦外 3 mm 殼層 ≥ 1% 選 13 種，pars 三區剛好差一點，使用者要加進來；右上角小腦圖標出選了哪些（1125_v3_surface_sel_L／R）；左右各一頁連線圖 1125_v3_pair_surface_L／R；第 12 頁 1125_v3_dumbbell_tool＝各套平均 Dice＋131 位中各套「殘留最多」「Dice 最高」的人數（紅綠藍三欄，螢光＝最多；tigerbx 只有殘留，Dice 欄等模型），numbers.json 的 surface／surface_tool；殘留較多／較少的啞鈴圖 1125_v3_dumbbell_surface 改當備用）；依相關檢定挑的 12 區小圖與啞鈴圖（pair_grid、dumbbell）改當備用；三分位折線、各工具散佈圖留作備用；make_v3.py 出 1125_v3_*.png／_numbers.json；tigerbx 模型未完成，配準相關留「訓練中」，練完跑 v3_parcel_residue.py --tools tigerbx 再重跑 make_v3.py）→ 架構說明：基本運算（warping、合成）→ RCN → DWP（全貌、一層、損失）→ 合併架構＋2 × 2 結果 → 四項細節 ①～④ 各一頁（每頁附架構圖）→ 消融總表、結論；
+│                                       #   架構圖直接用 thesis_fig\arch\out\（DWP 圖用 make_crops.py 切成兩格），方程式 make_eq.py（同字型，編號由 build.js 補），數字 make_numbers.py → 1125_numbers.json；講稿.md 寫進備忘稿；render.ps1 用 PowerPoint 轉圖檢查
 ├── data\                               # ⭐ **所有資料集**（.gitignore 整個擋掉）。🔴 **11-18 起筆電上沒有這個資料夾了：資料全部在 `D:\MyHome\MRI\Cdisk_voxelmorph\`**（使用者不想放 C 槽，新資料也直接放那裡；11-17 先搬 15 個用不到的，11-18 使用者把剩下的也搬過去，v3 三組用指紋檔核對過）。下面樹裡的 `data\X`，在筆電上就是 `D:\MyHome\MRI\Cdisk_voxelmorph\X`；AI 上照舊是 repo 底下的 `data\X`。分析／簡報程式的預設路徑用 `DATA_ROOT`：D 槽那個資料夾存在就用它，不存在（AI）就用 repo 底下的 `data\`
 │   ├── ASD_data\  DGM_data\  VNT_data\ # FreeSurfer 產物：fs_for_vxm\{norm,aseg}\ + fs_stats\subjects.txt
 │   ├── tigerbx_data\                   # tigerbx 產物，沿用同樣目錄名（norm 其實是 _tbet，見其 README.txt）
@@ -351,6 +357,7 @@ C:\Users\h4524\claude_cheng\
 ├── meeting報告\                        # 簡報 pptx（.gitignore）
 ├── 前一AI擔心的\                        # 文件稽核報告（另一個 session 產出）
 ├── 文獻\                               # 對位模型文獻筆記.md（LUMIR 排行、熱門程度、SITReg、VFA）、cascade與pyramid原理筆記.md（10-21，兩種架構的原理＋我們的數字）＋ img\（make_*.py 畫的教學圖）
+├── thesis_fig\arch\                    # ⭐ 論文用架構圖（11-21，LaTeX／TikZ；內文 Times、方程式 newtxmath）：fig_rcn／fig_dwp／fig_combined（①～④ 標出打磨的位置）／fig_detach（③）／fig_ms_place（④ 放哪一級）；11-22 加 fig_compose（合成 ∘）／fig_ms（多尺度損失）／fig_scale（①）／fig_border（②）／fig_combined_plain（不標 ①～④；兩張合併圖的本體在 combined_body.tex）／fig_ch_vxm、fig_ch_dwp（各層通道數：VoxelMorph U-Net vs DWP，方塊寬 ∝ 通道數；PNG 也複製到 文獻\RCN、DWP 與合併架構\img\）.tex → out\*.pdf（向量，論文用）＋ out\*.png（600 dpi，投影片用）；`python thesis_fig\arch\build.py` 全部重編；style.tex 共用樣式（配色、沙漏、立方體、\dwpstage）；make_thumbs.py 產生示意小圖（MNI152 atlas＋人工形變，⚠️ 不是受試者、不是模型輸出）
 ├── voxelmorph_citations_dev.bib        # 官方 dev 分支的論文清單（作者群的後續論文，文獻筆記 §6）
 ├── FreeSurfer_到_VoxelMorph_交接.md    # FreeSurfer 端寫的接入說明
 ├── VoxelMorph_PyTorch_實作指南.md      # 🔴 最舊，見文末
@@ -461,7 +468,7 @@ exp5 把 λ 調大 10 倍也只從 1.2% 變 3.3%。**要用 NCC 的話，λ 應�
 | 綽號 | 程式 | 是什麼 | 跑過／要跑的 |
 |---|---|---|---|
 | **原版** | `voxelmorph-code/scripts/torch/train.py` | 官方原版，原封不動 | mix_exp1～7、mix_wide、mix_wide_vel、tiger_exp1～3；之後 v3 資料的三種去頭殼也用它（mix_exp6 設定＝速度場，11-19 改）|
-| **架構版** | `ASD/train_arch.py` | 官方 train.py 加「串接」「由粗到細」（網路在 `ASD/arch.py`），開關 `--arch`、`--stage`、`--rcn`、`--dwp`、`--dwp-ms-stage`（11-13）| mix_cascade 系列、mix_pyramid 系列；第一目標的 `mix_cascade_pyramid_rep2`／`_rcn`／`_dwp`（已帶回）、`_dwp_ms1`（手冊 §31.14）|
+| **架構版** | `ASD/train_arch.py` | 官方 train.py 加「串接」「由粗到細」（網路在 `ASD/arch.py`），開關 `--arch`、`--stage`、`--rcn`、`--dwp`、`--dwp-ms-stage`（11-13）| mix_cascade 系列、mix_pyramid 系列；第一目標的 `mix_cascade_pyramid_rep2`／`_rcn`／`_dwp`／`_dwp_ms1`／`_rcn_dwp_ms1`（都已帶回，手冊 §31.14）；v3 的合併版 `v3_freesurfer_cascade_pyramid_rcn`（要跑）|
 | **標籤版** | `ASD/train_semisup.py` | 官方 train.py 加「訓練時也用標籤」（`run_train.py --seg-weight`）| mix_exp8、mix_exp9 |
 
 **2. 重現線：照原作重現這一支**（`ASD/reproduce/`，手冊 §31）
@@ -480,7 +487,8 @@ exp5 把 λ 調大 10 倍也只從 1.2% 變 3.3%。**要用 NCC 的話，λ 應�
 
 **沒用過**：**窗格版** `voxelmorph-code/scripts/torch/train/train_NCCPatchSize.py`（可調 NCC 窗格）。
 評估：1 用 `ASD/test_dice.py`（`ASD/arch.py` 的 `load_model()` 讀得懂三種）；2 用 `ASD/reproduce/eval_repro.py`；3 用該專案的 `mixv2/eval_mixv2.py`。三支算法與 CSV 格式都同 `test_dice.py`。
-AI 排隊（11-17）：消融四顆都帶回（第 4 顆 `mix_cascade_pyramid_dwp_ms1` 0.8196，§31.14.4）→ 下一顆 v3 三種去頭殼 `v3_{freesurfer,synthstrip,tigerbx}_exp6`（11-19 改成速度場）（`ASD/指令_v3_skullstrip.md`，使用者 11-17 確認排最前；等筆電前處理跑完、資料搬過去）→ B3 `orig_rcn_vxm1`（RCN 重現，還沒跑）→ B4 `orig_rcn_vxm2`；2 × 2 最後一格要不要補練 `--rcn --dwp --dwp-ms-stage first` 等使用者決定（待辦 5）。
+AI 排隊（11-30）：消融五顆、v3 三種去頭殼三顆都帶回；第 5 顆照挑選規則沒選上（§31.14.5）→ 下一顆 v3 的合併版 `v3_freesurfer_cascade_pyramid_rcn`（架構版 `--arch cascade --n-cascades 2 --stage pyramid --rcn`、mix_exp6 設定、500 輪，約 52 小時（同架構在 AI 上每步 3.78 秒）；`ASD/指令_v3_skullstrip.md` 第 7 節；對照 `v3_freesurfer_exp6` 0.8128）→ B3 `orig_rcn_vxm1` → B4 `orig_rcn_vxm2`。AI 的 CPU 不再跑 ANTs（11-29 移到 5060ti、筆電，見待辦 0d p7）。
+（舊）AI 排隊（11-17）：消融四顆都帶回（第 4 顆 `mix_cascade_pyramid_dwp_ms1` 0.8196，§31.14.4）→ 下一顆 v3 三種去頭殼 `v3_{freesurfer,synthstrip,tigerbx}_exp6`（11-19 改成速度場）（`ASD/指令_v3_skullstrip.md`，使用者 11-17 確認排最前；等筆電前處理跑完、資料搬過去）→ B3 `orig_rcn_vxm1`（RCN 重現，還沒跑）→ B4 `orig_rcn_vxm2`；2 × 2 最後一格要不要補練 `--rcn --dwp --dwp-ms-stage first` 等使用者決定（待辦 5）。
 （舊）AI 排隊（11-14）：消融第 1～3 顆已帶回 → 第 4 顆 `mix_cascade_pyramid_dwp_ms1`（架構版，要先 `git pull` 拿到 `--dwp-ms-stage`）→ B3 `orig_rcn_vxm1`（RCN 重現，**還沒跑**，使用者 11-14 確認）→ B4 `orig_rcn_vxm2`（RCN 重現）。B3、B4 是 `指令_reproduce.md` 的節名；消融那幾顆叫「第 1／2／3／4 顆」，不用 A／B／C（11-06 改，免得撞名）。
 （舊）AI 排隊（11-06）：B3 `orig_rcn_vxm1`（RCN 重現）→ 消融第 1 顆 `mix_cascade_pyramid_rep2`（架構版）→ 看它決定要不要跑第 2 顆 `_rcn`、第 3 顆 `_dwp`（架構版）→ B4 `orig_rcn_vxm2`（RCN 重現）。B3、B4 是 `指令_reproduce.md` 的節名；消融那三顆叫「第 1／2／3 顆」，不用 A／B／C（11-06 改，免得撞名）。
 
@@ -867,9 +875,26 @@ Step 1 cascade、Step 2 coarse-to-fine（架構圖＋編號公式 (1)～(5)，`m
     同日改程式（使用者同意）：`test_dice.py` 加 `--merge-cortex`（＋標籤 ≥ 1000 沒加旗標就停），`check_dataset.py` seg 上限 255 → 14175；驗證：舊資料 baseline 跟以前逐值相同、v3 兩位跟獨立計算相同（30 個結構）、防呆兩種情況都擋下。v3 評估一律加 `--atlas-seg IXI\atlas_mni152_09c_v3_seg_aparc+aseg.npz --merge-cortex`
     ✅ **11-18 三組前處理都跑完**：都是失敗 0，train 1061／val 131／test 131。SynthStrip 那組 07:54 跑完；tigerbx 那組中途因為筆電重開機停過一次，從第 926 位接著跑（先確認停下時正在處理的那位沒有留下沒寫完的 npz），後段紀錄在 `log\v3_preprocess_tigerbx_part2.txt`。三組共約 30 GB，搬到 AI 照 `ASD/指令_v3_skullstrip.md` §0
   - ✅ 三組共用同一個 affine 還是各自算 → **各自算**（11-04 使用者）：每一路用自己的去頭殼影像算 affine，同實際使用情況。示範 3 位 × 3 路（`ASD/slides_src/2026-11-11_meeting/p1_demo_preproc.py`）：affine 的體積縮放 tigerbx 每位都最大（VNT045 FreeSurfer 1.26／tigerbx 1.29／SynthStrip 1.24），差 2～6%（殘留越多、縮放越小）；affine 後 Dice 差 ≤ 0.014 → 三路的差異會包含殘留造成的 affine 差異
+  - ✅ **11-22 FreeSurfer、SynthStrip 兩顆帶回**（test 131 位；`v3_freesurfer_exp6` 第 430 輪、`v3_synthstrip_exp6` 第 500 輪，val 最高）：30 結構 Dice **0.8128 vs 0.8130**（FreeSurfer 較高 58/131，p = 0.41，打平；affine 0.6883 vs 0.6879；HD95 2.35 vs 2.34）。
+    殘留中位數 FreeSurfer 440、SynthStrip 354、tigerbx 197 cm³（tigerbx 131/131 位最少）；被遮罩切掉的有標腦極少（中位數 0／0.08／0.67 cm³，多在顱頂 postcentral）。
+    皮質 68 區（`ASD/v3_parcel_residue.py`）：同一位受試者比兩套，**哪一套在某區旁的殘留較多，那一套在該區的 Dice 較低**，12 區 FDR 顯著（背外側 10 區：superior parietal、caudal／rostral middle frontal、supramarginal、lateral occipital、postcentral；另兩側 entorhinal），L superior parietal 最強（r = −0.51）；反向 3 區都在內側（paracentral、R medial orbitofrontal）。
+    ⚠️ 同一套工具內「殘留 vs Dice」會混到萎縮（腦溝寬於 10 mm 時溝裡的 CSF 在 5 mm 補成的球外，被算成殘留；bankssts、insula 就是這樣），所以用兩套之間的比較。顳極 FreeSurfer 較高（123/131）跟殘留、切除都對不上，原因未明。11-23 每人連線圖：12 區中 11 區超過一半的人「殘留較多那套 Dice 較低」（L superior parietal 98/131；L entorhinal 反向 37/131，FreeSurfer 在該區本來就高），兩套差最大也 ≤ 0.03。11-23 改用事先依位置選的 32 個表面分區（外側面看得到的，不看 Dice）：26 區是殘留較多的那套 Dice 較低，131 位裡 91 位在自己的 32 區中超過一半如此（p < 0.001），但平均 Dice 只差約 0.004（0.642 vs 0.646）；例外在顳葉外側（middle／superior temporal）與 pars opercularis。顱底、內側的區方向不一致（temporal pole、entorhinal、paracentral 相反）。結果放進 11/25 簡報 Part 1（11 頁）
   - 🔴 **11-19 使用者改成直接跑速度場（老師比較喜歡 SVF）**：設定同 **mix_exp6**（`--image-loss ncc --lambda 1.0 --int-steps 7 --int-downsize 1`，跟 `log\mix_exp6_script.txt` 逐項對過，只差輪數 500），實驗名改成 `v3_{freesurfer,synthstrip,tigerbx}_exp6`；位移場那三顆（`_exp3`）沒跑過、先不跑。AI 上單獨跑每步約 1.84 秒（mix_exp5 實測）→ 一顆約 26 小時、三顆約 3.2 天。下面兩行是 11-04、11-17 的舊決定，留著當歷史
   - （舊）三組的模型 → **VoxelMorph 原論文設定**（11-04 使用者：「先跑 voxelmorph 原論文設定」）：同 mix_exp3（官方 repo `voxelmorph-code/scripts/torch/train.py`，`--image-loss ncc --lambda 1.0 --int-steps 0 --int-downsize 1`，250 輪 × 100 步 = 2.5 萬步；論文約 15 萬步）。11-04 再確認：**先跑位移場**（不跑速度場；作者的速度場版 VoxelMorph-diff 是機率式 MSE＋KL，PyTorch 版做不到，見 `文獻/對位模型文獻筆記.md` §6）；老師要 SVF 時再加跑 mix_exp6 設定。訓練量可能改成論文的 15 萬步（約 2.6 天／顆），使用者說之後再定
   - ✅ **訓練量 500 輪（5 萬步）**（11-17 使用者）：mix_exp3 第 250 輪 val 還在爬（每 50 輪平均 0.7934 → 0.7970 → 0.7990）、訓練資料變 2.5 倍；AI 上一顆約 21 小時、三顆約 2.6 天（位移場時的估計）。操作單 `ASD/指令_v3_skullstrip.md`，實驗名當時是 `v3_{freesurfer,synthstrip,tigerbx}_exp3`（11-19 改成 `_exp6`）。AI 排在 B3、B4 之前（使用者 11-17 確認）。✅ 評估要用的 `test_dice.py --merge-cortex`、`check_dataset.py` 放寬標籤上限，11-17 已改（見上面 ⏸ 那段）
+
+### 0d. 11/25 meeting 老師的紅字（11-27 使用者告知）
+
+老師寫在 `ASD\slides_src\2026-11-25_meeting\deck.pptx`（11-25 12:05 存檔；備份 `deck_紅筆備份_20261125.pptx`，同資料夾）。
+⚠️ **這份不能再用 build.js 的輸出覆蓋。** 只看打字的紅字（另有一筆手寫 ink，不看）。開會用的是 `deck.pptx`（tigerbx 的 Dice 還沒放進去；`deck_tigerbx.pptx` 是後來的版本）。
+
+| 頁 | 老師寫的 | 我們的理解（要做的事）| 狀態 |
+|---|---|---|---|
+| p1 標題頁 | BA Plot | 兩種方法互比改畫 Bland–Altman 圖（每位受試者：x = 兩套的平均、y = 兩套的差，加平均差與 ±1.96 SD 線），跟 p12「不要用人數比」是同一件 | ✅ 11-27 `ASD/v3_ba_deep.py` → `models\skullstrip_check\v3_ba\`（30 結構 BA、三群區域 BA、每區平均差＋95% CI）|
+| p7 整體配準 | 把 voxelmorph 換成傳統方法，去看看會不會被殘留體積影響，可以用 SyN、SPM | 三種去頭殼的 test 131 位各用傳統方法配準（ANTs SyN：`ASD/ants_syn_baseline.py`，每位約 37 分鐘 CPU → 3 × 131 位約 240 小時；SPM：筆電有 MATLAB R2021a、沒有 SPM12），再做同樣的殘留 vs Dice 分析 | ▶ 11-27 使用者：先只做 SyN、放 AI 的 CPU。`ants_syn_baseline.py` 加 `--merge-cortex`、`--save-seg-dir`（commit 93976ac）；AI 的 CPU（Xeon E5-2630 v4）太慢 → 使用者：AI 只跑 freesurfer；tigerbx 在筆電跑；synthstrip 在新加的「5060ti」那台跑（`ssh 5060ti`，Core Ultra 7 265，18 執行緒）。🔴 **11-29 更正**：AI 的 freesurfer 11-27 20:40 就停了（寫暫存檔失敗，推測 C 槽滿了），只做完 1 位；之前寫的「預計 12/6」沒查證，是錯的。▶ **11-29 起的分工**：5060ti 排程 `chengyun_ants_v3_queue`（沒有時間上限）先把 synthstrip 做完、再自動接 freesurfer（11-29 09:49 synthstrip 64/131，每位約 33 分鐘；freesurfer 估 12/3～12/4）；tigerbx 留在筆電（11-29 晚 75/131，接著跑，每位約 34 分鐘，估 12/1 清晨）；AI 不再跑 ANTs。輸出 `models\ants_syn_v3\<組>\`，過程與指令 `log\ants_syn_v3_script.txt`。SPM 之後再說 |
+| p12 32 個表面分區 | 不要用人數比；也可以去看深層區 | 「殘留最多／Dice 最高各幾位」改成連續的比較（BA 圖／配對差）；另看深層結構（視丘、尾核、殼核、蒼白球、海馬、杏仁核等，aseg 的皮質下結構） | ✅ 11-27 同上：深層灰質用 30 結構裡的 7 對（accumbens 不在裡面）。三套在深層灰質的平均都沒有差（平均差 ≤ 0.0001），旁邊幾乎沒有殘留；但個別結構有 ±0.002～0.007 的小差、方向不一（不是殘留造成的 → 兩套之間差這麼多不能歸給殘留）。表面 32 區：tigerbx 比 FreeSurfer、SynthStrip 都高約 0.006（110/131 位），FreeSurfer vs SynthStrip 平均沒差（p = 0.92） |
+
+🟢 **aseg vs aparc+aseg 併皮質**（11-27，1323 位全部比）：1322 位逐體素相同；只有 MRS0100-3（train）差 5 個 voxel（aseg 是 42、aparc+aseg 是 0）→ 用 aparc+aseg 併回 3／42 跟直接用 aseg 算的 Dice 相同，不用重做前處理。
 
 ### 1. ✅ 接入 FreeSurfer 標籤 —— 已完成（前處理 → 訓練 → Dice → 視覺化）
 
@@ -1002,6 +1027,8 @@ FreeSurfer 端建議的兩段式設計（**尚未定案，決定權在使用者�
   📌 **11-13 使用者選「選項 1」**：第 4 顆 `mix_cascade_pyramid_dwp_ms1` = `--dwp`，但 ④ 粗層 loss 改加在**第 1 級**（新選項 `--dwp-ms-stage first`；`arch.py` `VxmCascade.forward` 加 `levels_stage`、`train_arch.py`／`run_train.py` 加參數，預設 = 以前的行為，筆電驗證通過；手冊 §31.14.3）。操作單第 4 顆
   ✅ **11-17 第 4 顆帶回**（手冊 §31.14.4）：test **0.8196**（val 挑第 195 輪；val 第 150～250 輪平均 0.8143，五顆裡最高），比只開 `--dwp` 高（50/51，p < 0.001），跟不開（rep2 0.8198，p = 0.40）、只開 `--rcn`（0.8200，p = 0.34）打平；folding 每位 75 個（腦內）。→ **合併版變低的主因是 ④ 放錯級**（③ detach 留著沒關係），事先定的判讀規則選「這顆就是修好的版本」。回來最多的是脈絡叢、腦脊髓液、小腦白質；蒼白球反而低 0.008～0.009。訓練 31.6 小時。
   ⚠️ 這顆只開 `--dwp`。照兩篇原作的合併應是 `--rcn --dwp --dwp-ms-stage first`（沒練過）；`--rcn` 在合併版上沒有影響（0.8200 vs 0.8198），預期相同但沒驗證。2 × 2 最後一格用哪一顆，等使用者決定
+  ✅ **11-29 第 5 顆（完整合併）帶回 0.8188**，照挑選規則沒選上，**合併版定案用只開 `--rcn`（`mix_cascade_pyramid_rcn`，0.8200）**；合併版比單獨的 cascade、pyramid、原版都好（手冊 §31.14.5、§31.14.6）。
+  📌 **11-30 下一步**：拿這個設定練 v3 FreeSurfer 那組 = `v3_freesurfer_cascade_pyramid_rcn`（500 輪、約 52 小時；操作單 `ASD/指令_v3_skullstrip.md` 第 7 節），跟 `v3_freesurfer_exp6`（0.8128）比，看訓練資料多 2.5 倍、test 131 位時合併版的優勢還在不在。另兩套去頭殼要不要也練合併版，等這顆回來再決定（三顆約 8 天）
 - 🔴 **老師可能不希望改架構**（使用者 10-06 說到時候會講）：所有改動做成「加上去的」——新檔案＋`--arch`，
   不給 `--arch` 就是原本的 VoxelMorph，現有的訓練、評估、結果都不受影響；要撤掉時整組拿掉即可
 

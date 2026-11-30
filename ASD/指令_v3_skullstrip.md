@@ -18,7 +18,10 @@
 >
 > 跑的機器：**AI**。指令全部是 **cmd** 語法。**一次只跑一顆**（三顆依序）。
 > v3 的資料、標籤、test 都跟 mixed_v2 不同，**數字不能跟 mix_exp6 等舊模型比**，只比這三顆彼此。
-> 最後更新：2026-11-19
+>
+> 🆕 **11-30 加第 7 節**：FreeSurfer 那組再練一顆合併版 `v3_freesurfer_cascade_pyramid_rcn`，跟 `v3_freesurfer_exp6` 只差架構。
+> 前三顆已經帶回，要跑的話直接跳到第 7 節。
+> 最後更新：2026-11-30
 
 ---
 
@@ -163,6 +166,83 @@ log\v3_<組>_exp6_script.txt                 當初下的指令
 ```
 
 配對比較、HD95、各結構、殘留體積 vs Dice（老師 p17）我在筆電這邊算。
+
+---
+
+## 7. 合併版：`v3_freesurfer_cascade_pyramid_rcn`（11-30 加）
+
+**這顆在問什麼**：在 mixed_v2 上，合併版比原版 VoxelMorph 高 0.0149，51 位全部較高（手冊 §31.14.6）。現在訓練資料多 2.5 倍、test 131 位，看這個優勢還在不在。
+
+- **架構**：照手冊 §31.14 第 2 顆 `mix_cascade_pyramid_rcn` 的設定，串 2 顆、每顆由粗到細、只開 `--rcn`。這是照 §31.14.5 的挑選規則選出來的。
+  - 用架構版 `ASD\train_arch.py`。`run_train.py` 加了 `--arch`，就會改跑它。
+- **其他設定**跟 `v3_freesurfer_exp6` 一字不差：同一份資料、mix_exp6 設定、500 輪。兩顆只差架構。
+- **只練 FreeSurfer 那組**。另兩組要不要也練，等這顆回來再決定。
+- **程式不用改**。訓練不讀標籤，評估一樣加 `--merge-cortex`。
+
+先做第 1 步的 `cd`、啟動虛擬環境、`git pull`。資料第 1 步已經驗過，不用再驗。**不要跟其他訓練同時跑**（同一張卡）。
+
+**7-1 起跑前檢查**（不會真的開始訓練）：
+
+```bat
+python ASD\run_train.py --train-dir data\v3_freesurfer_preprocessed\train --exp-name v3_freesurfer_cascade_pyramid_rcn --image-loss ncc --lambda 1.0 --epochs 500 --int-steps 7 --int-downsize 1 --arch cascade --n-cascades 2 --stage pyramid --rcn --gpu 0 --check-only
+```
+
+確認下面三項，有一項不對就先停下來跟我說：
+- 訓練資料是 **1061** 個，epochs 是 **500**。
+- `架構` 那一行要有「**串 2 顆由粗到細的網路**」和「**照 RCN 原作：每顆輸出乘 1/2、串接的 warp 取邊界值**」。
+- `架構` 那一行**不能有**「照 DWP 原作」。
+
+**7-2 訓練**：
+
+```bat
+set PYTORCH_CUDA_ALLOC_CONF=per_process_memory_fraction:0.9
+```
+
+```bat
+python ASD\run_train.py --train-dir data\v3_freesurfer_preprocessed\train --exp-name v3_freesurfer_cascade_pyramid_rcn --image-loss ncc --lambda 1.0 --epochs 500 --int-steps 7 --int-downsize 1 --arch cascade --n-cascades 2 --stage pyramid --rcn --gpu 0
+```
+
+- log 第一行的「架構」跟 7-1 一樣，參數 816,254 個。每一行最後**不會**有 `ms:`，那是 `--dwp` 才有的。
+- **要跑多久**：同一個架構在 mixed_v2 上（11-11，AI 單獨跑）每步 3.78 秒。5 萬步約 **52 小時**，約 2.2 天。
+  - 以第一個 epoch 印出來的 `time:` 為準。
+  - 超過 10 秒就是顯存塞不下，停掉跟我說。
+- 噴 `CUDA out of memory`：改用省顯存模式，數字一樣，慢約 1.24 倍。
+  - 先 `set PYTORCH_CUDA_ALLOC_CONF=per_process_memory_fraction:0.85`。
+  - 再把上面那行訓練指令後面加 ` --grad-checkpoint --resume --yes`。
+- **中斷了**：同一行訓練指令後面加 ` --resume`。
+  - `--rcn` 一定要留著，漏了程式會擋。
+  - 用過省顯存模式的話，`--grad-checkpoint` 也要留著。
+  - ⚠️ `--resume` 會覆蓋 `log\v3_freesurfer_cascade_pyramid_rcn.txt`，先把它改名備份。
+
+**7-3 val 掃每一顆**：
+
+```bat
+python ASD\test_dice.py --model-dir models\v3_freesurfer_cascade_pyramid_rcn --test-dir data\v3_freesurfer_preprocessed\val --exp-name v3_freesurfer_cascade_pyramid_rcn --atlas-seg IXI\atlas_mni152_09c_v3_seg_aparc+aseg.npz --merge-cortex --step 5 --gpu 0
+```
+
+- 每 5 輪一點、共 101 點（含第 0 輪），跟 `v3_freesurfer_exp6` 的挑法一樣。
+- 合併版推論比原版慢。照第 5 顆的實測（51 位 × 51 點 2.5 小時）推，131 位 × 101 點**約 13 小時**。
+- val 的起點（`dice_baseline_val.csv`）不用再跑：資料一樣，直接用 `v3_freesurfer_exp6` 那份。
+- 挑法：`dice_curve_val.csv` 裡 `dice_mean` 最大的 epoch。
+
+**7-4 test（只跑一次）**，`NNNN` 換成 7-3 挑出來的 epoch：
+
+```bat
+python ASD\test_dice.py --model models\v3_freesurfer_cascade_pyramid_rcn\NNNN.pt --test-dir data\v3_freesurfer_preprocessed\test --exp-name v3_freesurfer_cascade_pyramid_rcn --atlas-seg IXI\atlas_mni152_09c_v3_seg_aparc+aseg.npz --merge-cortex --gpu 0
+```
+
+**7-5 帶回來的東西**：
+
+```
+models\v3_freesurfer_cascade_pyramid_rcn\NNNN.pt               最佳 epoch 的權重
+models\v3_freesurfer_cascade_pyramid_rcn\dice_curve_val.csv    挑 epoch 的依據
+models\v3_freesurfer_cascade_pyramid_rcn\dice_NNNN.csv         test 結果
+log\v3_freesurfer_cascade_pyramid_rcn.txt                      訓練 stdout
+log\v3_freesurfer_cascade_pyramid_rcn_script.txt               當初下的指令
+```
+
+- AI 上的 `.pt` 先不要刪。之後可能要拆兩級看，硬碟不夠再跟我說。
+- 帶回來之後，我在筆電這邊跟 `v3_freesurfer_exp6` 比：Dice、HD95、SDlogJ、沒參與訓練的結構，以及殘留 vs Dice。
 
 ---
 
