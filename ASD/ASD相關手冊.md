@@ -4057,7 +4057,7 @@ p 值都 < 0.002。
 |---|---|---|---|
 | p3 不同配準模型之比較 | 去弄懂p值定義 | 見 §32.2 | ✅ 10-29 筆記 |
 | p8 SynthSeg 之分割 | 去頭殼用不同的方法seg用freesurfer切結構去train 用不同去頭殼方式的model | 標籤固定用 FreeSurfer aseg，只換去頭殼工具（FreeSurfer／tigerbx tbet／SynthStrip），每一種各訓練一顆、比 Dice → 差異只來自去頭殼。以前的對照都是標籤跟著換：tigerbx 那一套（§30.1：影像、標籤、affine 都是 tigerbx 的）、交叉評估（§20.10：影像與標籤一起換、模型不重訓）。要先解決：FreeSurfer 的 aseg 怎麼搬到另外兩套影像的空間（同一個 affine，或另外配準），做法之後跟使用者討論 | 待辦 |
-| p15 多項指標 | 加上parameter的大小 | 多項指標表加一欄參數量（用程式數 `sum(p.numel())`，不用估的）| 待辦 |
+| p15 多項指標 | 加上parameter的大小 | 多項指標表加一欄參數量（用程式數 `sum(p.numel())`，不用估的）| ✅ 12-02 數好，見 §32.4 |
 | p17 與 ANTs SyN 之比較 | 之後看freesurfer其他label檔(因為其他label白質切比較細可以看附近區域的影響)去看殘留體積vs dice比較靠近哪一部分沒切乾淨 | 「白質切比較細」推測是 `wmparc.mgz`（白質依最近的皮質分區切；`aparc+aseg` 的白質仍是一整塊，§28.2）。逐區算殘留與 Dice，看殘留影響到哪一區。要請 FreeSurfer 那邊重新匯出（recon-all 的標準輸出，原始檔在 Ubuntu 那台，不用重跑）；跟 10/14 紅字「區域體積圖」（§28.2，⏸）是同一件事 | 待辦（老師寫「之後」）|
 
 ### 32.2 p 值（p3 紅字「去弄懂p值定義」）
@@ -4167,3 +4167,28 @@ Spearman：兩個量各自排名（第 1～n 名），再算兩組排名的相�
   - tigerbx 那組：現有的只有舊的 520 位（MRS、QUANTA、Quanta_086~0200 沒有），要補跑；遮罩也要在同一個 256³ 格子上
   - ✅ 三組共用同一個 affine 還是各自算 → **各自算**（11-04 使用者）：每一路用自己的去頭殼影像算 affine，同實際使用情況。示範 3 位 × 3 路（`ASD/slides_src/2026-11-11_meeting/p1_demo_preproc.py`）：affine 的體積縮放 tigerbx 每位都最大（VNT045 FreeSurfer 1.26／tigerbx 1.29／SynthStrip 1.24），差 2～6%（殘留越多、縮放越小）；affine 後 Dice 差 ≤ 0.014 → 三路的差異會包含殘留造成的 affine 差異
   - ✅ 三組的模型 → **VoxelMorph 原論文設定**（11-04 使用者：「先跑 voxelmorph 原論文設定」）：同 mix_exp3（官方 repo `voxelmorph-code/scripts/torch/train.py`，`--image-loss ncc --lambda 1.0 --int-steps 0 --int-downsize 1`，250 輪 × 100 步 = 2.5 萬步；論文約 15 萬步）。11-04 再確認：**先跑位移場**（不跑速度場；作者的速度場版 VoxelMorph-diff 是機率式 MSE＋KL，PyTorch 版做不到，見 `文獻/對位模型文獻筆記.md` §6）；老師要 SVF 時再加跑 mix_exp6 設定。訓練量可能改成論文的 15 萬步（約 2.6 天／顆），使用者說之後再定
+
+### 32.4 參數量（p15 紅字「加上parameter的大小」，2026-12-02）
+
+用程式數的，不是估的：讀進 .pt 建好模型後 `sum(p.numel() for p in model.parameters())`（全部都是可訓練參數）。
+VoxelMorph 線、RCN 重現從 `models\<實驗>\*.pt` 直接數（`ASD/arch.py` 的 `load_model()`、`ASD/reproduce/rcn_torch.py`）；
+TransMorph 兩顆、DWP 重現是各自訓練程式開跑時印在 train_log 的數字（同樣是 `sum(p.numel())`）。全部模型的清單：`models\model_params.csv`。
+
+| 模型 | 參數量 | 相對 VoxelMorph |
+|---|---|---|
+| VoxelMorph（mix_exp2～9、tiger_exp2／3、v3_*_exp6；半監督 mix_exp8／9 是同一個網路）| 301,411 | 1 |
+| 由粗到細（mix_pyramid、_500、_dwp）| 408,127 | 1.35 |
+| 串兩顆（mix_cascade、mix_cascade_rcn）| 602,822 | 2.0 |
+| 串兩顆＋由粗到細（mix_cascade_pyramid 全系列、消融五顆、v3 合併版 `v3_freesurfer_cascade_pyramid_rcn`）| 816,254 | 2.7 |
+| U-Net 加寬 2 倍（mix_wide、mix_wide_vel）| 1,197,251 | 4.0 |
+| DWP 原作重現（orig_dwp，VXMPlus_DualWarpPy）| 1,886,796 | 6.3 |
+| TransMorph（tm_mixv2）| 46,789,555 | 155 |
+| TransMorph-diff（tm_diff_mixv2）| 46,790,854 | 155 |
+| RCN 原作重現（orig_rcn_vtn3、_subj、rcn_vtn3_ncc）| 99,094,929 | 329 |
+| ANTs SyN | —（沒有可學習的參數，每一對影像各自迭代最佳化）| — |
+
+- RCN 的 9,909 萬拆開：affine 子網路 14,338,320 ＋ VTN 28,252,203 × 3
+- 合併版（816,254）比加寬 2 倍（1,197,251）少 32%，Dice 卻較高（0.8200 vs 0.8111，§31.14.6）→ 合併版的進步不是參數多的關係
+- 串兩顆＝VoxelMorph × 2（602,822 = 301,411 × 2）；串兩顆＋由粗到細＝由粗到細 × 2（816,254 = 408,127 × 2）
+- 12/9 簡報 Part 3：`ASD/slides_src/2026-12-09_meeting/make_params.py`（多項指標＋參數量表、參數量 vs Dice 散佈圖）；合併 vs 2× width 51/51 位較高、vs TransMorph 49/51（配對 Wilcoxon，p < 0.001）
+

@@ -21,7 +21,9 @@
 >
 > 🆕 **11-30 加第 7 節**：FreeSurfer 那組再練一顆合併版 `v3_freesurfer_cascade_pyramid_rcn`，跟 `v3_freesurfer_exp6` 只差架構。
 > 前三顆已經帶回，要跑的話直接跳到第 7 節。
-> 最後更新：2026-11-30
+>
+> 🆕 **12-02 加第 8 節**：資料之後換成 v3，2 × 2 在 v3 上補齊：單獨的 cascade（`v3_freesurfer_cascade_rcn`）、pyramid（`v3_freesurfer_pyramid`），等第 7 節做完再跑。
+> 最後更新：2026-12-02
 
 ---
 
@@ -243,6 +245,93 @@ log\v3_freesurfer_cascade_pyramid_rcn_script.txt               當初下的指�
 
 - AI 上的 `.pt` 先不要刪。之後可能要拆兩級看，硬碟不夠再跟我說。
 - 帶回來之後，我在筆電這邊跟 `v3_freesurfer_exp6` 比：Dice、HD95、SDlogJ、沒參與訓練的結構，以及殘留 vs Dice。
+
+---
+
+## 8. 2 × 2 補兩格：單獨的 cascade、pyramid（12-02 加）
+
+**為什麼要練**（12-02 使用者）：之後資料換成 v3，2 × 2（原版、cascade、pyramid、合併版）都要在 v3 上重練。
+
+| 格子 | 實驗名 | 狀態 |
+|---|---|---|
+| 原版 | `v3_freesurfer_exp6` | ✅ 已帶回（0.8128），設定跟下面兩顆一字不差，不用重練 |
+| cascade | `v3_freesurfer_cascade_rcn` | 這一節（8-B）|
+| pyramid | `v3_freesurfer_pyramid` | 這一節（8-A）|
+| 合併 | `v3_freesurfer_cascade_pyramid_rcn` | 第 7 節 |
+
+- **每一格用的元件都跟合併版裡的一樣**，四格只差「有沒有 cascade、有沒有 pyramid」：
+  - cascade 開 `--rcn`（合併版也開）。
+  - pyramid **不開 `--dwp`**（12-02 使用者選的；合併版定案也沒有 DWP 的 ③④，手冊 §31.14.5）。
+  - ⚠️ 所以 pyramid 那格跟 mixed_v2 簡報上那格（`mix_pyramid_dwp`）不同，對應的是 `mix_pyramid`。
+- 其他設定同第 7 節：FreeSurfer 那組、mix_exp6 設定、500 輪、架構版 `train_arch.py`。程式不用改。
+- **順序**：等第 7 節合併版的 val、test（7-3、7-4）做完再開始，先跑 pyramid（比較快），再跑 cascade。**一次只跑一顆**。
+- ⏸ **什麼時候跑還沒定**（12-02 使用者）：合併版練完之後 AI 換朋友用，這兩顆等 AI 再空出來，或改到別台。
+- 先做第 1 步的 `cd`、啟動虛擬環境、`git pull`。
+
+**8-A pyramid：`v3_freesurfer_pyramid`**
+
+起跑前檢查（不會真的開始訓練）：
+
+```bat
+python ASD\run_train.py --train-dir data\v3_freesurfer_preprocessed\train --exp-name v3_freesurfer_pyramid --image-loss ncc --lambda 1.0 --epochs 500 --int-steps 7 --int-downsize 1 --arch pyramid --gpu 0 --check-only
+```
+
+確認：訓練資料 **1061** 個、epochs **500**；`架構` 那一行是「**由粗到細**」，**不能有**「照 DWP 原作」也不能有「串 2 顆」。
+
+訓練：
+
+```bat
+set PYTORCH_CUDA_ALLOC_CONF=per_process_memory_fraction:0.85
+```
+
+```bat
+python ASD\run_train.py --train-dir data\v3_freesurfer_preprocessed\train --exp-name v3_freesurfer_pyramid --image-loss ncc --lambda 1.0 --epochs 500 --int-steps 7 --int-downsize 1 --arch pyramid --gpu 0
+```
+
+- log 第一行參數 **408,127** 個；每一行最後**不會**有 `ms:`（那是 `--dwp` 才有的）。
+- **要跑多久**：mixed_v2 的 `mix_pyramid_dwp` 在 AI 上每步 2.00 秒；v3 的原版比 mixed_v2 慢約 1.1 倍 → 約 2.2 秒，5 萬步約 **31 小時**。以第一個 epoch 的 `time:` 為準，超過 6 秒就停掉跟我說。
+- 中斷了：同一行訓練指令後面加 ` --resume`；先把 `log\v3_freesurfer_pyramid.txt` 改名備份（`--resume` 會覆蓋）。
+
+val 掃每一顆、挑 epoch（val 起點直接用 `v3_freesurfer_exp6` 那份，不用再跑）：
+
+```bat
+python ASD\test_dice.py --model-dir models\v3_freesurfer_pyramid --test-dir data\v3_freesurfer_preprocessed\val --exp-name v3_freesurfer_pyramid --atlas-seg IXI\atlas_mni152_09c_v3_seg_aparc+aseg.npz --merge-cortex --step 5 --gpu 0
+```
+
+test（只跑一次，`NNNN` 換成 `dice_curve_val.csv` 裡 `dice_mean` 最大的 epoch）：
+
+```bat
+python ASD\test_dice.py --model models\v3_freesurfer_pyramid\NNNN.pt --test-dir data\v3_freesurfer_preprocessed\test --exp-name v3_freesurfer_pyramid --atlas-seg IXI\atlas_mni152_09c_v3_seg_aparc+aseg.npz --merge-cortex --gpu 0
+```
+
+**8-B cascade：`v3_freesurfer_cascade_rcn`**
+
+起跑前檢查：
+
+```bat
+python ASD\run_train.py --train-dir data\v3_freesurfer_preprocessed\train --exp-name v3_freesurfer_cascade_rcn --image-loss ncc --lambda 1.0 --epochs 500 --int-steps 7 --int-downsize 1 --arch cascade --n-cascades 2 --stage vxm --rcn --gpu 0 --check-only
+```
+
+確認：訓練資料 **1061** 個、epochs **500**；`架構` 那一行要有「**串 2 顆 VoxelMorph**」和「**照 RCN 原作：每顆輸出乘 1/2、串接的 warp 取邊界值**」，**不能有**「由粗到細」。
+
+訓練：
+
+```bat
+set PYTORCH_CUDA_ALLOC_CONF=per_process_memory_fraction:0.9
+```
+
+```bat
+python ASD\run_train.py --train-dir data\v3_freesurfer_preprocessed\train --exp-name v3_freesurfer_cascade_rcn --image-loss ncc --lambda 1.0 --epochs 500 --int-steps 7 --int-downsize 1 --arch cascade --n-cascades 2 --stage vxm --rcn --gpu 0
+```
+
+- log 第一行參數 **602,822** 個。
+- **要跑多久**：mixed_v2 的 `mix_cascade_rcn` 在 AI 上每步 3.57 秒 × 1.1 ≈ 3.9 秒，5 萬步約 **54 小時**。超過 10 秒就停掉跟我說。
+- 噴 `CUDA out of memory`：同第 7 節，改 `0.85`、訓練指令後面加 ` --grad-checkpoint --resume --yes`。
+- 中斷了：同一行加 ` --resume`（`--rcn` 一定要留著）；先把 `log\v3_freesurfer_cascade_rcn.txt` 改名備份。
+
+val、test 同 8-A，把三處 `v3_freesurfer_pyramid` 換成 `v3_freesurfer_cascade_rcn`。
+
+**8-C 帶回來的東西**（兩顆各一份，同 7-5）：`NNNN.pt`、`dice_curve_val.csv`、`dice_NNNN.csv`、`log\<實驗名>.txt`、`log\<實驗名>_script.txt`。AI 上的 `.pt` 先不要刪。
 
 ---
 

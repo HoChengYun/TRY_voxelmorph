@@ -47,5 +47,9 @@ __pycache__/
 #    不管哪一張，都不得出現出生日期／身高／體重／精確掃描日期。
 !/ASD/img/*.png
 
+# 論文結果圖候選（thesis_fig/candidates/，2026-12-02）：圖不進版控（有些含受試者 MRI 切片，公開 repo）。
+# collect.py、README.md 照上面 !*.py、!*.md 進版控；圖用 collect.py 從 models/ 重新複製
+/thesis_fig/candidates/**/*.png
+
 # 放最後：!*.md 會把 node_modules 裡的 README 撈回來，整個目錄排除才擋得住
 /ASD/slides_src/2026-09_mix_tigerbx/node_modules/
