@@ -1,0 +1,11 @@
+% 圖 3：合併架構——串兩級（RCN），每一級都是 DWP（由粗到細）；①～④ 是照原作補上／我們決定的細節
+% 對應實驗：mix_cascade_pyramid_dwp_ms1（--dwp --dwp-ms-stage first）；完整合併再加 --rcn（①②）
+% 程式：ASD/arch.py VxmCascade(stage='pyramid')、ASD/train_arch.py
+% 圖的本體在 combined_body.tex（11-22 拆出來；fig_combined_plain.tex 是同一張不標 ①～④ 的版本）
+\documentclass[tikz,border=3pt]{standalone}
+\input{style}
+\newif\ifmarks
+\markstrue
+\begin{document}
+\input{combined_body}
+\end{document}

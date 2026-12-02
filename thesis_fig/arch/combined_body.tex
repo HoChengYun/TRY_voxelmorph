@@ -1,0 +1,103 @@
+% 合併架構圖的本體（11-22 從 fig_combined.tex 拆出來）：
+%   fig_combined.tex       \markstrue ：標出 ①～④＋最下面的方程式圖例（說明「打磨的細節在哪」）
+%   fig_combined_plain.tex \marksfalse：不標（先介紹架構用）；④ 的多尺度損失照樣畫（最後的設計就是加在第 1 級）
+% 外層要先 \newif\ifmarks 再設 \markstrue／\marksfalse。\dwpstage（一級 DWP 的小圖示）在 style.tex
+\begin{tikzpicture}
+\def\tw{1.1cm}
+\def\yi{1.55}   % 影像那一排
+\def\yc{0.45}   % 形變那一排（＝每一級的輸出、移動影像的輸入）
+\def\yl{-2.2}   % Φ^(1) 往後送的線
+
+% ---------------- 輸入 ----------------
+\node[thumb] (m0) at (0,0.8)  {\includegraphics[width=\tw]{thumbs/m.png}};
+\node[thumb] (f0) at (0,-0.8) {\includegraphics[width=\tw]{thumbs/f.png}};
+\node[lbl, left=2pt of m0] {$m$};
+\node[lbl, left=2pt of f0] {$f$};
+
+% ---------------- 第 1 級 ----------------
+\begin{scope}[shift={(2.62,0)}]\dwpstage{s1}{1}\end{scope}
+\draw[arl] (m0.east) -- ++(0.3,0) |- (s1inM);
+\draw[arl] (f0.east) -- ++(0.3,0) |- (s1inF);
+
+% ① ③：兩級都有
+\ifmarks
+\node[mknode] at (2.62+1.18,0.05) {\mk{1}};
+\node[mknode] at (2.62-0.24,-0.55) {\mk{3}};
+\fi
+
+% ④：只加在第 1 級的 1/4、1/8、1/16
+\def\xb{3.86}
+\foreach \l in {2,3,4} \draw[cLoss, line width=0.55pt, densely dashed] (s1b\l) -- (s1b\l -| \xb,0);
+\node[lossbox] (lms) at (2.45,-2.62) {$\sum_{l=2}^{4}2^{-l}\mathcal{L}^{\mathrm{ms}}_{l}$};
+\draw[lossar] (\xb,-0.35) |- (lms.east);
+\ifmarks
+\node[mknode, anchor=east] at ([xshift=-3pt]lms.west) {\mk{4}};
+\fi
+
+% ---------------- 第 1 級 → 第 2 級 ----------------
+\coordinate (j1) at (4.3,\yc);
+\draw[ln] (s1out) -- (j1);
+\node[lbl, anchor=south] at (4.05,\yc) {$\Phi^{(1)}$};
+\node[dot] at (j1) {};
+\node[op] (w1) at (4.78,\yi) {$\mathcal{W}$};
+\draw[arl] (j1) -| (w1.south);
+\node[lbl] (mw1) at (4.78,2.5) {$m$};
+\draw[ar] (mw1) -- (w1.north);
+\ifmarks
+\node[mknode] at (4.38,1.95) {\mk{2}};
+\fi
+
+\node[thumb] (m1) at (6.02,\yi) {\includegraphics[width=\tw]{thumbs/m_phi1.png}};
+\node[lbl, above=1pt of m1] {$m\circ\Phi^{(1)}$};
+\draw[ar] (w1.east) -- (m1.west);
+\node[thumb] (f1) at (6.02,-0.8) {\includegraphics[width=\tw]{thumbs/f.png}};
+\node[lbl, left=2pt of f1] {$f$};
+
+% ---------------- 第 2 級 ----------------
+\begin{scope}[shift={(8.65,0)}]\dwpstage{s2}{2}\end{scope}
+\draw[arl] (m1.east) -- ++(0.3,0) |- (s2inM);
+\draw[arl] (f1.east) -- ++(0.3,0) |- (s2inF);
+\ifmarks
+\node[mknode] at (8.65+1.18,0.05) {\mk{1}};
+\node[mknode] at (8.65-0.24,-0.55) {\mk{3}};
+\fi
+
+% ---------------- 合成、輸出 ----------------
+\node[op] (c) at (10.75,\yc) {$\circ$};
+\draw[ar] (s2out) -- (c.west);
+\node[lbl, anchor=south] at (10.15,\yc) {$\Phi^{(2)}$};
+\draw[arl] (j1) -- (j1 |- 0,\yl) -| (c.south);
+\node[lbl, anchor=south] at (7.6,\yl) {$\Phi^{(1)}$};
+\ifmarks
+\node[mknode] at (11.14,0.06) {\mk{2}};
+\fi
+
+\node[op] (w2) at (11.85,\yi) {$\mathcal{W}$};
+\draw[arl] (c.east) -| (w2.south);
+\node[lbl, anchor=south] at (11.3,\yc) {$\Phi$};
+\node[lbl] (mw2) at (11.85,2.5) {$m$};
+\draw[ar] (mw2) -- (w2.north);
+\ifmarks
+\node[mknode] at (11.45,1.95) {\mk{2}};
+\fi
+
+\node[thumb] (mo) at (13.1,\yi) {\includegraphics[width=\tw]{thumbs/m_phi.png}};
+\node[lbl, above=1pt of mo] {$m\circ\Phi$};
+\draw[ar] (w2.east) -- (mo.west);
+\node[thumb] (f2) at (13.1,-0.8) {\includegraphics[width=\tw]{thumbs/f.png}};
+\node[lbl, left=2pt of f2] {$f$};
+\node[lossbox] (ls) at (14.75,0.375) {$\mathcal{L}_{\mathrm{sim}}$};
+\draw[lossar] (mo.east) -| (ls.north);
+\draw[lossar] (f2.east) -| (ls.south);
+
+% ---------------- 圖例（方程式）----------------
+\ifmarks
+\node[anchor=north west, font=\small, inner sep=0pt] at (0.55,-3.25) {%
+  \begin{tabular}{@{}l@{\ \ }l@{\qquad\quad}l@{\ \ }l@{}}
+    \mk{1} & $v^{(k)}_{l}\leftarrow \tfrac{1}{n}\,v^{(k)}_{l}$ &
+    \mk{3} & $U_{l}(\mathbf{x})=u_{l}(\mathbf{x})+\tilde{U}_{l+1}\big(\mathbf{x}+\mathrm{sg}[u_{l}(\mathbf{x})]\big)$\\[3pt]
+    \mk{2} & $(m\circ\Phi)(\mathbf{x})=m\big(\mathrm{clip}_{\Omega}(\Phi(\mathbf{x}))\big)$ &
+    \mk{4} & $\mathcal{L}^{\mathrm{ms}}$ on $\Phi^{(1)}_{l}$ only,\ $l=2,3,4$
+  \end{tabular}};
+\fi
+\end{tikzpicture}

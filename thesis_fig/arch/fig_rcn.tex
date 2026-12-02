@@ -1,0 +1,93 @@
+% 圖 1：RCN（Recursive Cascaded Networks；Zhao et al., ICCV 2019）—— 串接 n 顆配準子網路
+% 符號跟 文獻/cascade與pyramid原理筆記.md 一致：φ_k 第 k 顆的修正、Φ_k 合成後的總形變、∘ 合成、W 搬影像
+\documentclass[tikz,border=3pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}
+\def\tw{1.2cm}   % 影像小圖
+\def\gw{0.95cm}  % 形變網格小圖
+\def\yi{0.72}    % 影像那一排
+\def\yl{-1.62}   % Φ_1 往後送的那條線
+
+% ---------------- 輸入 ----------------
+\node[thumb] (m0) at (0, \yi)  {\includegraphics[width=\tw]{thumbs/m.png}};
+\node[thumb] (f0) at (0,-\yi)  {\includegraphics[width=\tw]{thumbs/f.png}};
+\node[lbl, left=2pt of m0] {$m$};
+\node[lbl, left=2pt of f0] {$f$};
+
+% ---------------- 第 1 顆 ----------------
+\pic (g1) at (1.95,0) {unet};
+\node[lbl] at (1.95,-0.82) {$g_{\theta_1}$};
+\draw[arl] (m0.east) -- ++(0.28,0) |- (g1-inT);
+\draw[arl] (f0.east) -- ++(0.28,0) |- (g1-inB);
+
+\node[thumb] (p1) at (3.5,0) {\includegraphics[width=\gw]{thumbs/grid_phi1.png}};
+\node[lbl, above=1pt of p1] {$\varphi_1$};
+\draw[ar] (g1-out) -- (p1.west);
+
+% Φ_1 = φ_1：往上搬 m，也往後送去跟 φ_2 合成
+\node[op] (w1) at (4.85,\yi) {$\mathcal{W}$};
+\coordinate (j1) at (4.2,0);
+\draw[arl] (p1.east) -- (j1) -| (w1.south);
+\node[lbl, anchor=south] at (4.53,0) {$\Phi_1$};
+\node[dot] at (j1) {};
+\node[lbl] (mw1) at (4.85,1.72) {$m$};
+\draw[ar] (mw1) -- (w1.north);
+
+% ---------------- 第 2 顆 ----------------
+\node[thumb] (m1) at (6.05, \yi) {\includegraphics[width=\tw]{thumbs/m_phi1.png}};
+\node[lbl, above=1pt of m1] {$m\circ\Phi_1$};
+\node[thumb] (f1) at (6.05,-\yi) {\includegraphics[width=\tw]{thumbs/f.png}};
+\node[lbl, left=2pt of f1] {$f$};
+\draw[ar] (w1.east) -- (m1.west);
+
+\pic (g2) at (8.0,0) {unet};
+\node[lbl] at (8.0,-0.82) {$g_{\theta_2}$};
+\draw[arl] (m1.east) -- ++(0.28,0) |- (g2-inT);
+\draw[arl] (f1.east) -- ++(0.28,0) |- (g2-inB);
+
+\node[thumb] (p2) at (9.55,0) {\includegraphics[width=\gw]{thumbs/grid_phi2.png}};
+\node[lbl, above=1pt of p2] {$\varphi_2$};
+\draw[ar] (g2-out) -- (p2.west);
+
+\node[op] (c2) at (10.75,0) {$\circ$};
+\draw[ar] (p2.east) -- (c2.west);
+\draw[arl] (j1) -- (j1 |- 0,\yl) -| (c2.south);
+\node[lbl, anchor=south] at (7.55,\yl) {$\Phi_1$};
+
+% ---------------- 第 3～n 顆、輸出 ----------------
+\node (dots) at (12.1,0) {$\cdots$};
+\draw[ar] (c2.east) -- (dots.west);
+\node[lbl, anchor=south] at (11.38,0) {$\Phi_2$};
+
+\node[op] (wn) at (13.35,\yi) {$\mathcal{W}$};
+\draw[arl] (dots.east) -| (wn.south);
+\node[lbl, anchor=south] at (12.88,0) {$\Phi_n$};
+\node[lbl] (mwn) at (13.35,1.72) {$m$};
+\draw[ar] (mwn) -- (wn.north);
+
+\node[thumb] (mn) at (14.65, \yi) {\includegraphics[width=\tw]{thumbs/m_phi.png}};
+\node[lbl, above=1pt of mn] {$m\circ\Phi_n$};
+\node[thumb] (fn) at (14.65,-\yi) {\includegraphics[width=\tw]{thumbs/f.png}};
+\node[lbl, left=2pt of fn] {$f$};
+\draw[ar] (wn.east) -- (mn.west);
+
+\node[lossbox] (ls) at (16.55,0) {$\mathcal{L}_{\mathrm{sim}}$};
+\draw[lossar] (mn.east) -| (ls.north);
+\draw[lossar] (fn.east) -| (ls.south);
+
+% 平滑項：每一顆的 φ_k
+\node[lbl, text=cLoss] (r1) at (3.5,-1.02) {$\mathcal{L}_{\mathrm{reg}}$};
+\draw[lossar] (p1.south) -- (r1.north);
+\node[lbl, text=cLoss] (r2) at (9.55,-1.02) {$\mathcal{L}_{\mathrm{reg}}$};
+\draw[lossar] (p2.south) -- (r2.north);
+
+\node[note] at (1.95,1.62) {Cascade 1};
+\node[note] at (8.0,1.62) {Cascade 2};
+\node[note] at (12.1,-0.38) {$k=3,\dots,n$};
+% ---------------- 圖例 ----------------
+\node[note, anchor=west] at (0.2,-2.25)
+  {$\mathcal{W}$: warping (spatial transformer)\qquad $\circ$: composition\qquad
+   $g_{\theta_k}$: registration sub-network of cascade $k$};
+\end{tikzpicture}
+\end{document}

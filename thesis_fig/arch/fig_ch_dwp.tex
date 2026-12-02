@@ -1,0 +1,154 @@
+% 圖：各層的通道數——DWP（我們的實作 ASD/arch.py VxmPyramid；mix_pyramid_dwp，408,127 個參數）
+% 方塊：寬 ∝ 通道數、高 ∝ 解析度（同 fig_ch_vxm）；m、f 用同一個編碼器各自抽特徵（綠、藍）
+% 解碼器 D_l 由下（1/16）往上：[F_m^l∘Φ̃_{l+1} | 𝒰(h_{l+1}) | F_f^l] → 卷積 → h_l → 卷積 → v_l；
+% 左邊那條線：exp(v_l) 在 ∘ 跟上一層的形變合成成 Φ_l，放大兩倍後在 W 搬上一層 m 的特徵
+\documentclass[tikz,border=3pt]{standalone}
+\input{style}
+\colorlet{cImg}{black!10}         % 影像本身（1 個通道）
+\colorlet{cDef}{cDec!55!orange}   % 速度場 v（3 個通道）
+\tikzset{
+  upar/.style={draw=cDecD, line width=0.6pt, ->, rounded corners=2pt},
+  skipar/.style={draw=black!55, line width=0.55pt, densely dashed, ->},
+  sop/.style={op, minimum size=4.4mm, font=\footnotesize},
+}
+% \blk{左緣 x}{中心 y}{寬}{高}{顏色}{字}
+\newcommand{\blk}[6]{%
+  \pic at ({#1+#3/2},#2) {cube={#3}{#4}{0.13}{#5}};
+  \node[font=\scriptsize, inner sep=0pt] at ({#1+#3/2},#2) {#6};}
+\begin{document}
+\begin{tikzpicture}
+% 每一層兩排：下排＝接起來的輸入、上排＝h_l 與 v_l
+% 中心 y（上排／下排）：1 → -0.475／-1.765、1/2 → -2.98／-4.12、1/4 → -5.17／-6.13、1/8 → -7.02／-7.84、1/16 → -8.60／-9.30
+
+% D_l 的底
+\begin{scope}[on background layer]
+  \foreach \x/\X/\t/\b/\l in {1.98/5.75/0.155/-2.34/0, 3.56/5.75/-2.425/-4.62/1, 3.56/5.75/-4.705/-6.54/2,
+                              3.56/5.75/-6.625/-8.18/3, 3.56/5.75/-8.265/-9.58/4}{
+    \draw[rounded corners=3pt, draw=black!22, fill=cPanel, line width=0.5pt] (\x,\b) rectangle (\X,\t);
+    \node[lbl, anchor=north east, text=cDecD, font=\footnotesize] at ({\X-0.03},{\t-0.02}) {$D_{\l}$};
+  }
+\end{scope}
+
+% 解析度
+\foreach \y/\r in {-1.765/1, -4.12/{1/2}, -6.13/{1/4}, -7.84/{1/8}, -9.30/{1/16}}
+  \node[note, anchor=east] at (-0.15,\y) {$\r$};
+
+% ---- 編碼器：m（左）、f（右）各自進同一個編碼器 E ----
+\node[thumb] (mi) at (0.525,-1.765) {\includegraphics[width=0.95cm]{thumbs/m.png}};
+\node[thumb] (fi) at (6.475,-1.765) {\includegraphics[width=0.95cm]{thumbs/f.png}};
+\node[lbl, anchor=south] at (mi.north) {$m$};
+\node[lbl, anchor=south] at (fi.north) {$f$};
+\blk{0.64}{-4.12}{0.36}{0.80}{cMov}{16}
+\blk{0.44}{-6.13}{0.56}{0.62}{cMov}{32}
+\blk{0.44}{-7.84}{0.56}{0.48}{cMov}{32}
+\blk{0.44}{-9.30}{0.56}{0.36}{cMov}{32}
+\blk{6.00}{-4.12}{0.36}{0.80}{cFix}{16}
+\blk{6.00}{-6.13}{0.56}{0.62}{cFix}{32}
+\blk{6.00}{-7.84}{0.56}{0.48}{cFix}{32}
+\blk{6.00}{-9.30}{0.56}{0.36}{cFix}{32}
+\draw[ar] ([xshift=0.295cm,yshift=-0.02cm]mi.south) -- (0.82,-3.645);
+\draw[ar] ([xshift=-0.295cm,yshift=-0.02cm]fi.south) -- (6.18,-3.645);
+\foreach \x in {0.82, 6.18}{
+  \draw[ar] (\x,-4.54) -- (\x,-5.745);
+  \draw[ar] (\x,-6.46) -- (\x,-7.525);
+  \draw[ar] (\x,-8.10) -- (\x,-9.045);
+}
+\draw[<->, densely dashed, black!55, line width=0.5pt] (0.72,-9.95) -- node[note, fill=white]{shared encoder $E$} (6.28,-9.95);
+
+% ---- 解碼器 ----
+% 原尺寸：下排 [m∘Φ̃_1 | 𝒰(h_1) | f] = 34；上排 32 → 16 → 16 → v_0（往左）
+\blk{3.98}{-1.765}{0.26}{0.95}{cImg}{$m$}
+\blk{4.24}{-1.765}{0.56}{0.95}{cDec}{32}
+\blk{4.80}{-1.765}{0.26}{0.95}{cImg}{$f$}
+\blk{4.24}{-0.475}{0.56}{0.95}{cDec}{32}
+\blk{3.48}{-0.475}{0.36}{0.95}{cDec}{16}
+\blk{2.72}{-0.475}{0.36}{0.95}{cDec}{16}
+\blk{2.10}{-0.475}{0.22}{0.95}{cDef}{3}
+\draw[ar] (4.22,-0.475) -- (3.93,-0.475);
+\draw[ar] (3.46,-0.475) -- (3.17,-0.475);
+\draw[ar] (2.70,-0.475) -- (2.41,-0.475);
+% 1/2：[F_m∘Φ̃ 16 | 𝒰(h) 32 | F_f 16] = 64 → h 32 → v 3
+\blk{3.88}{-4.12}{0.36}{0.80}{cMov}{16}
+\blk{4.24}{-4.12}{0.56}{0.80}{cDec}{32}
+\blk{4.80}{-4.12}{0.36}{0.80}{cFix}{16}
+\blk{4.24}{-2.98}{0.56}{0.80}{cDec}{32}
+\blk{3.68}{-2.98}{0.22}{0.80}{cDef}{3}
+% 1/4、1/8：[32 | 32 | 32] = 96 → 32 → 3
+\blk{3.68}{-6.13}{0.56}{0.62}{cMov}{32}
+\blk{4.24}{-6.13}{0.56}{0.62}{cDec}{32}
+\blk{4.80}{-6.13}{0.56}{0.62}{cFix}{32}
+\blk{4.24}{-5.17}{0.56}{0.62}{cDec}{32}
+\blk{3.68}{-5.17}{0.22}{0.62}{cDef}{3}
+\blk{3.68}{-7.84}{0.56}{0.48}{cMov}{32}
+\blk{4.24}{-7.84}{0.56}{0.48}{cDec}{32}
+\blk{4.80}{-7.84}{0.56}{0.48}{cFix}{32}
+\blk{4.24}{-7.02}{0.56}{0.48}{cDec}{32}
+\blk{3.68}{-7.02}{0.22}{0.48}{cDef}{3}
+% 1/16：[F_m 32 | F_f 32] = 64 → 32 → 3（最粗層沒有上一層）
+\blk{3.96}{-9.30}{0.56}{0.36}{cMov}{32}
+\blk{4.52}{-9.30}{0.56}{0.36}{cFix}{32}
+\blk{4.24}{-8.60}{0.56}{0.36}{cDec}{32}
+\blk{3.68}{-8.60}{0.22}{0.36}{cDef}{3}
+% h_l → v_l
+\foreach \y in {-2.98, -5.17, -7.02, -8.60}
+  \draw[ar] (4.22,\y) -- (3.99,\y);
+% 接起來的輸入 → 卷積 → h_l
+\foreach \a/\b in {-1.215/-0.97, -3.645/-3.40, -5.745/-5.50, -7.525/-7.28, -9.045/-8.80}
+  \draw[ar] (4.52,\a) -- (4.52,\b);
+% h_l 放大 ×2，往上一層
+\foreach \a/\b in {-2.505/-2.26, -4.785/-4.54, -6.705/-6.46, -8.345/-8.10}
+  \draw[upar] (4.52,\a) -- (4.52,\b);
+
+% 編碼器特徵複製過來：m 的先經過 W 搬過去
+\foreach \l/\y in {0/-1.765, 1/-4.12, 2/-6.13, 3/-7.84}
+  \node[sop] (W\l) at (1.6,\y) {$\mathcal{W}$};
+\draw[skipar] (mi.east) -- (W0.west);
+\draw[skipar] (W0.east) -- (3.96,-1.765);
+\foreach \l/\y/\e in {1/-4.12/3.86, 2/-6.13/3.66, 3/-7.84/3.66}{
+  \draw[skipar] (1.09,\y) -- (W\l.west);
+  \draw[skipar] (W\l.east) -- (\e,\y);
+}
+\draw[skipar] (1.09,-9.30) -- (3.94,-9.30);
+\draw[skipar] (fi.west) -- (5.15,-1.765);
+\foreach \y/\e in {-4.12/5.25, -6.13/5.45, -7.84/5.45, -9.30/5.17}
+  \draw[skipar] (5.98,\y) -- (\e,\y);
+
+% ---- 形變（左邊那條線，由下往上）----
+\foreach \l/\y in {0/-0.475, 1/-2.98, 2/-5.17, 3/-7.02}
+  \node[sop] (C\l) at (1.6,\y) {$\circ$};
+\draw[arl] (3.66,-8.60) -- node[note, above, pos=0.45] {$\exp$} (1.6,-8.60) -- (W3.south);
+\node[lbl, anchor=east] at (1.56,-8.33) {$\Phi_4$};
+\foreach \l/\y in {1/-2.98, 2/-5.17, 3/-7.02}
+  \draw[ar] (3.66,\y) -- node[note, above, pos=0.45] {$\exp$} (C\l.east);
+\draw[ar] (2.08,-0.475) -- (C0.east);
+\draw[ar] (W3) -- (C3);
+\draw[ar] (C3) -- node[lbl, left] {$\Phi_3$} (W2);
+\draw[ar] (W2) -- (C2);
+\draw[ar] (C2) -- node[lbl, left] {$\Phi_2$} (W1);
+\draw[ar] (W1) -- (C1);
+\draw[ar] (C1) -- node[lbl, left] {$\Phi_1$} (W0);
+\draw[ar] (W0) -- (C0);
+\draw[ar] (C0) -- (1.6,0.35) node[lbl, anchor=south] {$\Phi=\Phi_0$};
+
+% 每一層 D_l 卷積的輸入通道數
+\node[note, anchor=west] at (5.95,-0.475) {$34\to32\to16\to16\to3$};
+\node[note, anchor=south west] at (7.15,-1.15) {$C_{\mathrm{in}}$ of $D_l$};
+\foreach \y/\t in {-1.765/{1+32+1=34}, -4.12/{16+32+16=64}, -6.13/{32+32+32=96}, -7.84/{32+32+32=96}, -9.30/{32+32=64}}
+  \node[note, anchor=west] at (7.15,\y) {$\t$};
+
+% ---- 圖例 ----
+\begin{scope}[shift={(-0.3,-10.5)}]
+  \draw[ar] (0,0) -- (0.5,0);
+  \node[note, anchor=west] at (0.55,0) {$3{\times}3{\times}3$ conv (stride 2 downward)};
+  \draw[upar] (4.9,0) -- (5.4,0);
+  \node[note, anchor=west] at (5.45,0) {upsample $\times 2$};
+  \draw[skipar] (0,-0.5) -- (0.5,-0.5);
+  \node[note, anchor=west] at (0.55,-0.5) {copy};
+  \node[sop] at (2.1,-0.5) {$\mathcal{W}$};
+  \node[note, anchor=west] at (2.37,-0.5) {warp $m$ features};
+  \node[sop] at (5.12,-0.5) {$\circ$};
+  \node[note, anchor=west] at (5.39,-0.5) {compose};
+  \node[note, anchor=west] at (-0.05,-0.98) {box width $\propto$ channels, box height $\propto$ resolution};
+\end{scope}
+\end{tikzpicture}
+\end{document}

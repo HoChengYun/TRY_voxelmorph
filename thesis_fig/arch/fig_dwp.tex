@@ -1,0 +1,134 @@
+% 圖 2：DWP（Dual-stream Warping Pyramid；Jian et al., WBIR 2024）——我們的實作（VoxelMorph 方塊、5 層、每層 SVF）
+% (a) 全貌：兩張影像用同一個編碼器各自抽特徵；解碼器從 1/16 往上，每一層先搬 m 的特徵再修
+% (b) 解碼器的一層 D_l
+% 符號跟 文獻/cascade與pyramid原理筆記.md 一致；程式 ASD/arch.py VxmPyramid
+\documentclass[tikz,border=3pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}
+% =====================================================================
+% (a) 全貌
+% =====================================================================
+\def\xm{0}\def\xd{2.55}\def\xf{5.1}
+\def\tw{0.95cm}
+\def\yA{0}\def\yB{-1.15}\def\yC{-2.3}\def\yD{-3.45}\def\yE{-4.6}
+
+% 解析度（最左邊一欄）
+\foreach \y/\r in {\yA/1, \yB/{1/2}, \yC/{1/4}, \yD/{1/8}, \yE/{1/16}}
+  \node[note, anchor=east] at (-1.12,\y) {$\r$};
+
+% 第 0 層：影像本身
+\node[thumb] (m) at (\xm,\yA) {\includegraphics[width=\tw]{thumbs/m.png}};
+\node[thumb] (f) at (\xf,\yA) {\includegraphics[width=\tw]{thumbs/f.png}};
+\node[lbl, anchor=east] at (-0.52,\yA) {$m$};
+\node[lbl, anchor=west] at (\xf+0.52,\yA) {$f$};
+
+% 特徵立方體（寬高＝解析度，厚度＝通道數 16／32）；移動影像那一支綠、固定影像那一支藍
+\foreach \k/\y/\s/\d in {1/\yB/0.80/0.14, 2/\yC/0.62/0.24, 3/\yD/0.48/0.24, 4/\yE/0.36/0.24}{
+  \pic at (\xm,\y) {cube={\s}{\s}{\d}{cMov}};
+  \pic at (\xf,\y) {cube={\s}{\s}{\d}{cFix}};
+  \node[lbl, anchor=east] at (\xm-\s/2-0.04,\y) {$F_m^{\k}$};
+  \node[lbl, anchor=west] at (\xf+\s/2+0.55*\d+0.04,\y) {$F_f^{\k}$};
+}
+
+% 編碼器（步長 2 的卷積；兩支共用權重）：往下走
+\foreach \x in {\xm,\xf}{
+  \draw[ar] (\x,\yA-0.475) -- (\x,\yB+0.43);
+  \draw[ar] (\x,\yB-0.40)  -- (\x,\yC+0.35);
+  \draw[ar] (\x,\yC-0.31)  -- (\x,\yD+0.28);
+  \draw[ar] (\x,\yD-0.24)  -- (\x,\yE+0.22);
+}
+\draw[<->, densely dashed, black!55, line width=0.5pt] (\xm,\yE-0.62) -- node[note, fill=white]{shared encoder $E$} (\xf,\yE-0.62);
+
+% 解碼器
+\foreach \k/\y in {0/\yA, 1/\yB, 2/\yC, 3/\yD, 4/\yE}
+  \node[dec, minimum width=9.5mm, minimum height=5mm] (D\k) at (\xd,\y) {$D_{\k}$};
+\draw[ar] (m.east) -- (D0.west);
+\draw[ar] (f.west) -- (D0.east);
+\foreach \k/\y/\s/\d in {1/\yB/0.80/0.14, 2/\yC/0.62/0.24, 3/\yD/0.48/0.24, 4/\yE/0.36/0.24}{
+  \draw[ar] (\xm+\s/2+0.28*\d,\y) -- (D\k.west);
+  \draw[ar] (\xf-\s/2,\y) -- (D\k.east);
+}
+% 由粗到細：Φ_{l+1}（還有 h_{l+1}）往上一層送
+\foreach \a/\b in {4/3, 3/2, 2/1, 1/0}
+  \draw[ar] (D\a.north) -- node[lbl, right=0pt, pos=0.45] {$\Phi_{\a}$} (D\b.south);
+
+% 輸出：Φ = Φ_0 搬 m
+\node[op] (w) at (\xd,1.2) {$\mathcal{W}$};
+\draw[ar] (D0.north) -- node[lbl, right=0pt] {$\Phi_0$} (w.south);
+\draw[arl] (m.north) |- (w.west);
+\node[thumb] (mw) at (3.83,1.2) {\includegraphics[width=\tw]{thumbs/m_phi.png}};
+\node[lbl, above=1pt of mw] {$m\circ\Phi_0$};
+\draw[ar] (w.east) -- (mw.west);
+\node[lossbox] (ls) at (\xf+0.05,1.2) {$\mathcal{L}_{\mathrm{sim}}$};
+\draw[lossar] (mw.east) -- (ls.west);
+\draw[lossar] (f.north) -- (f.north |- ls.south);
+
+\node[font=\normalsize] at (\xd,-5.85) {(a)};
+
+% =====================================================================
+% (b) 解碼器的一層 D_l
+% =====================================================================
+\begin{scope}[shift={(7.55,-1.75)}]
+\node[panel, minimum width=10.35cm, minimum height=4.45cm, anchor=north west] (pb) at (-0.95,2.05) {};
+\node[lbl, anchor=north west, text=cDecD] at (-0.85,1.98) {$D_l$};
+
+% 輸入
+\pic at (0.25,1.3)  {cube={0.40}{0.40}{0.07}{cDec!55!orange}};
+\pic at (0.25,0.45) {cube={0.40}{0.40}{0.18}{cMov}};
+\pic at (0.25,-0.4) {cube={0.40}{0.40}{0.18}{cDec}};
+\pic at (0.25,-1.25){cube={0.40}{0.40}{0.18}{cFix}};
+\node[lbl, anchor=east] at (-0.03,1.3)  {$\Phi_{l+1}$};
+\node[lbl, anchor=east] at (-0.03,0.45) {$F_m^{l}$};
+\node[lbl, anchor=east] at (-0.03,-0.4) {$h_{l+1}$};
+\node[lbl, anchor=east] at (-0.03,-1.25){$F_f^{l}$};
+
+% 放大兩倍（形變：三線性、向量 ×2；特徵：最近鄰）
+\node[box, draw=black!70, fill=white, minimum width=6mm, minimum height=5mm] (uP) at (1.35,1.3) {$\mathcal{U}$};
+\node[box, draw=black!70, fill=white, minimum width=6mm, minimum height=5mm] (uH) at (1.35,-0.4) {$\mathcal{U}$};
+\draw[ar] (0.5,1.3) -- (uP.west);
+\draw[ar] (0.55,-0.4) -- (uH.west);
+
+% 先搬 m 的特徵
+\node[op] (wl) at (2.55,0.45) {$\mathcal{W}$};
+\draw[ar] (0.55,0.45) -- (wl.west);
+\coordinate (jP) at (2.55,1.3);
+\draw[ln] (uP.east) -- (jP);
+\draw[ar] (jP) -- (wl.north);
+\node[dot] at (jP) {};
+\node[lbl, anchor=south] at (5.1,1.3) {$\tilde{\Phi}_{l+1}$};
+
+% 疊起來
+\node[rectangle, rounded corners=1.2pt, draw=black!70, fill=white, line width=0.55pt,
+      minimum width=3.4mm, minimum height=21.5mm, inner sep=0pt] (cat) at (3.7,-0.42) {};
+\node[rotate=90, font=\scriptsize] at (cat) {concat};
+\draw[ar] (wl.east) -- (wl.east -| cat.west);
+\draw[ar] (uH.east) -- (uH.east -| cat.west);
+\draw[ar] (0.55,-1.25) -- (0.55,-1.25 -| cat.west);
+
+% 卷積 → h_l；卷積 → v_l；積分 → φ_l；合成 → Φ_l
+\node[dec, minimum width=9mm, minimum height=5mm] (c1) at (4.85,-0.4) {Conv};
+\node[dec, minimum width=9mm, minimum height=5mm] (c2) at (6.3,-0.4) {Conv};
+\node[box, draw=black!70, fill=white, minimum width=8mm, minimum height=5mm] (ex) at (7.6,-0.4) {$\exp$};
+\node[op] (co) at (8.75,-0.4) {$\circ$};
+\draw[ar] (cat.east |- c1) -- (c1.west);
+\coordinate (jh) at (5.58,-0.4);
+\draw[ln] (c1.east) -- (jh);
+\draw[ar] (jh) -- (c2.west);
+\node[dot] at (jh) {};
+\draw[ar] (c2.east) -- node[lbl, above] {$v_l$} (ex.west);
+\draw[ar] (ex.east) -- node[lbl, above] {$\varphi_l$} (co.west);
+\draw[arl] (jP) -| (co.north);
+\draw[ar] (co.east) -- (9.95,-0.4) node[lbl, anchor=west] {$\Phi_l$};
+\draw[arl] (jh) |- (9.95,-2.05) node[lbl, anchor=west] {$h_l$};
+
+% 損失：每一層的 v_l 都罰平滑；l ≥ 2 的 Φ_l 另算多尺度損失
+\coordinate (tv) at (6.95,-0.4);
+\draw[lossar] (tv) -- (6.95,-1.02) node[lbl, anchor=north, text=cLoss] {$\mathcal{L}_{\mathrm{reg}}(v_l)$};
+\coordinate (tp) at (9.12,-0.4);
+\draw[lossar] (tp) -- (9.12,-1.02) node[lbl, anchor=north, text=cLoss, align=center]
+  {$2^{-l}\mathcal{L}^{\mathrm{ms}}_{l}$\\[2pt]{\footnotesize $(l\geq 2)$}};
+\end{scope}
+\node[font=\normalsize] at (12.85,-5.85) {(b)};
+\end{tikzpicture}
+\end{document}

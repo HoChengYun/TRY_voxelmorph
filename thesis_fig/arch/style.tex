@@ -1,0 +1,98 @@
+% thesis_fig/arch/style.tex — 架構圖共用樣式（每張 fig_*.tex 用 \input{style} 讀進來）
+% 字型：內文 Times（newtxtext），方程式用 Times 配套的數學字型（newtxmath，IEEE 期刊同一套）
+\usepackage{newtxtext,newtxmath}
+\usepackage{bm}
+\usepackage{graphicx}
+\usepackage{pifont}   % ①～④ 的實心圓編號（\ding{182}～\ding{185}）
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds,shapes.geometric,decorations.pathreplacing}
+
+% ---- 配色（柔和、印黑白也分得出深淺）-------------------------------------
+\definecolor{cNet}{HTML}{DCE7F3}  \definecolor{cNetD}{HTML}{2F5B8C}   % 配準子網路
+\definecolor{cMov}{HTML}{D6E9C6}  \definecolor{cMovD}{HTML}{4F7A2C}   % 移動影像那一支的特徵
+\definecolor{cFix}{HTML}{CFE0F1}  \definecolor{cFixD}{HTML}{2D5F94}   % 固定影像那一支的特徵
+\definecolor{cDec}{HTML}{FBE3CF}  \definecolor{cDecD}{HTML}{B3611E}   % 解碼器每一層
+\definecolor{cOp}{HTML}{333333}                                     % 運算子（W、∘）
+\definecolor{cLoss}{HTML}{B3261E}                                   % 損失
+\definecolor{cMark}{HTML}{6B2C91}                                   % 打磨的細節（①～④）
+\definecolor{cPanel}{HTML}{F5F5F5}                                  % 分組底色
+
+\tikzset{
+  >={Stealth[length=1.7mm,width=1.25mm]},
+  every node/.style={font=\small},
+  ln/.style={draw=black!85, line width=0.55pt},
+  ar/.style={ln, ->},
+  arl/.style={ar, rounded corners=2.5pt},
+  lossar/.style={draw=cLoss, line width=0.55pt, densely dashed, ->, rounded corners=2.5pt},
+  op/.style={circle, draw=cOp, line width=0.6pt, fill=white, minimum size=5.6mm, inner sep=0pt},
+  box/.style={rectangle, rounded corners=1.6pt, draw=cNetD, fill=cNet, line width=0.6pt,
+              minimum height=7mm, minimum width=10mm, inner sep=2pt},
+  dec/.style={box, draw=cDecD, fill=cDec},
+  lossbox/.style={rectangle, rounded corners=1.6pt, draw=cLoss, line width=0.6pt, densely dashed,
+                  fill=white, inner sep=3pt, text=cLoss},
+  thumb/.style={inner sep=0pt, draw=black!55, line width=0.4pt},
+  lbl/.style={inner sep=1.5pt},
+  note/.style={font=\footnotesize, text=black!70, inner sep=1pt},
+  mark/.style={circle, fill=cMark, text=white, font=\scriptsize\bfseries, inner sep=0pt, minimum size=3.7mm},
+  dot/.style={circle, fill=black!85, inner sep=0pt, minimum size=1.5mm},
+  panel/.style={rectangle, rounded corners=3pt, draw=black!22, fill=cPanel, line width=0.5pt},
+}
+
+% 編碼器–解碼器（U-Net）的沙漏圖示：\pic (名字) at (x,y) {unet};
+% 錨點：(名字-in)(名字-inT)(名字-inB) 左邊入口、(名字-out) 右邊出口、(名字-top)(名字-bot)
+\tikzset{
+  pics/unet/.style={code={
+    \path[fill=cNet, draw=cNetD, line width=0.6pt, line join=round]
+      (-0.72,0.55) -- (-0.07,0.17) -- (0.07,0.17) -- (0.72,0.55)
+      -- (0.72,-0.55) -- (0.07,-0.17) -- (-0.07,-0.17) -- (-0.72,-0.55) -- cycle;
+    \coordinate (-in)  at (-0.72,0);    \coordinate (-out) at (0.72,0);
+    \coordinate (-inT) at (-0.72,0.26); \coordinate (-inB) at (-0.72,-0.26);
+    \coordinate (-top) at (0,0.17);     \coordinate (-bot) at (0,-0.17);
+  }},
+}
+
+% 特徵圖的立方體：\pic (名字) at (x,y) {cube={寬}{高}{厚度}{顏色}};
+% 錨點：(名字-W) 左、(名字-E) 右（含厚度）、(名字-N) 上（含厚度）、(名字-S) 下
+\tikzset{
+  pics/cube/.style n args={4}{code={
+    \pgfmathsetmacro{\cw}{#1/2}\pgfmathsetmacro{\ch}{#2/2}
+    \pgfmathsetmacro{\cdx}{0.55*#3}\pgfmathsetmacro{\cdy}{0.42*#3}
+    \path[fill=#4!45!white, draw=black!65, line width=0.4pt, line join=round]
+      (-\cw,\ch) -- ++(\cdx,\cdy) -- ++(#1,0) -- (\cw,\ch) -- cycle;
+    \path[fill=#4!80!black, draw=black!65, line width=0.4pt, line join=round]
+      (\cw,-\ch) -- ++(\cdx,\cdy) -- ++(0,#2) -- (\cw,\ch) -- cycle;
+    \path[fill=#4, draw=black!65, line width=0.4pt] (-\cw,-\ch) rectangle (\cw,\ch);
+    \coordinate (-W) at (-\cw,0);
+    \coordinate (-E) at ({\cw+0.5*\cdx},{0.5*\cdy});
+    \coordinate (-N) at ({0.5*\cdx},{\ch+0.5*\cdy});
+    \coordinate (-S) at (0,-\ch);
+  }},
+}
+
+% 一級 DWP 的小圖示：左邊雙流編碼器（共用權重），右邊 5 層解碼器（下 1/16 → 上 1）
+% \dwpstage{前綴}{θ 的下標}，在 scope 裡用（原點＝圖示中心）
+% 錨點：(前綴inM)(前綴inF) 兩個輸入、(前綴out) 輸出、(前綴b2)(前綴b3)(前綴b4) 第 2～4 層的右端
+\newcommand{\dwpstage}[2]{%
+  \node[panel, minimum width=2.75cm, minimum height=3.05cm] at (0,-0.22) {};
+  \node[lbl, anchor=north west] at (-1.33,1.27) {$\mathrm{DWP}_{\theta_{#2}}$};
+  % 雙流編碼器
+  \path[fill=cMov, draw=cMovD, line width=0.5pt, line join=round]
+    (-1.12,0.69) -- (-0.62,0.56) -- (-0.62,0.34) -- (-1.12,0.21) -- cycle;
+  \path[fill=cFix, draw=cFixD, line width=0.5pt, line join=round]
+    (-1.12,-0.21) -- (-0.62,-0.34) -- (-0.62,-0.56) -- (-1.12,-0.69) -- cycle;
+  \node[font=\scriptsize] at (-0.87,0) {$E$};
+  \coordinate (#1inM) at (-1.12,0.45);
+  \coordinate (#1inF) at (-1.12,-0.45);
+  % 解碼器 5 層（寬度＝解析度）
+  \foreach \l/\y/\w in {0/0.45/1.10, 1/0.05/0.92, 2/-0.35/0.74, 3/-0.75/0.56, 4/-1.15/0.38}{
+    \path[fill=cDec, draw=cDecD, line width=0.5pt, rounded corners=0.8pt]
+      ({0.42-\w/2},\y-0.1) rectangle ({0.42+\w/2},\y+0.1);
+    \coordinate (#1b\l) at ({0.42+\w/2},\y);
+  }
+  \foreach \a/\b in {-1.15/-0.75, -0.75/-0.35, -0.35/0.05, 0.05/0.45}
+    \draw[->, >={Stealth[length=1.0mm,width=0.9mm]}, black!80, line width=0.45pt] (0.42,\a+0.1) -- (0.42,\b-0.1);
+  \coordinate (#1out) at (0.97,0.45);
+}
+
+% 打磨的細節編號：\mk{1}～\mk{4}（紫色實心圓）
+\newcommand{\mk}[1]{\textcolor{cMark}{\ding{\numexpr181+#1\relax}}}
+\tikzset{mknode/.style={inner sep=0pt, font=\normalsize}}

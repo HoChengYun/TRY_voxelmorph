@@ -1,0 +1,7 @@
+  tigerbx 20/131（3.2 秒/位）
+  tigerbx 40/131（3.0 秒/位）
+  tigerbx 60/131（3.0 秒/位）
+  tigerbx 80/131（3.0 秒/位）
+  tigerbx 100/131（2.9 秒/位）
+  tigerbx 120/131（2.9 秒/位）
+== tigerbx：131 位，殘留中位數 197 cm³、被切掉中位數 0.7 cm³（最多 10.7）-> C:\Users\h4524\claude_cheng\models\skullstrip_check\v3_parcels\tigerbx_mask.csv（6.3 分鐘）

@@ -1,0 +1,45 @@
+% 圖 5：④ 多尺度損失加在哪一級（手冊 §31.14.2、§31.14.4；ASD/analyze_combo_ablation.py）
+% (a) 加在第 2 級（mix_cascade_pyramid_dwp）  (b) 加在第 1 級（mix_cascade_pyramid_dwp_ms1）
+% 右邊數字：各級在 1/16 層的平均位移（腦內，mm）與 test Dice（51 位、30 個結構）
+\documentclass[tikz,border=3pt]{standalone}
+\input{style}
+
+% #1 = 1 或 2：④ 加在哪一級；#2 第 1 級 1/16 位移；#3 第 2 級 1/16 位移；#4 Dice；#5 標題
+\newcommand{\placerow}[5]{%
+  \node[lbl] (m) at (0,0.45) {$m$};
+  \node[lbl] (f) at (0,-0.45) {$f$};
+  \begin{scope}[shift={(1.85,0)}]\dwpstage{a}{1}\end{scope}
+  \draw[ar] (m.east) -- (ainM);
+  \draw[ar] (f.east) -- (ainF);
+  \begin{scope}[shift={(6.35,0)}]\dwpstage{b}{2}\end{scope}
+  \draw[ar] (aout) -- node[lbl, above, pos=0.5] {$m\circ\Phi^{(1)}$} (binM);
+  \node[lbl] (f2) at (4.1,-0.45) {$f$};
+  \draw[ar] (f2.east) -- (binF);
+  \draw[ar] (bout) -- ++(0.55,0) node[lbl, anchor=west] {$\Phi$};
+  % ④
+  \ifnum#1=1 \def\stg{a}\def\xs{1.85}\else \def\stg{b}\def\xs{6.35}\fi
+  \foreach \l in {2,3,4} \draw[cLoss, line width=0.55pt, densely dashed] (\stg b\l) -- (\stg b\l -| \xs+1.24,0);
+  \node[lossbox] (lms) at (\xs,-2.3) {$\sum_{l=2}^{4}2^{-l}\mathcal{L}^{\mathrm{ms}}_{l}$};
+  \draw[lossar] (\xs+1.24,-0.35) |- (lms.east);
+  \node[mknode, anchor=east] at ([xshift=-3pt]lms.west) {\mk{4}};
+  % 數字
+  \node[anchor=north west, inner sep=0pt, font=\small] at (8.85,0.95) {%
+    \begin{tabular}{@{}l@{\ \ }r@{}}
+      \multicolumn{2}{@{}l}{\textit{mean displacement at $1/16$}}\\[1pt]
+      cascade 1 & #2\,mm\\
+      cascade 2 & #3\,mm\\[3pt]
+      Dice & \textbf{#4}
+    \end{tabular}};
+  \node[font=\normalsize, anchor=west] at (-0.2,1.68) {#5};
+}
+
+\begin{document}
+\begin{tikzpicture}
+\begin{scope}
+  \placerow{2}{1.09}{0.37}{0.8161}{(a) \mk{4} on cascade 2}
+\end{scope}
+\begin{scope}[shift={(0,-4.6)}]
+  \placerow{1}{1.49}{0.14}{0.8196}{(b) \mk{4} on cascade 1 (ours)}
+\end{scope}
+\end{tikzpicture}
+\end{document}

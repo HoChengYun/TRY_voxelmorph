@@ -1,0 +1,89 @@
+殘留／切除有結果： ['freesurfer', 'synthstrip', 'tigerbx'] ；模型有結果： ['freesurfer', 'synthstrip', 'tigerbx']
+freesurfer 殘留中位數 440 cm³（384～497），皮質旁占 80%；被切掉中位數 0.00 cm³（平均 0.00，23/131 位 > 0）
+    殘留最多： L superior frontal 17.7, R superior frontal 17.2, R superior parietal 15.5, R rostral middle frontal 15.2, L superior parietal 15.1, L rostral middle frontal 14.7
+    切掉最多： L postcentral 0.00, R insula 0.00, R transverse temporal 0.00, R temporal pole 0.00, R frontal pole 0.00, R supramarginal 0.00
+synthstrip 殘留中位數 354 cm³（332～382），皮質旁占 78%；被切掉中位數 0.08 cm³（平均 0.30，121/131 位 > 0）
+    殘留最多： L superior frontal 20.5, R superior frontal 19.3, R rostral middle frontal 12.1, L rostral middle frontal 11.7, L superior parietal 10.9, R superior parietal 10.7
+    切掉最多： R postcentral 0.02, L inferior parietal 0.02, R superior parietal 0.02, R supramarginal 0.01, L postcentral 0.01, R inferior parietal 0.01
+tigerbx    殘留中位數 197 cm³（163～231），皮質旁占 81%；被切掉中位數 0.67 cm³（平均 0.99，131/131 位 > 0）
+    殘留最多： L superior frontal 7.4, R superior frontal 7.1, L superior parietal 6.7, R lateral occipital 6.5, R superior parietal 6.5, L rostral middle frontal 6.3
+    切掉最多： L postcentral 0.02, R postcentral 0.02, R superior parietal 0.01, R lateral orbitofrontal 0.01, R rostral middle frontal 0.01, R precentral 0.01
+去頭殼 freesurfer vs synthstrip： {'res': {'n': 114, 'p': 2.2931597183523044e-19, 'diff': 94562.03816793892}, 'cut': {'n': 1, 'p': 9.46215210980798e-22, 'diff': -299.4503816793893}}
+去頭殼 freesurfer vs tigerbx： {'res': {'n': 131, 'p': 3.0536237912055754e-23, 'diff': 254034.82442748093}, 'cut': {'n': 0, 'p': 3.052921634907986e-23, 'diff': -993.7480916030535}}
+去頭殼 synthstrip vs tigerbx： {'res': {'n': 131, 'p': 3.0536237912055754e-23, 'diff': 159472.786259542}, 'cut': {'n': 18, 'p': 3.019674547637644e-17, 'diff': -694.2977099236641}}
+freesurfer epoch 430 Dice 0.8128（affine 0.6883）HD95 2.345592366412214 SDlogJ 0.4982181679389313 folding 0.1；68 區 Dice 0.6449（affine 0.4217）
+synthstrip epoch 500 Dice 0.8130（affine 0.6879）HD95 2.344728244274809 SDlogJ 0.49725820610687016 folding 0.1；68 區 Dice 0.6443（affine 0.4225）
+tigerbx    epoch 440 Dice 0.8131（affine 0.6889）HD95 2.3320473282442746 SDlogJ 0.46435857251908397 folding 0.1；68 區 Dice 0.6476（affine 0.4230）
+配準 freesurfer vs synthstrip： {'dice': {'n': 58, 'p': 0.4134624598257485, 'diff': -0.00020669465648854636}, 'aff': {'n': 70, 'p': 0.3311850107723491, 'diff': 0.0004592442748091554}, 'hd95': {'n': 68, 'p': 0.574337932640983, 'diff': 0.0008641221374045749}, 'dk': {'n': 78, 'p': 0.07691561110798602, 'diff': 0.0005114742452051237}}
+  同一位受試者：殘留差 vs Dice 差，q < 0.05 負相關 12 區、正相關 3 區
+    lh-superiorparietal          r -0.510 q 3e-08  殘留 15.1 vs 10.9 cm³  Dice 0.534 vs 0.546（freesurfer 較高 44/131）
+    rh-superiorparietal          r -0.497 q 5e-08  殘留 15.5 vs 10.7 cm³  Dice 0.532 vs 0.540（freesurfer 較高 51/131）
+    lh-caudalmiddlefrontal       r -0.460 q 6.8e-07  殘留 5.0 vs 4.0 cm³  Dice 0.609 vs 0.612（freesurfer 較高 56/131）
+    lh-rostralmiddlefrontal      r -0.430 q 4.8e-06  殘留 14.7 vs 11.7 cm³  Dice 0.678 vs 0.680（freesurfer 較高 55/131）
+    lh-supramarginal             r -0.416 q 9.1e-06  殘留 8.5 vs 5.0 cm³  Dice 0.658 vs 0.665（freesurfer 較高 44/131）
+    rh-caudalmiddlefrontal       r -0.382 q 6.1e-05  殘留 4.5 vs 3.7 cm³  Dice 0.603 vs 0.601（freesurfer 較高 72/131）
+    rh-supramarginal             r -0.329 q 0.00096  殘留 6.8 vs 3.8 cm³  Dice 0.665 vs 0.666（freesurfer 較高 62/131）
+    rh-rostralmiddlefrontal      r -0.319 q 0.0014  殘留 15.2 vs 12.1 cm³  Dice 0.674 vs 0.672（freesurfer 較高 82/131）
+    lh-lateraloccipital          r -0.296 q 0.0038  殘留 13.2 vs 9.3 cm³  Dice 0.565 vs 0.571（freesurfer 較高 35/131）
+    lh-postcentral               r -0.239 q 0.028  殘留 10.4 vs 8.0 cm³  Dice 0.560 vs 0.562（freesurfer 較高 59/131）
+    lh-entorhinal                r -0.224 q 0.045  殘留 4.8 vs 3.6 cm³  Dice 0.598 vs 0.587（freesurfer 較高 97/131）
+    rh-entorhinal                r -0.222 q 0.046  殘留 5.3 vs 3.7 cm³  Dice 0.622 vs 0.635（freesurfer 較高 41/131）
+    正相關： [('lh-paracentral', 0.25), ('rh-medialorbitofrontal', 0.29), ('rh-paracentral', 0.41)]
+配準 freesurfer vs tigerbx： {'dice': {'n': 65, 'p': 0.3721381225960352, 'diff': -0.00030262595419847506}, 'aff': {'n': 73, 'p': 0.7166326086378919, 'diff': -0.0005160763358778673}, 'hd95': {'n': 70, 'p': 0.6767162343826347, 'diff': 0.013545038167938948}, 'dk': {'n': 37, 'p': 8.10781877785815e-10, 'diff': -0.0027729979182627637}}
+  同一位受試者：殘留差 vs Dice 差，q < 0.05 負相關 10 區、正相關 3 區
+    lh-superiorparietal          r -0.377 q 0.00052  殘留 15.1 vs 6.7 cm³  Dice 0.534 vs 0.556（freesurfer 較高 17/131）
+    rh-parahippocampal           r -0.367 q 0.00052  殘留 0.3 vs 0.2 cm³  Dice 0.721 vs 0.720（freesurfer 較高 68/131）
+    lh-supramarginal             r -0.312 q 0.0059  殘留 8.5 vs 4.2 cm³  Dice 0.658 vs 0.668（freesurfer 較高 29/131）
+    lh-rostralmiddlefrontal      r -0.289 q 0.01  殘留 14.7 vs 6.3 cm³  Dice 0.678 vs 0.688（freesurfer 較高 32/131）
+    lh-lateralorbitofrontal      r -0.269 q 0.02  殘留 8.5 vs 3.7 cm³  Dice 0.752 vs 0.755（freesurfer 較高 59/131）
+    lh-caudalmiddlefrontal       r -0.255 q 0.03  殘留 5.0 vs 2.1 cm³  Dice 0.609 vs 0.618（freesurfer 較高 42/131）
+    lh-superiortemporal          r -0.239 q 0.042  殘留 8.2 vs 4.3 cm³  Dice 0.744 vs 0.747（freesurfer 較高 51/131）
+    rh-lingual                   r -0.234 q 0.044  殘留 1.0 vs 0.7 cm³  Dice 0.596 vs 0.596（freesurfer 較高 65/131）
+    rh-supramarginal             r -0.227 q 0.046  殘留 6.8 vs 3.3 cm³  Dice 0.665 vs 0.670（freesurfer 較高 45/131）
+    rh-superiorparietal          r -0.225 q 0.046  殘留 15.5 vs 6.5 cm³  Dice 0.532 vs 0.555（freesurfer 較高 15/131）
+    正相關： [('lh-precuneus', 0.29), ('rh-paracentral', 0.24), ('rh-precuneus', 0.23)]
+配準 synthstrip vs tigerbx： {'dice': {'n': 63, 'p': 0.5480220006608555, 'diff': -9.59312977099287e-05}, 'aff': {'n': 64, 'p': 0.4307253232193281, 'diff': -0.0009753206106870227}, 'hd95': {'n': 69, 'p': 0.664158575962323, 'diff': 0.012680916030534374}, 'dk': {'n': 28, 'p': 9.669971647002715e-14, 'diff': -0.0032844721634678873}}
+  同一位受試者：殘留差 vs Dice 差，q < 0.05 負相關 15 區、正相關 3 區
+    lh-superiorparietal          r -0.739 q 4.7e-22  殘留 10.9 vs 6.7 cm³  Dice 0.546 vs 0.556（synthstrip 較高 41/131）
+    rh-superiorparietal          r -0.615 q 1.7e-13  殘留 10.7 vs 6.5 cm³  Dice 0.540 vs 0.555（synthstrip 較高 33/131）
+    rh-temporalpole              r -0.574 q 1.6e-11  殘留 4.4 vs 2.1 cm³  Dice 0.553 vs 0.583（synthstrip 較高 16/131）
+    lh-postcentral               r -0.427 q 5.7e-06  殘留 8.0 vs 4.5 cm³  Dice 0.562 vs 0.566（synthstrip 較高 57/131）
+    lh-supramarginal             r -0.388 q 5.9e-05  殘留 5.0 vs 4.2 cm³  Dice 0.665 vs 0.668（synthstrip 較高 57/131）
+    rh-rostralmiddlefrontal      r -0.374 q 0.00011  殘留 12.1 vs 6.3 cm³  Dice 0.672 vs 0.682（synthstrip 較高 30/131）
+    lh-lateralorbitofrontal      r -0.348 q 0.00042  殘留 6.7 vs 3.7 cm³  Dice 0.755 vs 0.755（synthstrip 較高 64/131）
+    rh-postcentral               r -0.339 q 0.00053  殘留 7.0 vs 4.2 cm³  Dice 0.589 vs 0.599（synthstrip 較高 31/131）
+    rh-supramarginal             r -0.339 q 0.00053  殘留 3.8 vs 3.3 cm³  Dice 0.666 vs 0.670（synthstrip 較高 45/131）
+    rh-caudalmiddlefrontal       r -0.337 q 0.00053  殘留 3.7 vs 2.1 cm³  Dice 0.601 vs 0.614（synthstrip 較高 35/131）
+    rh-precentral                r -0.333 q 0.0006  殘留 8.8 vs 4.6 cm³  Dice 0.601 vs 0.608（synthstrip 較高 50/131）
+    lh-rostralmiddlefrontal      r -0.312 q 0.0015  殘留 11.7 vs 6.3 cm³  Dice 0.680 vs 0.688（synthstrip 較高 33/131）
+    rh-parstriangularis          r -0.261 q 0.011  殘留 3.0 vs 1.8 cm³  Dice 0.619 vs 0.629（synthstrip 較高 40/131）
+    lh-precentral                r -0.239 q 0.024  殘留 9.2 vs 4.5 cm³  Dice 0.606 vs 0.610（synthstrip 較高 56/131）
+    lh-lateraloccipital          r -0.224 q 0.037  殘留 9.3 vs 6.2 cm³  Dice 0.571 vs 0.572（synthstrip 較高 68/131）
+    正相關： [('lh-parahippocampal', 0.21), ('lh-paracentral', 0.29), ('lh-parsopercularis', 0.27)]
+[OK] C:\Users\h4524\claude_cheng\models\deck_charts\1125_v3_numbers.json
+[OK] C:\Users\h4524\claude_cheng\models\deck_charts\1125_v3_mask_box.png
+[OK] C:\Users\h4524\claude_cheng\models\deck_charts\1125_v3_map_res.png
+[OK] C:\Users\h4524\claude_cheng\models\deck_charts\1125_v3_map_cut.png
+[OK] C:\Users\h4524\claude_cheng\models\deck_charts\1125_v3_dice_box.png
+[OK] C:\Users\h4524\claude_cheng\models\deck_charts\1125_v3_map_cross.png
+[OK] C:\Users\h4524\claude_cheng\models\deck_charts\1125_v3_cross_example.png
+例子： {'pair': 'freesurfer_synthstrip', 'lab': 1029, 'name': 'lh-superiorparietal', 'disp': 'L superior parietal', 'r': -0.51017591997171, 'q': 3.043150503221282e-08, 't1': 1.130666666666667, 't2': 5.481666666666667, 'groups': [{'label': '殘留差 < 1.1', 'n': 44, 'n_a_higher': 25, 'dice_a': 0.5429739261807848, 'dice_b': 0.5407500130946636}, {'label': '1.1 ≤ 殘留差 < 5.5', 'n': 43, 'n_a_higher': 14, 'dice_a': 0.5382645165943779, 'dice_b': 0.547714747296537}, {'label': '殘留差 ≥ 5.5', 'n': 44, 'n_a_higher': 5, 'dice_a': 0.5217910658005069, 'dice_b': 0.5488431787815221}]}
+[OK] C:\Users\h4524\claude_cheng\models\deck_charts\1125_v3_map_diff.png
+殘留差圖：實線框 12 區（其中 12 區 freesurfer 殘留較多）、虛線框 3 區
+[OK] C:\Users\h4524\claude_cheng\models\deck_charts\1125_v3_cross_small.png
+小圖： {'n_parcels': 12, 'n_top_minority': 11, 'n_monotone': 12}
+[OK] C:\Users\h4524\claude_cheng\models\deck_charts\1125_v3_pair_big.png
+[OK] C:\Users\h4524\claude_cheng\models\deck_charts\1125_v3_pair_grid.png
+連線圖： {'n_parcels': 12, 'n_over_half': 11, 'n_over_two_thirds': 6, 'big': {'disp': 'L superior parietal', 'n_down': 98, 'n_a_more': 94}} [('L superior parietal', 98), ('R superior parietal', 101), ('L caudal middle frontal', 86), ('L rostral middle frontal', 88), ('L supramarginal', 95), ('R caudal middle frontal', 79), ('R supramarginal', 78), ('R rostral middle frontal', 68), ('L lateral occipital', 97), ('L postcentral', 77), ('L entorhinal', 37), ('R entorhinal', 88)]
+[OK] C:\Users\h4524\claude_cheng\models\deck_charts\1125_v3_dumbbell.png
+啞鈴圖： [('R superior parietal', 0.529, 0.543, 101, '3.5e-10'), ('L superior parietal', 0.533, 0.547, 98, '1.1e-08'), ('L lateral occipital', 0.565, 0.572, 97, '3.3e-08'), ('L supramarginal', 0.657, 0.666, 95, '2.6e-07'), ('L rostral middle frontal', 0.676, 0.683, 88, '1.0e-04'), ('R entorhinal', 0.623, 0.634, 88, '1.0e-04'), ('L caudal middle frontal', 0.606, 0.616, 86, '4.3e-04'), ('R caudal middle frontal', 0.599, 0.606, 79, '2.3e-02'), ('R supramarginal', 0.663, 0.667, 78, '3.6e-02'), ('L postcentral', 0.559, 0.563, 77, '5.4e-02'), ('R rostral middle frontal', 0.672, 0.674, 68, '7.3e-01'), ('L entorhinal', 0.597, 0.588, 37, '6.7e-07')]
+外側面看得到之分區：16 種；未選者最大面積 52 voxel
+[OK] C:\Users\h4524\claude_cheng\models\deck_charts\1125_v3_pair_surface_L.png
+[OK] C:\Users\h4524\claude_cheng\models\deck_charts\1125_v3_surface_sel_L.png
+[OK] C:\Users\h4524\claude_cheng\models\deck_charts\1125_v3_pair_surface_R.png
+[OK] C:\Users\h4524\claude_cheng\models\deck_charts\1125_v3_surface_sel_R.png
+表面分區： {'kinds': ['middle temporal', 'rostral middle frontal', 'superior temporal', 'lateral occipital', 'inferior parietal', 'supramarginal', 'precentral', 'postcentral', 'inferior temporal', 'superior frontal', 'superior parietal', 'caudal middle frontal', 'pars triangularis', 'pars orbitalis', 'lateral orbitofrontal', 'pars opercularis'], 'rule': '外側面看得到之面積（左右平均）≥ 300 voxel', 'n_parcels': 32, 'n_low': 26, 'n_sig_low': 11, 'n_sig_high': 1, 'subj_over_half': 91, 'subj_median': 0.59375, 'p_subj': 3.4738008828470623e-07, 'more_mean': 0.6423359322095148, 'less_mean': 0.6461429736070469}
+[OK] C:\Users\h4524\claude_cheng\models\deck_charts\1125_v3_dumbbell_surface.png
+[OK] C:\Users\h4524\claude_cheng\models\deck_charts\1125_v3_dumbbell_tool.png
+各套直接比：殘留最多 {'freesurfer': 3160, 'synthstrip': 1030, 'tigerbx': 2} ；Dice 最高 {'freesurfer': 1039, 'synthstrip': 1100, 'tigerbx': 2053} （32 區 × 131 位加總）
+[OK] C:\Users\h4524\claude_cheng\models\deck_charts\1125_v3_scatter_backup.png

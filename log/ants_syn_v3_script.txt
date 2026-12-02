@@ -1,0 +1,28 @@
+# v3 三種去頭殼改用 ANTs SyN 配準（老師 11/25 紅字 p7：「把 voxelmorph 換成傳統方法，去看看會不會被殘留體積影響，可以用 SyN SPM」；使用者 11-27：先只做 SyN、放 AI 的 CPU 跑）
+# 2026-11-27 在 AI 上開跑：三套同時、各 6 執行緒（AI 20 執行緒，留給同時在跑的第 5 顆訓練）；排程 chengyun_ants_v3_<組>，啟動檔 D:\chengyun\night\ants_v3_<組>.cmd
+# 參數照 VoxelMorph 論文 §V-A-3（SyNOnly、CC 半徑 4、step 0.25、Gaussian (9, 0.2)、201×3），同 models\ants_syn（mixed_v2 那次）
+# 程式 ASD\ants_syn_baseline.py（commit 93976ac 加 --merge-cortex、--save-seg-dir）
+# 11-27 16:5x 改：AI 那台 CPU 是 Xeon E5-2630 v4（10 核 20 執行緒、2.2 GHz），三套同時各 6 執行緒跑了 2 小時都還沒做完第一位
+#   → 使用者：AI 只跑一套。freesurfer 留在 AI、改 --threads 16 重開（排程 chengyun_ants_v3_freesurfer）；
+#     tigerbx 改在筆電跑（--threads 20，資料在 D:\MyHome\MRI\Cdisk_voxelmorph\v3_tigerbx_preprocessed\test，
+#     輸出 models\ants_syn_v3\tigerbx\，畫面紀錄 console.txt；Start-Process 開的獨立程序）；synthstrip 還沒排
+#   三套都從第一位開始（停掉時都還沒做完任何一位，沒有結果）
+# 11-27 晚：筆電的 tigerbx 做完 4 位後，使用者要用筆電跑別的實驗 → 停掉（結果留著，重開會跳過這 4 位）
+#   synthstrip 改在「5060ti」那台跑（Intel Core Ultra 7 265、20 核心；ssh 5060ti；repo C:\Users\user\workspace\TRY_voxelmorph，
+#   vxm_env 的 antspyx 0.6.3／numpy 2.2.6／scipy 1.15.3 跟筆電相同；資料 131 位用 scp 傳過去、SHA-256 逐檔比對相同）
+#   --threads 18，排程 chengyun_ants_v3_synthstrip（啟動檔 C:\Users\user\workspace\night\ants_v3_synthstrip.cmd），
+#   輸出、畫面紀錄在那台的 models\ants_syn_v3\synthstrip\
+# 11-29 發現：AI 的 freesurfer 11-27 20:40 就停了（第 2 位寫暫存檔 C:\Users\chengyun\AppData\Local\Temp\syn_*\syn_1InverseWarp.nii.gz 失敗，
+#   AssertionError: []；只做完 A0131；AI 的 C 槽 11-29 剩 7.6 GB，推測當時 C 槽滿了）。AI 三個 ANTs 排程 11-29 都刪了
+#   5060ti 的 synthstrip 實際每位平均 1974 秒（第 1 位 1111 秒），11-29 09:49 做到 64/131
+#   → 使用者：freesurfer 也丟到 5060ti。test 131 位從筆電 scp 過去（SHA-256 逐檔相同），AI 做完的 A0131（CSV 那列＋seg）也搬過去（會跳過）
+#   排程 chengyun_ants_v3_queue（沒有時間上限；schtasks 預設 72 小時會停，synthstrip 那個排程是 72 小時、11-30 22:30 到）：
+#   C:\Users\user\workspace\night\ants_v3_queue.cmd：等 synthstrip 的 python 結束（wait_synthstrip.ps1）→ synthstrip 續跑一次（做完的跳過，
+#   畫面紀錄 console_resume.txt）→ freesurfer（--threads 18，console.txt）；進度 models\ants_syn_v3\queue_log.txt
+# 11-29 晚：筆電的 tigerbx 其實 11-27 晚上之後又跑過（console.txt 只到第 4 位，但 CSV／seg 到 11-29 11:38 已經 75 位，名單、標籤檔一一對得上、沒有重複）；
+#   筆電 11-29 20:40 重開機。使用者說可以繼續 → 20:4x 用 Start-Process 接著跑（--threads 20，畫面紀錄 console_resume.txt），從第 76 位 IXI642 開始
+#   → tigerbx 留在筆電做完（剩 56 位，每位平均 2013 秒，約 31 小時），5060ti 只做 synthstrip、freesurfer
+set PYTHONIOENCODING=utf-8
+python ASD\ants_syn_baseline.py --test-dir data\v3_freesurfer_preprocessed\test --atlas-seg IXI\atlas_mni152_09c_v3_seg_aparc+aseg.npz --merge-cortex --threads 6 --check --out-dir models\ants_syn_v3\freesurfer --save-seg-dir models\ants_syn_v3\freesurfer\seg
+python ASD\ants_syn_baseline.py --test-dir data\v3_synthstrip_preprocessed\test --atlas-seg IXI\atlas_mni152_09c_v3_seg_aparc+aseg.npz --merge-cortex --threads 6 --check --out-dir models\ants_syn_v3\synthstrip --save-seg-dir models\ants_syn_v3\synthstrip\seg
+python ASD\ants_syn_baseline.py --test-dir data\v3_tigerbx_preprocessed\test --atlas-seg IXI\atlas_mni152_09c_v3_seg_aparc+aseg.npz --merge-cortex --threads 6 --check --out-dir models\ants_syn_v3\tigerbx --save-seg-dir models\ants_syn_v3\tigerbx\seg

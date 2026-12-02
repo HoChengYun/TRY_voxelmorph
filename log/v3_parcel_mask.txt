@@ -1,0 +1,7 @@
+  freesurfer 20/131（2.7 秒/位）
+  freesurfer 40/131（2.8 秒/位）
+  freesurfer 60/131（2.8 秒/位）
+  freesurfer 80/131（2.8 秒/位）
+  freesurfer 100/131（2.7 秒/位）
+  freesurfer 120/131（2.7 秒/位）
+== freesurfer：131 位，殘留中位數 440 cm³、被切掉中位數 0.0 cm³（最多 0.0）-> C:\Users\h4524\claude_cheng\models\skullstrip_check\v3_parcels\freesurfer_mask.csv（6.0 分鐘）

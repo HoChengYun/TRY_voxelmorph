@@ -1,0 +1,102 @@
+% 圖：各層的通道數——VoxelMorph 原版 U-Net（mix_exp6；voxelmorph-code/voxelmorph/torch/networks.py 的 Unet，301,411 個參數）
+% 方塊：寬 ∝ 通道數、高 ∝ 解析度（右上的厚度只是立體效果）；方塊裡的數字＝通道數。跟 fig_ch_dwp 同一個比例。
+% 編碼器：m、f 先疊成 2 個通道，步長 2 的卷積往下；解碼器：卷積 → 放大 ×2 → 跟同大小的編碼器特徵沿通道接起來
+\documentclass[tikz,border=3pt]{standalone}
+\input{style}
+\colorlet{cMix}{cMov!50!cFix}     % m、f 一起進編碼器：兩張混在一起的特徵（綠＋藍）
+\colorlet{cImg}{black!10}         % 影像本身（1 個通道）
+\colorlet{cDef}{cDec!55!orange}   % 速度場 v（3 個通道）
+\tikzset{
+  upar/.style={draw=cDecD, line width=0.6pt, ->, rounded corners=2pt},
+  skipar/.style={draw=black!55, line width=0.55pt, densely dashed, ->},
+}
+% \blk{左緣 x}{中心 y}{寬}{高}{顏色}{字}
+\newcommand{\blk}[6]{%
+  \pic at ({#1+#3/2},#2) {cube={#3}{#4}{0.13}{#5}};
+  \node[font=\scriptsize, inner sep=0pt] at ({#1+#3/2},#2) {#6};}
+\begin{document}
+\begin{tikzpicture}
+% 寬：1～3 個通道 0.22、16 個 0.36、32 個 0.56；高：1 → 1/16 為 0.95、0.80、0.62、0.48、0.36
+% 列（中心 y）：1 → 0、1/2 → -1.43、1/4 → -2.69、1/8 → -3.79、1/16 → -4.76
+
+% 解析度
+\foreach \y/\r in {0/1, -1.43/{1/2}, -2.69/{1/4}, -3.79/{1/8}, -4.76/{1/16}}
+  \node[note, anchor=east] at (-0.3,\y) {$\r$};
+
+% ---- 編碼器（左）：輸入 [m, f] 2 個通道 → 16 → 32 → 32 → 32 ----
+\blk{0}{0}{0.26}{0.95}{cImg}{$m$}
+\blk{0.26}{0}{0.26}{0.95}{cImg}{$f$}
+\blk{0}{-1.43}{0.36}{0.80}{cMix}{16}
+\blk{0}{-2.69}{0.56}{0.62}{cMix}{32}
+\blk{0}{-3.79}{0.56}{0.48}{cMix}{32}
+\blk{0}{-4.76}{0.56}{0.36}{cMix}{32}
+\draw[ar] (0.18,-0.50) -- (0.18,-0.955);
+\draw[ar] (0.18,-1.85) -- (0.18,-2.305);
+\draw[ar] (0.18,-3.02) -- (0.18,-3.475);
+\draw[ar] (0.18,-4.05) -- (0.18,-4.505);
+\node[note] at (0.28,-5.25) {encoder};
+
+% ---- 解碼器（右）----
+% 1/16：卷積 32 → 32
+\blk{4.15}{-4.76}{0.56}{0.36}{cDec}{32}
+\draw[ar] (0.65,-4.76) -- (4.13,-4.76);
+% 1/8、1/4：[跳接 32 | 放大 32] = 64 → 32
+\blk{2.60}{-3.79}{0.56}{0.48}{cMix}{32}
+\blk{3.16}{-3.79}{0.56}{0.48}{cDec}{32}
+\blk{4.15}{-3.79}{0.56}{0.48}{cDec}{32}
+\blk{2.60}{-2.69}{0.56}{0.62}{cMix}{32}
+\blk{3.16}{-2.69}{0.56}{0.62}{cDec}{32}
+\blk{4.15}{-2.69}{0.56}{0.62}{cDec}{32}
+% 1/2：[跳接 16 | 放大 32] = 48 → 32
+\blk{2.60}{-1.43}{0.36}{0.80}{cMix}{16}
+\blk{2.96}{-1.43}{0.56}{0.80}{cDec}{32}
+\blk{4.15}{-1.43}{0.56}{0.80}{cDec}{32}
+% 原尺寸：[m | f | 放大 32] = 34 → 32 → 16 → 16 → v（3）
+\blk{2.60}{0}{0.26}{0.95}{cImg}{$m$}
+\blk{2.86}{0}{0.26}{0.95}{cImg}{$f$}
+\blk{3.12}{0}{0.56}{0.95}{cDec}{32}
+\blk{4.15}{0}{0.56}{0.95}{cDec}{32}
+\blk{5.06}{0}{0.36}{0.95}{cDec}{16}
+\blk{5.77}{0}{0.36}{0.95}{cDec}{16}
+\blk{6.48}{0}{0.22}{0.95}{cDef}{3}
+\node[lbl, anchor=west] at (6.80,0) {$v$};
+
+% 跳接（複製過來，沿通道接起來）
+\draw[skipar] (0.61,0) -- (2.58,0);
+\draw[skipar] (0.45,-1.43) -- (2.58,-1.43);
+\draw[skipar] (0.65,-2.69) -- (2.58,-2.69);
+\draw[skipar] (0.65,-3.79) -- (2.58,-3.79);
+% 卷積（步長 1）
+\draw[ar] (3.61,-1.43) -- (4.13,-1.43);
+\draw[ar] (3.81,-2.69) -- (4.13,-2.69);
+\draw[ar] (3.81,-3.79) -- (4.13,-3.79);
+\draw[ar] (3.77,0) -- (4.13,0);
+\draw[ar] (4.80,0) -- (5.04,0);
+\draw[ar] (5.51,0) -- (5.75,0);
+\draw[ar] (6.22,0) -- (6.46,0);
+% 放大 ×2，往上一層
+\draw[upar] (4.43,-4.505) -- (4.43,-4.305) -- (3.44,-4.305) -- (3.44,-4.05);
+\draw[upar] (4.43,-3.475) -- (4.43,-3.275) -- (3.44,-3.275) -- (3.44,-3.02);
+\draw[upar] (4.43,-2.305) -- (4.43,-2.105) -- (3.24,-2.105) -- (3.24,-1.85);
+\draw[upar] (4.43,-0.955) -- (4.43,-0.75)  -- (3.40,-0.75)  -- (3.40,-0.495);
+\node[note] at (3.66,-5.25) {decoder};
+
+% 解碼器每一層卷積的輸入通道數
+\node[note, anchor=south west] at (2.60,0.60) {$C_{\mathrm{in}}=1+1+32=34$};
+\node[note, anchor=west] at (5.00,-1.43) {$C_{\mathrm{in}}=16+32=48$};
+\node[note, anchor=west] at (5.00,-2.69) {$C_{\mathrm{in}}=32+32=64$};
+\node[note, anchor=west] at (5.00,-3.79) {$C_{\mathrm{in}}=32+32=64$};
+\node[note, anchor=west] at (5.00,-4.76) {$C_{\mathrm{in}}=32$};
+
+% ---- 圖例 ----
+\begin{scope}[shift={(-0.6,-5.85)}]
+  \draw[ar] (0,0) -- (0.5,0);
+  \node[note, anchor=west] at (0.55,0) {$3{\times}3{\times}3$ conv (stride 2 downward)};
+  \draw[upar] (4.9,0) -- (5.4,0);
+  \node[note, anchor=west] at (5.45,0) {upsample $\times 2$};
+  \draw[skipar] (0,-0.42) -- (0.5,-0.42);
+  \node[note, anchor=west] at (0.55,-0.42) {copy \& concatenate};
+  \node[note, anchor=west] at (-0.05,-0.84) {box width $\propto$ channels, box height $\propto$ resolution};
+\end{scope}
+\end{tikzpicture}
+\end{document}

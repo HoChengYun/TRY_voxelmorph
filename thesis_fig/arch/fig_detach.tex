@@ -1,0 +1,50 @@
+% 圖 4：③ 合成時 detach（stop-gradient，DWP 程式 vxm_pwc.py 第 97 行）
+% 往前算的 U_l 兩邊一樣；差別只在訓練時 u_l 收到幾條梯度。用位移寫（同 VoxelMorph 論文：φ = Id + u、Φ = Id + U）
+\documentclass[tikz,border=3pt]{standalone}
+\input{style}
+
+% #1 = 0：原本；1：detach
+\newcommand{\detachpanel}[1]{%
+  % ---- 往前（黑）----
+  \node[lbl] (phi) at (0,0) {$u_l$};
+  \node[op] (plus) at (5.3,0) {$+$};
+  \node[box, draw=black!70, fill=white, minimum width=11mm, minimum height=5.5mm] (loc) at (1.75,1.2) {$\mathbf{x}+\cdot$};
+  \node[box, draw=black!70, fill=white, minimum width=15mm, minimum height=5.5mm] (smp) at (3.85,1.2) {$\tilde{U}_{l+1}(\cdot)$};
+  \node[lbl] (tf) at (3.85,2.25) {$\tilde{U}_{l+1}$};
+  \draw[ar] (tf) -- (smp.north);
+  \coordinate (j) at (0.6,0);
+  \draw[ln] (phi.east) -- (j);
+  \draw[ar] (j) -- (plus.west);
+  \draw[arl] (j) |- (loc.west);
+  \node[dot] at (j) {};
+  \draw[ar] (loc.east) -- (smp.west);
+  \draw[arl] (smp.east) -| (plus.north);
+  \draw[ar] (plus.east) -- (6.4,0) node[lbl, anchor=west] {$U_l$};
+  % ---- 往回（梯度）----
+  \draw[lossar] (5.05,-0.4) -- node[lbl, below, text=cLoss] {$\mathbf{I}$} (0.35,-0.4);
+  \ifnum#1=0
+    \draw[lossar] (5.0,0.6) -- node[lbl, below, text=cLoss, pos=0.5] {$\nabla\tilde{U}_{l+1}(\mathbf{x}+u_l)$} (0.85,0.6);
+  \else
+    \draw[draw=black!35, line width=0.55pt, densely dashed, ->] (5.0,0.6) -- (0.85,0.6);
+    \node[fill=white, inner sep=0.5pt, text=cMark, font=\normalsize] at (2.9,0.6) {\ding{34}};
+    \node[lbl, text=cMark, anchor=east] at (0.55,0.62) {$\mathrm{sg}$};
+  \fi
+}
+
+\begin{document}
+\begin{tikzpicture}
+\begin{scope}
+  \detachpanel{0}
+  \node[lbl, anchor=north] at (3.0,-0.95) {$\dfrac{\partial U_l}{\partial u_l}=\mathbf{I}+\nabla\tilde{U}_{l+1}(\mathbf{x}+u_l)$};
+  \node[font=\normalsize] at (3.0,-2.15) {(a) without stop-gradient};
+\end{scope}
+\begin{scope}[shift={(8.6,0)}]
+  \detachpanel{1}
+  \node[lbl, anchor=north] at (3.0,-0.95) {$\dfrac{\partial U_l}{\partial u_l}=\mathbf{I}$};
+  \node[font=\normalsize] at (3.0,-2.15) {(b) with stop-gradient \mk{3}};
+\end{scope}
+\node[note, anchor=north] at (7.6,-2.6)
+  {Forward pass is identical in (a) and (b):\ \ $U_l(\mathbf{x})=u_l(\mathbf{x})+\tilde{U}_{l+1}\big(\mathbf{x}+u_l(\mathbf{x})\big)$,\ i.e.\ $\Phi_l=\tilde{\Phi}_{l+1}\circ\varphi_l$.\quad
+   Red dashed: gradient w.r.t.\ $u_l$.\quad $U$, $u$: displacements ($\Phi=\mathrm{Id}+U$, $\varphi=\mathrm{Id}+u$).};
+\end{tikzpicture}
+\end{document}

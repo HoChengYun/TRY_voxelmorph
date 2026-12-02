@@ -1,0 +1,23 @@
+% 多尺度損失（DWP 的粗層損失，11-22 加）：1/4、1/8、1/16 三層，各把縮小的 m 用那一層的 Φ_l 搬過去，跟縮小的 f 比
+% 縮小＝average pooling（train_arch.py 的 F.avg_pool3d）；小圖是 make_thumbs.py 的 *_d4／d8／d16.png（示意，非模型輸出）
+\documentclass[tikz,border=3pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}
+\def\tw{1.45cm}
+\node[lbl, anchor=east] at (-0.95,1.15) {$m_{\downarrow l}\circ\Phi_l$};
+\node[lbl, anchor=east] at (-0.95,-1.15) {$f_{\downarrow l}$};
+\foreach \c/\l/\s/\r in {0/2/4/{1/4}, 1/3/8/{1/8}, 2/4/16/{1/16}}{
+  \begin{scope}[shift={(3.1*\c,0)}]
+    \node[lbl] at (0,2.25) {$l=\l$\ \ ($\r$)};
+    \node[thumb] (t\c) at (0,1.15) {\includegraphics[width=\tw]{thumbs/mphi_d\s.png}};
+    \node[thumb] (b\c) at (0,-1.15) {\includegraphics[width=\tw]{thumbs/f_d\s.png}};
+    \node[lossbox] (L\c) at (0,0) {$2^{-\l}\,\mathcal{L}_{\mathrm{sim}}$};
+    \draw[lossar] (t\c.south) -- (L\c.north);
+    \draw[lossar] (b\c.north) -- (L\c.south);
+  \end{scope}
+}
+\node[text=cLoss, font=\normalsize] at (1.55,0) {$+$};
+\node[text=cLoss, font=\normalsize] at (4.65,0) {$+$};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,48 @@
+% ② 取樣位置超出影像時（11-22 加）：(a) 補 0（VoxelMorph 預設，grid_sample padding_mode='zeros'）
+% (b) 夾回影像範圍 Ω、取邊界值（RCN；padding_mode='border'）。一維示意：m 的最後 6 格在 Ω 內，右邊 2 格在外
+% 取樣點 p = Φ(x) = x + U(x) = 5.6（Φ 是映射，U 是位移，同 VoxelMorph 論文）：(a) 0.4·m(5) + 0.6·0 = 0.36；(b) clip 到 5 → m(5) = 0.90
+\documentclass[tikz,border=3pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[x=0.72cm, y=0.72cm]
+\newcommand{\row}[1]{% #1 = 0：補 0；1：取邊界值
+  % Ω 內的 6 格
+  \foreach \i/\g in {0/22, 1/38, 2/52, 3/66, 4/80, 5/90}
+    \filldraw[fill=white!\g!black, draw=black!60, line width=0.4pt] (\i-0.5,-0.5) rectangle (\i+0.5,0.5);
+  % Ω 外的 2 格
+  \foreach \i in {6,7}{
+    \ifnum#1=0
+      \filldraw[fill=black, draw=black!60, densely dashed, line width=0.4pt] (\i-0.5,-0.5) rectangle (\i+0.5,0.5);
+      \node[text=white, font=\small] at (\i,0) {$0$};
+    \else
+      \filldraw[fill=white!90!black, draw=black!60, densely dashed, line width=0.4pt] (\i-0.5,-0.5) rectangle (\i+0.5,0.5);
+      \node[font=\footnotesize] at (\i,0) {$m(5)$};
+    \fi
+  }
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, black!70, line width=0.5pt] (-0.5,-0.62) -- (5.5,-0.62)
+    node[midway, below=4pt, lbl] {$\Omega$};
+  \node[note, anchor=north] at (6.5,-0.62) {outside};
+  % 取樣點
+  \node[lbl, anchor=south] at (4.2,1.55) {$\mathbf{x}$};
+  \fill[black!85] (4.2,1.5) circle (1.6pt);
+  \draw[ar, draw=cNetD, line width=0.8pt] (4.2,1.5) -- (5.6,0.62);
+  \fill[cNetD] (5.6,0.55) circle (1.6pt);
+  \node[lbl, anchor=south west, text=cNetD] at (5.75,0.62) {$\mathbf{p}=\Phi(\mathbf{x})$};
+}
+% ---------------- (a) 補 0 ----------------
+\node[font=\normalsize, anchor=west] at (-0.5,2.55) {(a) zero padding (VoxelMorph default)};
+\row{0}
+\draw[ar] (8.0,0) -- (9.0,0);
+\filldraw[fill=white!36!black, draw=black!60, line width=0.4pt] (9.15,-0.5) rectangle (10.15,0.5);
+\node[lbl, anchor=west] at (10.3,0) {$0.4\,m(5)+0.6\cdot 0=0.36$};
+
+% ---------------- (b) 取邊界值 ----------------
+\begin{scope}[shift={(0,-4.6)}]
+\node[font=\normalsize, anchor=west] at (-0.5,2.55) {(b) border (RCN) \mk{2}};
+\row{1}
+\draw[ar] (8.0,0) -- (9.0,0);
+\filldraw[fill=white!90!black, draw=black!60, line width=0.4pt] (9.15,-0.5) rectangle (10.15,0.5);
+\node[lbl, anchor=west] at (10.3,0) {$m\big(\mathrm{clip}_\Omega(\mathbf{p})\big)=m(5)=0.90$};
+\end{scope}
+\end{tikzpicture}
+\end{document}

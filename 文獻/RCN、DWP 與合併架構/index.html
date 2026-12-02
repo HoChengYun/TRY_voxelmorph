@@ -1,0 +1,756 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>RCN、DWP 與合併架構</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<script>
+window.MathJax = {
+  tex: {
+    inlineMath: [['\\(', '\\)']],
+    displayMath: [['\\[', '\\]']],
+    macros: {
+      x: '\\mathbf{x}',
+      Pt: '\\tilde{\\Phi}',
+      W: '\\mathcal{W}',
+      U: '\\mathcal{U}',
+      Lsim: '\\mathcal{L}_{\\mathrm{sim}}',
+      Lreg: '\\mathcal{L}_{\\mathrm{reg}}',
+      Lms: '\\mathcal{L}^{\\mathrm{ms}}',
+      sg: '\\mathrm{sg}'
+    }
+  },
+  svg: { fontCache: 'global' },
+  options: { enableMenu: false }
+};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg-full.js"></script>
+<style>
+/* 版面：教科書的一章——單欄閱讀，圖可以比文字寬，重點用淡底色框 */
+:root {
+  --bg: #F5F6F8;
+  --surface: #FFFFFF;
+  --fg: #1B2330;
+  --muted: #5A6574;
+  --rule: #DCE1E8;
+  --accent: #2F5B8C;
+  --accent-soft: #E4ECF6;
+  --mark: #6B2C91;
+  --mark-soft: #F1E9F7;
+  --loss: #B3261E;
+  --good: #2E7D4F;
+  --dec: #B3611E;
+  --plate: #FFFFFF;
+  --plate-line: #D5DAE1;
+  --code-bg: #EEF1F5;
+  --font-head: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+  --font-body: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12161C; --surface: #1A2029; --fg: #E4E8EE; --muted: #9AA5B3; --rule: #2C3541;
+    --accent: #8FB5E2; --accent-soft: #1D2B3C; --mark: #C7A3E6; --mark-soft: #2A2037;
+    --loss: #F0897D; --good: #7CCB9C; --dec: #E6A46A; --plate: #FFFFFF; --plate-line: #3A4452;
+    --code-bg: #222A35; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12161C; --surface: #1A2029; --fg: #E4E8EE; --muted: #9AA5B3; --rule: #2C3541;
+  --accent: #8FB5E2; --accent-soft: #1D2B3C; --mark: #C7A3E6; --mark-soft: #2A2037;
+  --loss: #F0897D; --good: #7CCB9C; --dec: #E6A46A; --plate: #FFFFFF; --plate-line: #3A4452;
+  --code-bg: #222A35; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 1.02rem;
+  line-height: 1.85;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 4rem;
+}
+.page { max-width: 47rem; margin: 0 auto; }
+.wide { max-width: 64rem; margin-left: 50%; transform: translateX(-50%); width: calc(100vw - 2 * max(16px, env(safe-area-inset-left, 0px))); }
+@media (max-width: 64rem) { .wide { width: 100%; margin-left: 0; transform: none; } }
+
+h1, h2, h3 { font-family: var(--font-head); text-wrap: balance; line-height: 1.35; color: var(--fg); }
+h1 { font-size: clamp(2rem, 5vw, 2.7rem); margin: 0 0 .9rem; letter-spacing: .01em; }
+h2 { font-size: 1.62rem; margin: 3.6rem 0 1rem; padding-top: 1.2rem; border-top: 1px solid var(--rule); }
+h3 { font-size: 1.2rem; margin: 2.2rem 0 .6rem; }
+h2 .num, h3 .num { color: var(--accent); margin-right: .45em; font-variant-numeric: tabular-nums; }
+p { margin: .7rem 0; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+strong { font-weight: 700; }
+code { font-family: var(--font-mono); font-size: .86em; background: var(--code-bg); padding: .1em .35em; border-radius: 4px; }
+ul, ol { padding-left: 1.4rem; margin: .6rem 0; }
+li { margin: .25rem 0; }
+
+.hero { padding-block: 3.2rem 1.4rem; }
+.eyebrow { font-size: .82rem; letter-spacing: .12em; color: var(--muted); margin: 0 0 .6rem; }
+.lead { font-size: 1.12rem; color: var(--fg); }
+.meta { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; list-style: none; padding: 0; margin: 1rem 0 0; color: var(--muted); font-size: .92rem; }
+
+.toc { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 1rem 1.3rem; margin: 1.6rem 0 0; }
+.toc p { margin: 0 0 .4rem; font-weight: 700; }
+.toc ol { margin: 0; padding-left: 1.3rem; columns: 2 15rem; column-gap: 2rem; }
+.toc li { break-inside: avoid; }
+
+.box { border-radius: 10px; padding: .9rem 1.15rem; margin: 1.3rem 0; }
+.box > :first-child { margin-top: 0; }
+.box > :last-child { margin-bottom: 0; }
+.box .tag { font-size: .8rem; letter-spacing: .1em; font-weight: 700; display: block; margin-bottom: .3rem; }
+.key { background: var(--accent-soft); }
+.key .tag { color: var(--accent); }
+.note { background: var(--surface); border: 1px solid var(--rule); }
+.note .tag { color: var(--muted); }
+.warn { background: var(--mark-soft); }
+.warn .tag { color: var(--mark); }
+
+.eq { overflow-x: auto; overflow-y: hidden; margin: 1rem 0; padding: .2rem 0; }
+mjx-container[display="true"] { margin: .6em 0 !important; }
+
+figure { margin: 1.8rem 0; }
+.plate { background: var(--plate); border: 1px solid var(--plate-line); border-radius: 10px; overflow-x: auto; padding: 14px; }
+.plate img { display: block; width: 100%; min-width: 640px; height: auto; }
+.plate.narrow img { min-width: 520px; }
+figcaption { font-size: .92rem; color: var(--muted); margin-top: .6rem; line-height: 1.7; }
+figcaption b { color: var(--fg); }
+
+.tbl { overflow-x: auto; margin: 1.1rem 0; }
+table { border-collapse: collapse; width: 100%; font-size: .94rem; font-variant-numeric: tabular-nums; background: var(--surface); }
+th, td { border-bottom: 1px solid var(--rule); padding: .45rem .6rem; text-align: left; vertical-align: top; }
+th { font-weight: 700; color: var(--muted); font-size: .85rem; letter-spacing: .03em; border-bottom: 2px solid var(--rule); }
+td.n, th.n { text-align: right; white-space: nowrap; }
+tr.hi td { background: var(--accent-soft); }
+.bad { color: var(--loss); font-weight: 700; }
+.ok { color: var(--good); font-weight: 700; }
+
+.mk { display: inline-grid; place-items: center; width: 1.35em; height: 1.35em; border-radius: 50%; background: var(--mark); color: var(--surface); font-size: .8em; font-weight: 700; line-height: 1; vertical-align: .1em; font-variant-numeric: tabular-nums; }
+
+ol.steps { counter-reset: s; list-style: none; padding-left: 0; }
+ol.steps > li { counter-increment: s; position: relative; padding-left: 2.1rem; margin: .55rem 0; }
+ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: .2rem; width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 1.5px solid var(--accent); color: var(--accent); font-size: .82rem; font-weight: 700; display: grid; place-items: center; font-variant-numeric: tabular-nums; }
+
+.demo { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 1rem 1.1rem 1.1rem; margin: 1.6rem 0; }
+.demo h4 { margin: 0 0 .2rem; font-size: 1rem; font-family: var(--font-body); }
+.demo .hint { color: var(--muted); font-size: .9rem; margin: 0 0 .7rem; }
+.controls { display: flex; flex-wrap: wrap; gap: .6rem 1.4rem; align-items: center; margin: .3rem 0 .6rem; }
+.controls label { display: flex; align-items: center; gap: .6rem; font-size: .93rem; }
+.controls input[type="range"] { width: min(18rem, 60vw); accent-color: var(--accent); }
+.controls output { font-variant-numeric: tabular-nums; min-width: 3.2em; font-weight: 700; color: var(--accent); }
+.svgwrap { overflow-x: auto; }
+.svgwrap svg { display: block; width: 100%; min-width: 560px; height: auto; }
+.readout { font-size: .94rem; line-height: 1.8; margin-top: .6rem; font-variant-numeric: tabular-nums; }
+.readout .r-ok { color: var(--good); font-weight: 700; }
+.readout .r-bad { color: var(--loss); font-weight: 700; }
+
+svg .axis { stroke: var(--muted); stroke-width: 1.2; }
+svg .tick { stroke: var(--muted); stroke-width: 1; }
+svg .tlabel { fill: var(--muted); font-size: 11px; font-family: var(--font-body); }
+svg .rowlabel { fill: var(--fg); font-size: 13px; font-family: var(--font-body); font-weight: 500; }
+svg .curve { fill: none; stroke: var(--muted); stroke-width: 1.3; opacity: .7; }
+svg .band { fill: var(--accent-soft); }
+svg .cell { fill: var(--surface); stroke: var(--rule); stroke-width: 1; }
+svg .win { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+svg .pt { fill: var(--accent); }
+svg .pt-gray { fill: var(--muted); }
+svg .arr { stroke: var(--accent); stroke-width: 2.2; fill: none; }
+svg .arr-ok { stroke: var(--good); stroke-width: 2.4; fill: none; }
+svg .arr-bad { stroke: var(--loss); stroke-width: 2.4; fill: none; }
+svg .arr-naive { stroke: var(--loss); stroke-width: 2; fill: none; stroke-dasharray: 5 4; }
+svg .lbl { fill: var(--fg); font-size: 12.5px; font-family: var(--font-body); }
+svg .lbl-acc { fill: var(--accent); font-size: 12.5px; font-family: var(--font-body); font-weight: 700; }
+svg .lbl-bad { fill: var(--loss); font-size: 12.5px; font-family: var(--font-body); font-weight: 700; }
+svg .lbl-good { fill: var(--good); font-size: 12.5px; font-family: var(--font-body); font-weight: 700; }
+svg .mk-acc { fill: var(--accent); }
+svg .mk-bad { fill: var(--loss); }
+svg .mk-good { fill: var(--good); }
+
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+.seg button { font: inherit; font-size: .9rem; padding: .3rem .75rem; border: 0; background: var(--surface); color: var(--fg); cursor: pointer; border-right: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--surface); }
+
+details.q { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: .75rem 1rem; margin: .7rem 0; }
+details.q summary { cursor: pointer; font-weight: 500; list-style-position: outside; }
+details.q[open] summary { margin-bottom: .4rem; }
+details.q .ans { border-top: 1px dashed var(--rule); padding-top: .5rem; }
+details.sym { margin: 1rem 0; }
+details.sym summary { cursor: pointer; font-weight: 700; }
+
+.foot { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: .9rem; }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+@media (max-width: 30rem) {
+  body { font-size: .98rem; }
+  h2 { font-size: 1.4rem; }
+}
+</style>
+
+<div class="page">
+
+<header class="hero">
+  <p class="eyebrow">碩論教學 · 配準網路架構</p>
+  <h1>RCN、DWP 與合併架構</h1>
+  <p class="lead">從「兩段形變怎麼接起來」開始，一步一步看懂 RCN 的串接、DWP 的由粗到細、兩者怎麼合在一起，以及我們在細節上打磨的四個地方 <span class="mk">1</span>～<span class="mk">4</span>。</p>
+  <ul class="meta">
+    <li>約 40 分鐘</li>
+    <li>5 張架構圖、2 個可以拉拉看的示範</li>
+    <li>最後有 12 題自我檢查</li>
+  </ul>
+  <nav class="toc" aria-label="目錄">
+    <p>目錄</p>
+    <ol>
+      <li><a href="#start">讀之前</a></li>
+      <li><a href="#basics">基礎：搬影像、速度場、合成</a></li>
+      <li><a href="#rcn">RCN：串接</a></li>
+      <li><a href="#dwp">DWP：由粗到細</a></li>
+      <li><a href="#combined">合併：每一級都是 DWP</a></li>
+      <li><a href="#details">打磨的四個細節</a></li>
+      <li><a href="#original">原作和我們的版本</a></li>
+      <li><a href="#quiz">自我檢查</a></li>
+      <li><a href="#code">附錄：對照程式</a></li>
+    </ol>
+  </nav>
+</header>
+
+<!-- ================================================================== -->
+<h2 id="start"><span class="num">0</span>讀之前</h2>
+
+<p>這份教學照「先基礎、再兩個架構、再合併、最後細節」的順序寫，後面的章節會用到前面的東西，建議從頭讀。每一節最後有一個「這一節要記住」，讀完可以只看那幾句複習。</p>
+
+<h3>學完你應該會</h3>
+<ol>
+  <li>寫出兩段形變怎麼<strong>合成</strong>，並說出為什麼不能直接相加。</li>
+  <li>畫出 RCN、DWP 的方塊圖，說出每一個箭頭在做什麼。</li>
+  <li>說出合併架構裡，哪些規則是原作沒有、我們自己定的。</li>
+  <li>說出 <span class="mk">1</span>～<span class="mk">4</span> 每一個是什麼、從哪裡來、對結果有什麼影響。</li>
+</ol>
+
+<div class="box key">
+  <span class="tag">一分鐘版</span>
+  <ul>
+    <li>兩種設計都在解決同一件事：<strong>大的位移一次猜不準，所以拆成先大後小</strong>。</li>
+    <li><strong>RCN</strong>：好幾顆網路接力，後面的只修前面剩下的差距。</li>
+    <li><strong>DWP</strong>：一顆網路裡，從 1/16 的粗格子開始，一層一層放大、一層一層修細節。</li>
+    <li>兩種都靠<strong>合成</strong>把一段一段的形變接起來。</li>
+    <li><strong>合併</strong>：串兩級，每一級都是一個 DWP。Dice 從底子的 0.8051 到 0.8196。</li>
+  </ul>
+</div>
+
+<details class="sym" open>
+  <summary>符號表（讀的時候隨時回來查）</summary>
+  <div class="tbl">
+  <table>
+    <thead><tr><th>符號</th><th>意思</th><th>補充</th></tr></thead>
+    <tbody>
+      <tr><td>\(m,\ f\)</td><td>移動影像（受試者）、固定影像（atlas）</td><td>要把 \(m\) 對到 \(f\)</td></tr>
+      <tr><td>\(\x\)</td><td>位置：影像裡某一格的座標</td><td>只有它是「位置」，其他都是形變</td></tr>
+      <tr><td>\(v\)</td><td>速度場：網路直接輸出的東西</td><td>3 個通道（x、y、z 方向）</td></tr>
+      <tr><td>\(\exp\)</td><td>積分：速度場 → 形變</td><td>積出來的形變自己不會翻折</td></tr>
+      <tr><td>\(\varphi\)</td><td><strong>一段的修正</strong>：\(f\) 的 \(\x\) 對到 \(m\) 的 \(\varphi(\x)\)（目的地）</td><td>RCN 的一顆、DWP 的一層各產生一段</td></tr>
+      <tr><td>\(\Phi\)</td><td><strong>合成之後的總形變</strong>（也是給目的地）</td><td>最後拿 \(\Phi\) 去搬 \(m\)</td></tr>
+      <tr><td>\(u,\ U\)</td><td><strong>位移</strong>：\(\varphi\)、\(\Phi\) 各自「要走幾格」</td><td>\(\varphi=\mathrm{Id}+u\)、\(\Phi=\mathrm{Id}+U\)，同 VoxelMorph 論文</td></tr>
+      <tr><td>\(\W\)</td><td>搬東西（warping，spatial transformer）</td><td>\(m\circ\Phi\)：用 \(\Phi\) 把 \(m\) 搬過去</td></tr>
+      <tr><td>\(\circ\)</td><td>合成：把兩段形變接成一段</td><td>第 1 節式 (4)</td></tr>
+      <tr><td>\(\U\)</td><td>放大兩倍這個<strong>動作</strong></td><td>形變放大時位移也乘 2</td></tr>
+      <tr><td>\(\Pt_{l+1}\)</td><td>上一層的 \(\Phi_{l+1}\) 放大後</td><td>\(=\U(\Phi_{l+1})\)</td></tr>
+      <tr><td>\(E,\ D_l\)</td><td>編碼器、解碼器的第 \(l\) 層</td><td>\(l=4\) 是 1/16（最粗、先算），\(l=0\) 是原尺寸</td></tr>
+      <tr><td>\(F_m^l,\ F_f^l\)</td><td>\(m\)、\(f\) 經編碼器抽出的第 \(l\) 層特徵</td><td>兩個用同一個編碼器（權重共用）</td></tr>
+      <tr><td>\(h_l\)</td><td>解碼器第 \(l\) 層的特徵</td><td>往下一層傳，讓下一層知道「上一層看到什麼」</td></tr>
+      <tr><td>\(\Phi^{(k)}\)</td><td>合併架構裡第 \(k\) 級輸出的形變</td><td>上標 \((k)\) 是第幾級，下標 \(l\) 是第幾層</td></tr>
+      <tr><td>\(\lambda,\ n\)</td><td>平滑項的權重、RCN 串幾顆</td><td>我們 \(\lambda=1\)、\(n=2\)</td></tr>
+    </tbody>
+  </table>
+  </div>
+</details>
+
+<!-- ================================================================== -->
+<h2 id="basics"><span class="num">1</span>基礎：搬影像、速度場、合成</h2>
+
+<p>RCN 和 DWP 都是在 VoxelMorph 上面加東西。這一節先把四塊基礎講清楚：形變怎麼表示、怎麼搬影像、網路怎麼學、兩段形變怎麼接。第 1.4 節的「合成」最重要，後面每一個架構都會用到它。</p>
+
+<h3><span class="num">1.1</span>形變場：f 的每一格「去 m 的哪裡拿值」</h3>
+
+<p><strong>形變</strong> \(\Phi\) 對固定影像 \(f\) 的每一格 \(\x\)，給 \(m\) 裡的一個位置 \(\Phi(\x)\)。它的意思是：<strong>\(f\) 的這一格，要去 \(m\) 的 \(\Phi(\x)\) 那裡拿值</strong>。\(\Phi(\x)\) 跟 \(\x\) 差多少，就是<strong>位移</strong> \(U(\x)\)（3 個數，單位是「格」）：</p>
+<div class="eq">\[\Phi(\x)=\x+U(\x),\qquad\text{也就是}\qquad \Phi=\mathrm{Id}+U\]</div>
+<p>這個寫法跟 VoxelMorph 論文一樣：\(\varphi\)、\(\Phi\) 是「目的地」，\(u\)、\(U\) 是「要走幾格」。把每一格都拿完，就得到搬過去的影像：</p>
+<div class="eq">\[(m\circ\Phi)(\x)=m\big(\Phi(\x)\big) \tag{1}\]</div>
+<p>可以想成：\(f\) 的每一格都發一張取貨單，上面寫「去 \(m\) 的哪裡拿」。這個拿值的動作就是 \(\W\)（warping）。\(\Phi(\x)\) 通常不剛好落在整數格上，所以要用周圍 8 格做三線性內插。</p>
+<p>為什麼是「拉」（去 \(m\) 拿）而不是「推」（把 \(m\) 的每一格推出去）？推的話，有的格子會收到兩個值、有的一個都沒收到，影像會出現破洞；拉的話，\(f\) 的每一格都剛好拿到一個值。</p>
+
+<h3><span class="num">1.2</span>VoxelMorph：一顆網路</h3>
+<p>把 \(m\)、\(f\) 疊在一起丟進一個 U-Net \(g_\theta\)，網路輸出形變。訓練不需要標準答案的形變，只要兩張影像，所以叫<strong>非監督</strong>。損失有兩項：</p>
+<div class="eq">\[\mathcal{L}=\Lsim\big(f,\ m\circ\varphi\big)+\lambda\,\Lreg(v) \tag{2}\]</div>
+<ul>
+  <li>\(\Lsim\)：相似度。我們用<strong>局部 NCC</strong>（每格周圍 9×9×9 的小窗格算相關），越像越好，所以取負號當損失。</li>
+  <li>\(\Lreg\)：平滑項，罰位移 \(u\) 的梯度，也就是相鄰格子的位移不要差太多。\(\lambda=1\)。</li>
+</ul>
+
+<h3><span class="num">1.3</span>速度場 \(v\) 和 \(\exp\)（我們用的 SVF）</h3>
+<p>我們的網路不直接輸出位移，而是輸出<strong>速度場</strong> \(v\)，再「積分」成形變 \(\varphi=\exp(v)\)。積分的做法叫 scaling and squaring：</p>
+<div class="eq">\[\varphi^{(0)}=\mathrm{Id}+\frac{v}{2^7},\qquad \varphi^{(i+1)}=\varphi^{(i)}\circ\varphi^{(i)},\qquad \varphi=\exp(v)=\varphi^{(7)} \tag{3}\]</div>
+<p>白話：先把 \(v\) 切成 128 個很小的步伐，再讓小步伐「自己跟自己接起來」7 次（1 → 2 → 4 → … → 128 步）。每一小步都很小，小步不會讓網格翻折；小步接起來也不會翻。所以 SVF 的形變平滑、可逆，也就是老師比較喜歡的 diffeomorphic。</p>
+<p>我們的底子 <code>mix_exp6</code> 就是這樣：SVF、局部 NCC、\(\lambda=1\)，30 萬個參數，test 51 位的 Dice <strong>0.8051</strong>。</p>
+<div class="box key"><span class="tag">這一節要記住</span>網路輸出 \(v\) → \(\exp\) → 一段修正 \(\varphi\)。後面每個架構的每一段修正，都是這樣來的。</div>
+
+<h3><span class="num">1.4</span>合成 \(\circ\)：把兩段形變接起來（最重要）</h3>
+<p>問題：先用 \(\varphi_1\) 搬一次 \(m\)，再用 \(\varphi_2\) 搬一次，總共等於哪一個形變？直覺會說把兩段位移加起來，\(u_1+u_2\)。<strong>這是錯的。</strong>正確的是：</p>
+<div class="eq">\[(\varphi_1\circ\varphi_2)(\x)=\varphi_1\big(\varphi_2(\x)\big)=\x+u_2(\x)+u_1\big(\x+u_2(\x)\big) \tag{4}\]</div>
+<p>為什麼？\(\varphi_2\) 是在「已經被 \(\varphi_1\) 搬過的影像 \(m\circ\varphi_1\)」上量的。照式 (1) 一步一步展開：</p>
+<ol class="steps">
+  <li>\(f\) 的 \(\x\) 先照 \(\varphi_2\) 走到 \(p=\varphi_2(\x)=\x+u_2(\x)\)，去 \(m\circ\varphi_1\) 的 \(p\) 拿值。</li>
+  <li>可是 \(m\circ\varphi_1\) 在 \(p\) 的值，本身是從 \(m\) 的 \(\varphi_1(p)=p+u_1(p)\) 拿來的。</li>
+  <li>所以最後是去 \(m\) 的 \(\x+u_2(\x)+u_1\big(\x+u_2(\x)\big)\) 拿值。\(u_1\) 要在 <strong>\(p\)</strong> 取值，不是在 \(\x\)。</li>
+</ol>
+<div class="eq">\[\big((m\circ\varphi_1)\circ\varphi_2\big)(\x)=(m\circ\varphi_1)\big(\varphi_2(\x)\big)=m\Big(\varphi_1\big(\varphi_2(\x)\big)\Big)\]</div>
+<p>只有 \(u_1\) 到處都一樣（整張平移）的時候，在 \(p\) 取和在 \(\x\) 取才一樣，相加才對。腦的形變每個地方都不一樣，所以一定要合成。寫法上 \(m\circ\varphi_1\circ\varphi_2\) 由左往右讀，剛好就是「先 \(\varphi_1\) 再 \(\varphi_2\)」。</p>
+
+<div class="demo" id="demo-compose">
+  <h4>拉拉看：一維的合成</h4>
+  <p class="hint">三條軸分別是 \(f\) 的格子、\(m\circ\varphi_1\) 的格子、\(m\) 的格子。拉動 \(\x\)，看藍色（合成）和紅色虛線（直接相加）各去 \(m\) 的哪裡拿值。中間的灰線是 \(u_1\) 的值：合成時取藍點那裡，相加時取灰點那裡。</p>
+  <div class="controls">
+    <label for="cx">\(\x\) 的位置 <input type="range" id="cx" min="0" max="30" step="0.5" value="10"> <output id="cx-out" for="cx">10.0</output></label>
+  </div>
+  <div class="svgwrap"><svg id="svg-compose" viewBox="0 0 720 330" role="img" aria-label="一維合成示範"></svg></div>
+  <div class="readout" id="compose-readout" aria-live="polite"></div>
+</div>
+
+<p>程式裡存的是位移，合成就是式 (4) 的位移寫法，一行：<code>U = u + warp(U_prev, u)</code>。<code>warp(U_prev, u)</code> 的意思是「在 \(\x+u(\x)\) 取 <code>U_prev</code> 的值」，也要內插。</p>
+<div class="box key"><span class="tag">這一節要記住</span>\(\Phi=\varphi_1\circ\varphi_2\)：用位移來看，後一段 \(u_2\) 直接加，前一段 \(u_1\) 要到「被 \(\varphi_2\) 搬到的位置」去取值。RCN 在「兩顆之間」用這條式子，DWP 在「每一層之間」用這條式子。</div>
+
+<!-- ================================================================== -->
+<h2 id="rcn"><span class="num">2</span>RCN：串接</h2>
+
+<h3><span class="num">2.1</span>想法</h3>
+<p>一顆網路要一次猜出很大的位移，很難。RCN（Recursive Cascaded Networks，Zhao et al., ICCV 2019）的做法是<strong>串 \(n\) 顆網路接力</strong>：第 1 顆先大致對齊，第 2 顆看的是已經大致對齊的影像，只要修剩下的差距，以此類推。</p>
+<p>比喻：兩個人接力修一張歪掉的照片。第一個人先把整張轉正、縮放對；第二個人拿到的是已經轉正的照片，只要修局部的小地方。第二個人的工作變簡單了。</p>
+
+<h3><span class="num">2.2</span>架構</h3>
+<figure class="wide">
+  <div class="plate"><img src="img/fig_rcn.png" alt="RCN 架構圖：m 和 f 進第 1 顆網路得到 φ1；用 Φ1 把 m 搬過去，再跟 f 一起進第 2 顆網路得到 φ2；φ2 跟 Φ1 合成成 Φ2；最後用 Φn 搬 m 跟 f 算相似度" loading="lazy"></div>
+  <figcaption><b>圖 1　RCN。</b>每一顆 \(g_{\theta_k}\) 看「目前搬好的 \(m\)」和 \(f\)，輸出一段修正 \(\varphi_k\)；\(\circ\) 把它接到前面的總形變上。相似度只算最後；平滑項每一顆都算。腦影像是示意圖（atlas 加上人工形變）。</figcaption>
+</figure>
+<div class="eq">\[\varphi_k=g_{\theta_k}\big(m\circ\Phi_{k-1},\ f\big),\qquad \Phi_0=\mathrm{Id}\ \text{（不移動）} \tag{5}\]</div>
+<div class="eq">\[\Phi_k=\Phi_{k-1}\circ\varphi_k \tag{6}\]</div>
+<div class="eq">\[\mathcal{L}=\Lsim\big(f,\ m\circ\Phi_n\big)+\lambda\sum_{k=1}^{n}\Lreg(\varphi_k) \tag{7}\]</div>
+<p>照箭頭走一遍（\(n=2\)）：</p>
+<ol class="steps">
+  <li>第 1 顆看 \((m,f)\)，輸出 \(\varphi_1\)。這時總形變 \(\Phi_1=\varphi_1\)。</li>
+  <li>\(\W\) 用 \(\Phi_1\) 把<strong>原始的</strong> \(m\) 搬過去，得到 \(m\circ\Phi_1\)，已經大致對齊。</li>
+  <li>第 2 顆看 \((m\circ\Phi_1,\ f)\)，輸出剩下的修正 \(\varphi_2\)。</li>
+  <li>\(\circ\) 把 \(\varphi_2\) 接到 \(\Phi_1\) 上：\(\Phi_2=\Phi_1\circ\varphi_2\)（式 4 的 \(\varphi_1\) 換成 \(\Phi_1\)）。</li>
+  <li>最後用 \(\Phi_n\) 把原始的 \(m\) 搬一次，跟 \(f\) 算相似度。</li>
+</ol>
+
+<h3><span class="num">2.3</span>四個設計重點</h3>
+<ul>
+  <li><strong>每一顆有自己的權重 \(\theta_k\)，一起訓練。</strong>因為一起訓練，第 2 顆會自己學成「專門修小的」。</li>
+  <li><strong>每次都從原始的 \(m\) 搬。</strong>不是把 \(m\circ\Phi_1\) 再搬一次，而是先把形變合成好，再從原圖內插一次。內插會讓影像變糊，搬兩次就糊兩次。</li>
+  <li><strong>相似度只算最後。</strong>中間每一顆要對多少，網路自己分配，不規定第 1 顆一定要對到哪裡。</li>
+  <li><strong>平滑項每一顆都算。</strong>每一段修正都要平滑。我們的 SVF 版罰的是每一顆的速度場 \(v_k\)。</li>
+</ul>
+
+<h3><span class="num">2.4</span>跟「同一顆跑兩次」的差別</h3>
+<p>不重新訓練、拿 <code>mix_exp6</code> 連跑兩次，Dice 也會從 0.8051 升到 0.8136。但第 2 次用的是同一組權重，它沒學過「只修小的」；連跑三次反而變差。真正的串接（各自的權重、一起訓練）到 <strong>0.8166</strong>。</p>
+
+<h3><span class="num">2.5</span>我們的數字</h3>
+<div class="tbl"><table>
+  <thead><tr><th>模型</th><th class="n">參數</th><th class="n">Dice</th></tr></thead>
+  <tbody>
+    <tr><td>mix_exp6（一顆，底子）</td><td class="n">0.30 M</td><td class="n">0.8051</td></tr>
+    <tr><td>mix_wide_vel（通道加寬 2 倍）</td><td class="n">1.20 M</td><td class="n">0.8111</td></tr>
+    <tr><td>同一顆連跑兩次（不訓練）</td><td class="n">0.30 M</td><td class="n">0.8136</td></tr>
+    <tr class="hi"><td>mix_cascade_rcn（串兩顆）</td><td class="n">0.60 M</td><td class="n">0.8166</td></tr>
+  </tbody>
+</table></div>
+<p>串兩顆的參數只多 1 倍，卻比參數多 4 倍的加寬版還好：<strong>對位專用的設計比單純把網路變大有效</strong>。</p>
+<div class="box key"><span class="tag">這一節要記住</span>RCN ＝ 接力修正。第 \(k\) 顆看 \(m\circ\Phi_{k-1}\)，輸出 \(\varphi_k\)，用式 (6) 合成；相似度只算最後，平滑項每顆都算。</div>
+
+<!-- ================================================================== -->
+<h2 id="dwp"><span class="num">3</span>DWP：由粗到細</h2>
+
+<h3><span class="num">3.1</span>為什麼要由粗到細</h3>
+<p>一層 3×3×3 卷積只看得到相鄰 ±1 格。12 mm 的位移在原尺寸是 12 格，一次看不到；縮到 1/16 時一格是 16 mm，同樣的 12 mm 不到 1 格，一次就看得到。所以先在粗的格子決定大方向，每放大一層，只剩一兩格要修。</p>
+
+<div class="demo" id="demo-reach">
+  <h4>拉拉看：同一個位移，在不同解析度是幾格</h4>
+  <p class="hint">淺藍框是一層卷積看得到的範圍（中心那格 ±1 格）。位移不超過 1 格、箭頭落在框內就是綠色，超過就是紅色。</p>
+  <div class="controls">
+    <span id="lvl-label">解析度</span>
+    <div class="seg" role="group" aria-labelledby="lvl-label" id="lvl-seg">
+      <button type="button" data-l="0" aria-pressed="false">1</button>
+      <button type="button" data-l="1" aria-pressed="false">1/2</button>
+      <button type="button" data-l="2" aria-pressed="false">1/4</button>
+      <button type="button" data-l="3" aria-pressed="false">1/8</button>
+      <button type="button" data-l="4" aria-pressed="true">1/16</button>
+    </div>
+    <label for="dmm">位移 <input type="range" id="dmm" min="2" max="24" step="1" value="12"> <output id="dmm-out" for="dmm">12 mm</output></label>
+  </div>
+  <div class="svgwrap"><svg id="svg-reach" viewBox="0 0 720 150" role="img" aria-label="不同解析度下位移是幾格"></svg></div>
+  <div class="readout" id="reach-readout" aria-live="polite"></div>
+</div>
+
+<p>VoxelMorph 的 U-Net 其實也會縮到 1/16，但它只在最後輸出<strong>一次</strong>形變。DWP 的不同是：<strong>每一層都輸出形變，而且下一層先把特徵照目前的形變搬過去，再看剩下的差距</strong>。</p>
+
+<h3><span class="num">3.2</span>三個成分：D、W、P</h3>
+<p>DWP 是 Jian et al.（WBIR 2024）整理出來的設計，名字就是三個成分：</p>
+<ul>
+  <li><strong>D（Dual stream，雙流）</strong>：\(m\)、\(f\) 分開丟進<strong>同一個</strong>編碼器 \(E\)（權重共用），各得一組特徵 \(F_m^l\)、\(F_f^l\)。VoxelMorph 是一開始就把 \(m\)、\(f\) 疊在一起，那樣就沒辦法「只搬 \(m\) 的特徵」。</li>
+  <li><strong>W（Warping，先搬再比）</strong>：每一層先用上一層的形變把 \(m\) 的特徵搬過去，再跟 \(f\) 的特徵比。</li>
+  <li><strong>P（Pyramid，金字塔）</strong>：每一層都輸出一段修正，從 1/16 一路合成到原尺寸。</li>
+</ul>
+
+<h3><span class="num">3.3</span>全貌</h3>
+<figure class="wide">
+  <div class="plate"><img src="img/fig_dwp.png" alt="DWP 架構圖：(a) 左右兩支共用的編碼器把 m、f 縮到 1/2 到 1/16，中間的解碼器從 D4 往上到 D0，每一層輸出形變；(b) 解碼器的一層 D_l 裡面：放大、先搬 m 的特徵、疊起來、卷積、積分、合成" loading="lazy"></div>
+  <figcaption><b>圖 2　DWP（我們的實作）。</b>(a) 綠色是 \(m\) 那一支的特徵，藍色是 \(f\) 那一支，兩支用同一個編碼器；立方體的大小代表解析度、厚度代表通道數。解碼器從 \(D_4\)（1/16）往上算到 \(D_0\)（原尺寸）。(b) 解碼器的一層 \(D_l\)。</figcaption>
+</figure>
+<div class="eq">\[F_m^l=E_l(m),\qquad F_f^l=E_l(f)\qquad\text{（同一個 } E\text{）} \tag{8}\]</div>
+<div class="eq">\[\Pt_{l+1}=\U\big(\Phi_{l+1}\big) \tag{9}\]</div>
+<div class="eq">\[\big(h_l,\ v_l\big)=D_l\Big(\big[\,F_m^l\circ\Pt_{l+1},\ \U(h_{l+1}),\ F_f^l\,\big]\Big) \tag{10}\]</div>
+<div class="eq">\[\varphi_l=\exp(v_l),\qquad \Phi_l=\Pt_{l+1}\circ\varphi_l \tag{11}\]</div>
+<p>最粗的 \(l=4\) 沒有上一層，所以 \(\Pt_5=\mathrm{Id}\)（不移動）、沒有 \(h_5\)；最後的輸出是 \(\Phi=\Phi_0\)。式 (11) 的合成跟 RCN 的式 (6) 長得一模一樣，只是「上一段」換成「上一層放大後的 \(\Pt_{l+1}\)」。</p>
+
+<h3><span class="num">3.4</span>一層 \(D_l\) 裡面（圖 2b）</h3>
+<ol class="steps">
+  <li><strong>放大</strong>：\(\Phi_{l+1}\) 經 \(\U\) 變成 \(\Pt_{l+1}\)（位移三線性內插，而且<strong>也乘 2</strong>）；\(h_{l+1}\) 也放大（最近鄰）。位移要乘 2，因為位移的單位是「格」：粗一層的 1 格等於細一層的 2 格。</li>
+  <li><strong>先搬</strong>：\(\W\) 用 \(\Pt_{l+1}\) 把 \(F_m^l\) 搬過去。搬完之後，\(m\) 的特徵已經對好大半。</li>
+  <li><strong>疊起來</strong>：\(\big[F_m^l\circ\Pt_{l+1},\ \U(h_{l+1}),\ F_f^l\big]\)，以 \(l=2\) 為例是 32 + 32 + 32 = 96 個通道。</li>
+  <li><strong>卷積</strong> → \(h_l\)（這一層看到什麼，往下一層傳）；<strong>再卷積</strong> → \(v_l\)（3 個通道的速度場）。</li>
+  <li><strong>積分</strong>：\(\varphi_l=\exp(v_l)\)，這一層的小修正。</li>
+  <li><strong>合成</strong>：\(\Phi_l=\Pt_{l+1}\circ\varphi_l\)，送到下一層。</li>
+</ol>
+
+<h3><span class="num">3.5</span>損失</h3>
+<div class="eq">\[\mathcal{L}=\Lsim\big(f,\ m\circ\Phi_0\big)+\lambda\sum_{l=0}^{4}\Lreg(v_l)+\sum_{l=2}^{4}2^{-l}\Big[\Lsim\big(f_{\downarrow l},\ m_{\downarrow l}\circ\Phi_l\big)+\lambda\,\Lreg(\Phi_l)\Big] \tag{12}\]</div>
+<ul>
+  <li>第一項：最後的相似度，跟 VoxelMorph 一樣。</li>
+  <li>第二項：平滑項。我們的 SVF 版每一層的 \(v_l\) 都罰（DWP 原作罰的是最後的總形變）。</li>
+  <li>第三項：<strong>多尺度損失</strong>（deep supervision）。1/4、1/8、1/16 三層，各把縮小的 \(m\)（average pooling，寫成 \(m_{\downarrow l}\)）用那一層的 \(\Phi_l\) 搬過去，跟縮小的 \(f\) 比。權重 1/4、1/8、1/16，最後一層權重 1，所以最後一層還是主角。好處是粗的層有直接的指導，不用等最後的結果間接告訴它。這就是第 5 節的 <span class="mk">4</span>。</li>
+</ul>
+
+<h3><span class="num">3.6</span>我們的數字</h3>
+<p><code>mix_pyramid_dwp</code>：Dice <strong>0.8162</strong>，參數 0.41 M（串兩顆的 2/3）。跟串兩顆的 0.8166 打平（p = 0.16），而且形變比較平滑。</p>
+<div class="box key"><span class="tag">這一節要記住</span>DWP ＝ 一顆網路裡做 5 次「放大 → 先搬 \(m\) 的特徵 → 修一小段 → 合成」，從 1/16 一路到原尺寸。雙流是為了能只搬 \(m\) 的特徵。</div>
+
+<!-- ================================================================== -->
+<h2 id="combined"><span class="num">4</span>合併：每一級都是 DWP</h2>
+
+<h3><span class="num">4.1</span>想法</h3>
+<p>把 RCN 的「接力」和 DWP 的「由粗到細」疊在一起：<strong>串兩級，每一級都是一個完整的 DWP</strong>。第 1 級從頭由粗到細對一次；第 2 級拿已經對過的 \(m\circ\Phi^{(1)}\)，再由粗到細修一次。兩級之間就是第 2 節的 RCN，每一級裡面就是第 3 節的 DWP。</p>
+
+<h3><span class="num">4.2</span>架構</h3>
+<figure class="wide">
+  <div class="plate"><img src="img/fig_combined.png" alt="合併架構圖：第 1 級 DWP 看 m 和 f 得到 Φ(1)；用 Φ(1) 把 m 搬過去，跟 f 一起進第 2 級 DWP 得到 Φ(2)；兩者合成成 Φ。紫色 1 到 4 標出打磨的四個細節的位置" loading="lazy"></div>
+  <figcaption><b>圖 3　合併架構。</b>每一級的小圖示是一個 DWP：左邊是雙流編碼器，右邊是 5 層解碼器（下面 1/16，上面原尺寸）。紫色 <span class="mk">1</span>～<span class="mk">4</span> 是第 5 節的四個細節。這張畫的是四個都開；實際練過最好的那顆只開了 <span class="mk">3</span><span class="mk">4</span>（見 5.4）。</figcaption>
+</figure>
+<div class="eq">\[\Phi^{(1)}=\mathrm{DWP}_{\theta_1}(m,\ f),\qquad \Phi^{(2)}=\mathrm{DWP}_{\theta_2}\big(m\circ\Phi^{(1)},\ f\big) \tag{13}\]</div>
+<div class="eq">\[\Phi=\Phi^{(1)}\circ\Phi^{(2)} \tag{14}\]</div>
+<div class="eq">\[\mathcal{L}=\Lsim\big(f,\ m\circ\Phi\big)+\lambda\sum_{k=1}^{2}\sum_{l=0}^{4}\Lreg\big(v^{(k)}_l\big)+\sum_{l=2}^{4}2^{-l}\Big[\Lsim\big(f_{\downarrow l},\ m_{\downarrow l}\circ\Phi^{(1)}_l\big)+\lambda\,\Lreg\big(\Phi^{(1)}_l\big)\Big] \tag{15}\]</div>
+<p>式 (15) 跟式 (12) 比，差在兩個地方：平滑項變成兩級各 5 層、共 10 項；多尺度損失只算<strong>第 1 級</strong>的 \(\Phi^{(1)}_l\)。後者就是第 5.4 節的故事。</p>
+
+<h3><span class="num">4.3</span>為什麼合起來會更好</h3>
+<p>這是推測：DWP 的每一層只在特徵上修；第 2 級會把整張 \(m\) 重新搬過、重新抽特徵，看到的是已經對齊大半的影像，等於多了一次「從原圖重新看」的機會。結果上，合併版比單獨的 DWP 高（0.8162 → 0.8196，51 位裡 49 位較高），也比單獨的串接高（0.8166 → 0.8196，41/51）。代價是參數 0.82 M，形變也比較不平滑一點。</p>
+
+<h3><span class="num">4.4</span>合併時要自己決定的事</h3>
+<p>兩篇原作都沒有「串接 × 由粗到細」這種組合，所以下面三件事原作沒有告訴我們：</p>
+<ol>
+  <li><span class="mk">1</span> 乘 \(1/n\) 乘在哪：RCN 每顆只有一個輸出；我們每一級有 5 層，所以乘在<strong>每一層</strong>的 \(v\)。</li>
+  <li>平滑項罰什麼：我們每一級每一層的 \(v\) 都罰（2 × 5 = 10 項）。</li>
+  <li><span class="mk">4</span> 多尺度損失加在哪一級：這一條出了問題，第 5.4 節詳細講。</li>
+</ol>
+<div class="box key"><span class="tag">這一節要記住</span>合併 ＝ 外層 RCN（兩級接力，式 14）＋ 內層 DWP（每級由粗到細）。原作沒有的組合，就有原作沒告訴你的規則要自己定。</div>
+
+<!-- ================================================================== -->
+<h2 id="details"><span class="num">5</span>打磨的四個細節</h2>
+<p>我們照原作的<strong>程式</strong>（不只是論文）補上了四個細節：<span class="mk">1</span><span class="mk">2</span> 來自 RCN，<span class="mk">3</span><span class="mk">4</span> 來自 DWP。有兩個只寫在程式裡、論文沒寫，所以只讀論文會漏掉。</p>
+<div class="tbl"><table>
+  <thead><tr><th></th><th>細節</th><th>出處</th><th>做什麼</th></tr></thead>
+  <tbody>
+    <tr><td><span class="mk">1</span></td><td>每一級的輸出 × 1/n</td><td>RCN 程式（<code>flow_multiplier</code>），論文沒寫</td><td>一開始每一級只動一半，訓練初期比較穩</td></tr>
+    <tr><td><span class="mk">2</span></td><td>超出影像取邊界值</td><td>RCN 論文 §3.1 與程式</td><td>搬東西時，跑到影像外面就用最近的邊界值，不補 0</td></tr>
+    <tr><td><span class="mk">3</span></td><td>合成時 detach</td><td>DWP 程式（<code>vxm_pwc.py</code> 第 97 行），論文沒寫</td><td>往前算不變，只切掉一條梯度</td></tr>
+    <tr><td><span class="mk">4</span></td><td>粗的層也算損失</td><td>DWP 論文 Implementation Details 與程式</td><td>1/4、1/8、1/16 也算相似度和平滑項</td></tr>
+  </tbody>
+</table></div>
+
+<h3><span class="num">5.1</span><span class="mk">1</span> 每一級的輸出乘 \(1/n\)</h3>
+<div class="eq">\[v^{(k)}_l\ \leftarrow\ \tfrac{1}{n}\,v^{(k)}_l \tag{16}\]</div>
+<p>RCN 最多串 10 顆。剛開始訓練時每一顆的輸出都是亂的，10 段加起來可能大到爆掉。乘 \(1/n\) 讓 \(n\) 顆加起來的大小跟一顆差不多。網路最後能表達的形變<strong>沒有變</strong>，因為網路可以學著輸出 \(n\) 倍大的值；它只影響訓練一開始的大小。平滑項罰的是乘過的 \(v\)，跟 RCN 程式一樣。</p>
+
+<h3><span class="num">5.2</span><span class="mk">2</span> 超出影像時取邊界值</h3>
+<div class="eq">\[(m\circ\Phi)(\x)=m\Big(\mathrm{clip}_\Omega\big(\Phi(\x)\big)\Big) \tag{17}\]</div>
+<p>\(\Phi(\x)\) 跑到影像外面時，VoxelMorph 預設補 0，RCN 則把座標夾回影像範圍 \(\Omega\) 裡（取最近的邊界值）。這只影響影像最外圈。我們只用在兩級之間的 \(\W\) 和 \(\circ\)，每一級內部照舊補 0。</p>
+<p>順帶一提：由粗到細系列在腦外背景有不少 folding，全在影像最外圈 0～4 格，就是補 0 造成的；推論時改成取邊界值就消失，Dice 不變。</p>
+
+<h3><span class="num">5.3</span><span class="mk">3</span> 合成時 detach</h3>
+<figure class="wide">
+  <div class="plate narrow"><img src="img/fig_detach.png" alt="detach 示意圖：(a) 原本 u_l 收到兩條梯度，一條是直接相加的 I，一條經過取值位置；(b) detach 之後取值位置那條被剪斷，只剩 I" loading="lazy"></div>
+  <figcaption><b>圖 4　<span class="mk">3</span> detach（stop-gradient）。</b>黑色是往前算，紅色虛線是訓練時位移 \(u_l\) 收到的梯度。(b) 把「取值位置」那條剪斷，往前算出來的 \(U_l\) 兩邊完全一樣。</figcaption>
+</figure>
+<div class="eq">\[U_l(\x)=u_l(\x)+\tilde{U}_{l+1}\big(\x+\sg[u_l(\x)]\big) \tag{18}\]</div>
+<p>把式 (11) 的合成寫成位移（\(\varphi_l=\mathrm{Id}+u_l\)、\(\Pt_{l+1}=\mathrm{Id}+\tilde{U}_{l+1}\)、\(\Phi_l=\mathrm{Id}+U_l\)），\(u_l\) 用了兩次：一次直接相加，一次決定「去 \(\tilde{U}_{l+1}\) 的哪裡取值」。所以訓練時它收到兩條梯度：</p>
+<ul>
+  <li>沒有 detach：\(\partial U_l/\partial u_l=\mathbf{I}+\nabla\tilde{U}_{l+1}(\x+u_l)\)。</li>
+  <li>有 detach：\(\partial U_l/\partial u_l=\mathbf{I}\)。\(\sg[\cdot]\)（stop-gradient）把取值位置當成固定的常數。</li>
+</ul>
+<p>往前算的形變<strong>完全一樣</strong>，只改訓練時怎麼學。原作沒寫為什麼要這樣做。我們的推測是：\(\nabla\tilde{U}\) 是內插的導數，等於相鄰兩格的差，跨過格線時會突然跳，切掉比較穩（沒驗證過）。程式是 <code>U = u + warp(U, u.detach())</code>。</p>
+
+<h3><span class="num">5.4</span><span class="mk">4</span> 多尺度損失加在哪一級（這次最重要的發現）</h3>
+<p>DWP 原作只有一個金字塔，多尺度損失加在它的粗層，沒有疑問。合併版有兩個金字塔，要加在哪一個？我們一開始照 RCN「相似度只算最後」的邏輯，加在<strong>第 2 級</strong>。結果整個合併版變差了。以下是查原因的過程：</p>
+<ol class="steps">
+  <li><strong>發現</strong>：四個細節全加之後，合併版從 0.8192 掉到 0.8149。</li>
+  <li><strong>先確認不是運氣</strong>：不加細節、只換隨機起點重練一次，得到 0.8198，所以下降是真的。重練一次的差距約 0.0006。</li>
+  <li><strong>分開測</strong>：只加 <span class="mk">1</span><span class="mk">2</span> 是 0.8200，沒掉；只加 <span class="mk">3</span><span class="mk">4</span> 是 0.8161，掉了。所以問題在 DWP 的細節。</li>
+  <li><strong>拆兩級看位移</strong>：<span class="mk">4</span> 在第 2 級時，第 2 級在 1/16 層動了 0.37 mm（正常約 0.12～0.20），細的層反而少修（0.25 mm，正常約 0.4）。</li>
+  <li><strong>推論</strong>：第 2 級本來是修細節的，被 <span class="mk">4</span> 拉去做粗對齊；第 1 級沒有直接的指導，動得多卻沒更準。</li>
+  <li><strong>驗證</strong>：把 <span class="mk">4</span> 改加在第 1 級（<code>--dwp-ms-stage first</code>），回到 <strong>0.8196</strong>。粗的對齊改由第 1 級做（1/16 層 1.49 mm），第 2 級回到只修細節（1/16 層 0.14 mm）。</li>
+</ol>
+<figure class="wide">
+  <div class="plate narrow"><img src="img/fig_ms_place.png" alt="多尺度損失放在哪一級的對照：(a) 加在第 2 級時，第 2 級在 1/16 層位移 0.37 mm，Dice 0.8161；(b) 加在第 1 級時，第 1 級在 1/16 層位移 1.49 mm、第 2 級 0.14 mm，Dice 0.8196" loading="lazy"></div>
+  <figcaption><b>圖 5　<span class="mk">4</span> 放在哪一級。</b>右邊是各級在 1/16 層的平均位移（腦內）與 test Dice。(a) 加在第 2 級，第 2 級被拉去做粗對齊；(b) 加在第 1 級，兩級分工回到「先粗後細」。</figcaption>
+</figure>
+<div class="tbl"><table>
+  <thead><tr><th>合併版</th><th>開的細節</th><th class="n">Dice</th><th class="n">HD95（mm）</th><th class="n">沒參與訓練的結構</th></tr></thead>
+  <tbody>
+    <tr><td>都不開（第 1 次）</td><td>—</td><td class="n">0.8192</td><td class="n">2.31</td><td class="n">0.690</td></tr>
+    <tr><td>都不開（重練 rep2）</td><td>—</td><td class="n">0.8198</td><td class="n">2.29</td><td class="n">0.688</td></tr>
+    <tr><td>只開 RCN 的</td><td><span class="mk">1</span><span class="mk">2</span></td><td class="n">0.8200</td><td class="n">2.29</td><td class="n">0.688</td></tr>
+    <tr><td>只開 DWP 的，<span class="mk">4</span> 在第 2 級</td><td><span class="mk">3</span><span class="mk">4</span></td><td class="n bad">0.8161</td><td class="n">2.38</td><td class="n">0.686</td></tr>
+    <tr><td>全開，<span class="mk">4</span> 在第 2 級</td><td><span class="mk">1</span><span class="mk">2</span><span class="mk">3</span><span class="mk">4</span></td><td class="n bad">0.8149</td><td class="n">2.40</td><td class="n">0.683</td></tr>
+    <tr class="hi"><td>只開 DWP 的，<span class="mk">4</span> 在第 1 級</td><td><span class="mk">3</span><span class="mk">4</span></td><td class="n ok">0.8196</td><td class="n">2.34</td><td class="n">0.693</td></tr>
+  </tbody>
+</table></div>
+<p>表上的數字都是 test 51 位、論文的 30 個結構。「沒參與訓練的結構」是 Accumbens、Inf-Lat-Vent、胼胝體，用來看模型是不是只把評估的結構對好。</p>
+<ul>
+  <li><span class="mk">4</span> 改到第 1 級之後，Dice 回到不開的水準，沒參與訓練的結構還是幾顆裡最高的（0.693）。</li>
+  <li>但 <strong>HD95 只修回一半</strong>（2.34，不開是 2.29），形變也粗一點。只開 DWP 細節的代價沒有完全消失。</li>
+  <li>因為 <span class="mk">3</span> 一直開著、改了位置就回來，所以 <span class="mk">3</span> 沒問題，<span class="mk">4</span> 放錯級才是主因。</li>
+</ul>
+<div class="box warn"><span class="tag">還沒做的</span>照兩篇原作完整的合併應該是 <span class="mk">1</span><span class="mk">2</span><span class="mk">3</span><span class="mk">4</span> 全開、<span class="mk">4</span> 在第 1 級（<code>--rcn --dwp --dwp-ms-stage first</code>），這一顆還沒練。因為 <span class="mk">1</span><span class="mk">2</span> 在合併版上看不出影響（0.8200 對 0.8198），預期結果跟 0.8196 差不多，但沒驗證過。</div>
+
+<h3><span class="num">5.5</span>這次學到的事</h3>
+<ul>
+  <li><strong>原作的細節是為原作的架構設計的。</strong>RCN 沒有由粗到細，DWP 沒有串接；拼在一起，就是兩篇都沒做過的新組合。</li>
+  <li><strong>深度監督要加在「從頭對齊」的那一級。</strong>加在只修細節的那一級，會把它拉去做重複的事。</li>
+  <li><strong>照原作不等於比較好。</strong>照原作的價值是可以跟論文對照，說得清楚自己做了什麼。</li>
+  <li><strong>重練一次就會差約 0.0006。</strong>差 0.001 以內的比較不要當真，配對檢定也會被騙。</li>
+  <li><strong>拆開看每一段做了多少，比只看最後的 Dice 更容易找到問題。</strong></li>
+</ul>
+<div class="box key"><span class="tag">這一節要記住</span><span class="mk">1</span> 乘 \(1/n\)、<span class="mk">2</span> 邊界取邊界值（RCN）；<span class="mk">3</span> 合成時 detach、<span class="mk">4</span> 粗層也算損失（DWP）。<span class="mk">4</span> 要加在第 1 級：0.8161 → 0.8196。</div>
+
+<!-- ================================================================== -->
+<h2 id="original"><span class="num">6</span>原作和我們的版本差在哪</h2>
+<p>我們拿的是兩篇原作的<strong>機制</strong>（怎麼串、怎麼由粗到細、四個細節），底層的網路和訓練方式維持 VoxelMorph 的 <code>mix_exp6</code>，這樣跟底子比的時候，一次只差一件事。</p>
+<div class="tbl"><table>
+  <thead><tr><th>項目</th><th>RCN 原作</th><th>DWP 原作</th><th>我們</th></tr></thead>
+  <tbody>
+    <tr><td>子網路／方塊</td><td>VTN 或 VoxelMorph，前面還有一個會學的 affine</td><td>步長 2 卷積、InstanceNorm、反卷積</td><td>VoxelMorph 的方塊（3×3×3 卷積＋LeakyReLU）；affine 在前處理用 ANTs 做</td></tr>
+    <tr><td>形變</td><td>位移場</td><td>位移場</td><td>速度場，每一段都 \(\exp\)</td></tr>
+    <tr><td>相似度</td><td>全域相關係數</td><td>局部 NCC</td><td>局部 NCC（窗格 9）</td></tr>
+    <tr><td>平滑項</td><td>每顆的 \(\varphi_k\)</td><td>最後的總形變＋粗層的 \(\Phi_l\)</td><td>每級每層的 \(v\)＋粗層的 \(\Phi_l\)</td></tr>
+    <tr><td>最細一層</td><td>—</td><td>1/2，再放大到原尺寸</td><td>原尺寸</td></tr>
+    <tr><td>\(\lambda\)</td><td>1</td><td>0.5</td><td>1</td></tr>
+  </tbody>
+</table></div>
+<div class="box note"><span class="tag">延伸</span>我們也照原作程式完整重現過：RCN 原作 0.7602（MNI152 atlas 的小腦比受試者亮，加上全域相關係數，小腦被撐大；改成局部 NCC 後 0.7894），DWP 原作 0.8104。這也是為什麼主線只拿原作的機制，網路和訓練維持 VoxelMorph。</div>
+
+<!-- ================================================================== -->
+<h2 id="quiz"><span class="num">7</span>自我檢查</h2>
+<p>先自己想或寫下答案，再點開對照。答不出來的，回到括號裡的章節再讀一次。</p>
+
+<details class="q"><summary>1. 為什麼兩段的位移 \(u_1\)、\(u_2\) 不能直接相加？什麼時候相加才對？（1.4）</summary>
+<div class="ans">\(u_2\) 是在已經被 \(\varphi_1\) 搬過的影像上量的，所以 \(u_1\) 要在 \(\x+u_2(\x)\) 取值，不是在 \(\x\)。只有 \(u_1\) 到處都一樣（整張平移）時，兩個位置取到的值一樣，相加才對。</div></details>
+
+<details class="q"><summary>2. 算算看：位移 \(u_2(10)=6.5\)、\(u_1(10)=0\)、\(u_1(16.5)=-3.56\)。合成後 \(f\) 的第 10 格去 \(m\) 的哪裡拿值？直接相加的話呢？（1.4）</summary>
+<div class="ans">合成：\(U(10)=6.5+u_1(16.5)=6.5-3.56=2.94\)，所以 \(\Phi(10)=10+2.94=12.94\)，去 \(m\) 的 12.94 拿值。直接相加：\(6.5+0=6.5\)，會去 16.5 拿值，差了 3.56 格。</div></details>
+
+<details class="q"><summary>3. RCN 第 2 顆的輸入是什麼？為什麼用原始的 \(m\) 搬，而不是把 \(m\circ\Phi_1\) 再搬一次？（2.2、2.3）</summary>
+<div class="ans">輸入是 \((m\circ\Phi_1,\ f)\)。內插會讓影像變糊，搬兩次就糊兩次；先把形變合成好，再從原圖搬一次，只糊一次。</div></details>
+
+<details class="q"><summary>4. RCN 的相似度算在哪裡？平滑項算在哪裡？（2.3）</summary>
+<div class="ans">相似度只算最後的 \(m\circ\Phi_n\)；平滑項每一顆都算（我們的版本罰每顆的 \(v_k\)）。</div></details>
+
+<details class="q"><summary>5. 同一顆網路連跑兩次，跟串兩顆一起訓練，差在哪？（2.4）</summary>
+<div class="ans">連跑兩次用的是同一組權重，第 2 次沒學過「只修小的」（0.8136，跑三次反而變差）；串接是各自的權重、一起訓練，第 2 顆會學成專門修細節（0.8166）。</div></details>
+
+<details class="q"><summary>6. DWP 為什麼一定要雙流（兩張影像分開抽特徵）？（3.2）</summary>
+<div class="ans">每一層要「只搬 \(m\) 的特徵」。如果一開始就把 \(m\)、\(f\) 疊在一起抽特徵，兩者混在同一組特徵裡，就分不開了。</div></details>
+
+<details class="q"><summary>7. 把 1/8 的形變放大到 1/4 時，為什麼向量要乘 2？（3.4）</summary>
+<div class="ans">形變的單位是「格」。1/8 的 1 格等於 1/4 的 2 格，所以同樣的實際位移，換到細一層要乘 2。</div></details>
+
+<details class="q"><summary>8. 解碼器一層 \(D_l\) 的輸入有哪四個？輸出哪兩個？（3.4）</summary>
+<div class="ans">輸入：\(\Phi_{l+1}\)、\(h_{l+1}\)（都來自上一層）、\(F_m^l\)、\(F_f^l\)（來自編碼器）。輸出：\(\Phi_l\)、\(h_l\)。</div></details>
+
+<details class="q"><summary>9. 合併架構的總形變怎麼算？寫出式子。（4.2）</summary>
+<div class="ans">\(\Phi=\Phi^{(1)}\circ\Phi^{(2)}\)，也就是 \(\Phi(\x)=\Phi^{(1)}\big(\Phi^{(2)}(\x)\big)\)；寫成位移是 \(U(\x)=U^{(2)}(\x)+U^{(1)}\big(\x+U^{(2)}(\x)\big)\)。</div></details>
+
+<details class="q"><summary>10. <span class="mk">1</span> 乘 \(1/n\) 會不會限制網路能表達的形變？<span class="mk">3</span> detach 會不會改變往前算出來的形變？（5.1、5.3）</summary>
+<div class="ans">都不會。<span class="mk">1</span> 只改變訓練一開始的大小，網路可以學著輸出 \(n\) 倍；<span class="mk">3</span> 只切掉 \(\varphi_l\) 經「取值位置」那條梯度，往前算完全一樣。</div></details>
+
+<details class="q"><summary>11. 為什麼 <span class="mk">4</span> 加在第 2 級會讓合併版變差？證據是什麼？（5.4）</summary>
+<div class="ans">第 2 級本來是修細節的，被拉去做 1/16、1/8 的粗對齊：它在 1/16 層動了 0.37 mm（正常 0.12～0.20），細層只修 0.25 mm（正常約 0.4）。第 1 級沒有直接的指導，動得多卻沒更準。改加在第 1 級後 Dice 從 0.8161 回到 0.8196。</div></details>
+
+<details class="q"><summary>12. 重練一次 Dice 會差多少？這告訴你什麼？（5.5）</summary>
+<div class="ans">約 0.0006。差 0.001 以內的比較都在重練的差距裡，不要當成真的進步或退步。</div></details>
+
+<!-- ================================================================== -->
+<h2 id="code"><span class="num">附錄</span>對照程式</h2>
+<p>網路在 <code>ASD/arch.py</code>，損失在 <code>ASD/train_arch.py</code>。程式裡存的都是位移：變數 <code>U</code>、<code>u</code> 就是這裡的 \(U\)、\(u\)（\(\Phi=\mathrm{Id}+U\)、\(\varphi=\mathrm{Id}+u\)）。</p>
+<div class="tbl"><table>
+  <thead><tr><th>概念</th><th>程式</th></tr></thead>
+  <tbody>
+    <tr><td>搬影像 \(\W\)</td><td>VoxelMorph 的 <code>SpatialTransformer</code>（補 0）；<span class="mk">2</span> 用 <code>BorderTransformer</code></td></tr>
+    <tr><td>積分 \(\exp\)</td><td>VoxelMorph 的 <code>VecInt</code>（7 次）</td></tr>
+    <tr><td>兩級之間的合成</td><td><code>VxmCascade.forward</code>：<code>U = u + self.transformer(U, u)</code></td></tr>
+    <tr><td>第 2 級的輸入 \(m\circ\Phi^{(1)}\)</td><td><code>VxmCascade.forward</code>：<code>src = self.transformer(source, U)</code></td></tr>
+    <tr><td>雙流編碼器</td><td><code>VxmPyramid.encode</code>，\(m\)、\(f\) 各跑一次</td></tr>
+    <tr><td>每一層先搬 \(m\) 的特徵</td><td><code>VxmPyramid.fields</code>：<code>m_k = self.warp[k](fm[k], U)</code></td></tr>
+    <tr><td>放大 \(\U\)</td><td><code>self.up_flow</code>（形變，向量也 ×2）、<code>self.up_feat</code>（特徵，最近鄰）</td></tr>
+    <tr><td>層與層之間的合成</td><td><code>VxmPyramid.fields</code>：<code>U = u + self.warp[k](U, u)</code></td></tr>
+    <tr><td><span class="mk">1</span> × 1/n</td><td><code>flow_mult</code>：<code>v = v * mult</code></td></tr>
+    <tr><td><span class="mk">3</span> detach</td><td><code>VxmPyramid.fields</code>：<code>u.detach() if self.detach_compose</code></td></tr>
+    <tr><td><span class="mk">4</span> 多尺度損失</td><td><code>train_arch.py</code> 的 <code>dwp_sublevel_loss</code>；加在哪一級由 <code>--dwp-ms-stage</code> 決定</td></tr>
+    <tr><td>平滑項</td><td><code>train_arch.py</code>：每一級每一層的 \(v\) 都罰</td></tr>
+  </tbody>
+</table></div>
+
+<div class="foot">
+  <p><strong>參考文獻</strong>　Zhao et al., <em>Recursive Cascaded Networks for Unsupervised Medical Image Registration</em>, ICCV 2019。Jian et al., <em>Mamba? Catch The Hype Or Rethink What Really Helps for Image Registration</em>, WBIR 2024。Balakrishnan et al., <em>VoxelMorph</em>, IEEE TMI 2019。</p>
+  <p><strong>數字來源</strong>　test 51 位、論文的 30 個結構；細節與檢定見 <code>ASD/ASD相關手冊.md</code> §31.14、<code>文獻/cascade與pyramid原理筆記.md</code>。圖的原始檔在 <code>thesis_fig/arch/</code>（LaTeX／TikZ，PDF 可直接放論文）。</p>
+</div>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var NS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs, parent, text) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function f2(v) { return (v >= 0 ? '' : '−') + Math.abs(v).toFixed(2); }
+
+  // ---------- 示範一：一維的合成 ----------
+  var phi2 = function (x) { return 5 + 1.5 * Math.sin(2 * Math.PI * x / 40); };
+  var phi1 = function (p) { return 4 * Math.sin(2 * Math.PI * p / 20); };
+  var sc = document.getElementById('svg-compose');
+  var X0 = 60, X1 = 690, D0 = 0, D1 = 40;
+  var px = function (v) { return X0 + (v - D0) / (D1 - D0) * (X1 - X0); };
+  var rows = { A: 48, B: 158, C: 286 };
+
+  function defs(svg, id, cls) {
+    var d = svg.querySelector('defs') || el('defs', {}, svg);
+    var mk = el('marker', { id: id, viewBox: '0 0 10 10', refX: '9', refY: '5', markerWidth: '7', markerHeight: '7', orient: 'auto-start-reverse' }, d);
+    el('path', { d: 'M0,0 L10,5 L0,10 z', 'class': cls }, mk);
+  }
+  defs(sc, 'ah-acc', 'mk-acc'); defs(sc, 'ah-bad', 'mk-bad');
+
+  function axis(svg, y, label) {
+    el('line', { x1: X0, y1: y, x2: X1, y2: y, 'class': 'axis' }, svg);
+    for (var t = 0; t <= 40; t += 5) {
+      el('line', { x1: px(t), y1: y - 4, x2: px(t), y2: y + 4, 'class': 'tick' }, svg);
+      el('text', { x: px(t), y: y + 18, 'text-anchor': 'middle', 'class': 'tlabel' }, svg, String(t));
+    }
+    el('text', { x: X0 - 8, y: y - 10, 'class': 'rowlabel' }, svg, label);
+  }
+  // u1 的曲線（畫在 B、C 之間的帶子裡：0 在 bandY，±4 → ±22px）
+  var bandY = 222, amp = 22 / 4;
+  function drawStatic() {
+    axis(sc, rows.A, 'f 的格子（位置 x）');
+    axis(sc, rows.B, 'm∘φ₁ 的格子（位置 p）');
+    axis(sc, rows.C, 'm 的格子（最後去拿值的地方）');
+    el('rect', { x: X0, y: bandY - 26, width: X1 - X0, height: 52, rx: 6, 'class': 'band' }, sc);
+    el('line', { x1: X0, y1: bandY, x2: X1, y2: bandY, 'class': 'tick' }, sc);
+    var d = '';
+    for (var p = 0; p <= 40.001; p += 0.25) d += (p === 0 ? 'M' : 'L') + px(p).toFixed(1) + ',' + (bandY - phi1(p) * amp).toFixed(1);
+    el('path', { d: d, 'class': 'curve' }, sc);
+    el('text', { x: X1 - 2, y: bandY - 30, 'text-anchor': 'end', 'class': 'tlabel' }, sc, 'u₁ 的值（上正下負）');
+  }
+  drawStatic();
+  var dyn = el('g', {}, sc);
+  var cx = document.getElementById('cx'), cxo = document.getElementById('cx-out'), cro = document.getElementById('compose-readout');
+  function updateCompose() {
+    var x = parseFloat(cx.value);
+    var a = phi2(x), p = x + a, b = phi1(p), q = p + b, bn = phi1(x), qn = x + a + bn;
+    cxo.textContent = x.toFixed(1);
+    while (dyn.firstChild) dyn.removeChild(dyn.firstChild);
+    // A 上的 x
+    el('circle', { cx: px(x), cy: rows.A, r: 5, 'class': 'pt' }, dyn);
+    el('text', { x: px(x), y: rows.A - 12, 'text-anchor': 'middle', 'class': 'lbl-acc' }, dyn, 'x');
+    // x → p（φ₂）
+    el('path', { d: 'M' + px(x) + ',' + (rows.A + 7) + ' L' + px(p) + ',' + (rows.B - 8), 'class': 'arr', 'marker-end': 'url(#ah-acc)' }, dyn);
+    el('text', { x: (px(x) + px(p)) / 2 + 8, y: (rows.A + rows.B) / 2 + 4, 'class': 'lbl-acc' }, dyn, 'u₂(x) = ' + f2(a));
+    el('circle', { cx: px(p), cy: rows.B, r: 5, 'class': 'pt' }, dyn);
+    el('text', { x: px(p) + 8, y: rows.B - 8, 'class': 'lbl-acc' }, dyn, 'p');
+    // φ₁ 在 p（藍）、在 x（灰）
+    el('line', { x1: px(p), y1: bandY, x2: px(p), y2: bandY - b * amp, 'class': 'arr' }, dyn);
+    el('circle', { cx: px(p), cy: bandY - b * amp, r: 4, 'class': 'pt' }, dyn);
+    el('circle', { cx: px(x), cy: bandY - bn * amp, r: 4, 'class': 'pt-gray' }, dyn);
+    // p → q（φ₁(p)）
+    el('path', { d: 'M' + px(p) + ',' + (rows.B + 7) + ' L' + px(q) + ',' + (rows.C - 8), 'class': 'arr', 'marker-end': 'url(#ah-acc)' }, dyn);
+    el('circle', { cx: px(q), cy: rows.C, r: 5.5, 'class': 'pt' }, dyn);
+    el('text', { x: px(q), y: rows.C + 34, 'text-anchor': 'middle', 'class': 'lbl-acc' }, dyn, '合成 ' + q.toFixed(2));
+    // 直接相加
+    el('path', { d: 'M' + px(x) + ',' + (rows.A + 7) + ' L' + px(qn) + ',' + (rows.C - 8), 'class': 'arr-naive', 'marker-end': 'url(#ah-bad)' }, dyn);
+    el('rect', { x: px(qn) - 5, y: rows.C - 5, width: 10, height: 10, 'class': 'mk-bad' }, dyn);
+    var off = Math.abs(px(qn) - px(q)) < 70 ? (qn >= q ? 46 : -46) : 0;
+    el('text', { x: px(qn) + off, y: rows.C + 34, 'text-anchor': 'middle', 'class': 'lbl-bad' }, dyn, '相加 ' + qn.toFixed(2));
+    cro.innerHTML =
+      'x = ' + x.toFixed(1) + '：u₂(x) = ' + f2(a) + '，所以 p = x + u₂(x) = ' + p.toFixed(2) + '。<br>' +
+      '<span class="r-ok">合成</span>：u₁ 在 p 取值 = ' + f2(b) + '，U(x) = ' + f2(a + b) + '，Φ(x) = <b>' + q.toFixed(2) + '</b>，去 m 的這裡拿值。<br>' +
+      '<span class="r-bad">直接相加</span>：u₁ 在 x 取值 = ' + f2(bn) + '，會去 ' + qn.toFixed(2) + ' 拿值，差了 <b>' + Math.abs(qn - q).toFixed(2) + '</b> 格。';
+  }
+  cx.addEventListener('input', updateCompose);
+  updateCompose();
+
+  // ---------- 示範二：位移在不同解析度是幾格 ----------
+  var sr = document.getElementById('svg-reach');
+  defs(sr, 'ah-good', 'mk-good'); defs(sr, 'ah-bad2', 'mk-bad');
+  var RX0 = 40, RX1 = 680, MM = 64, startMM = 16, RY = 52, RH = 40;
+  var mm = function (v) { return RX0 + v / MM * (RX1 - RX0); };
+  var lvl = 4;
+  var dmm = document.getElementById('dmm'), dmo = document.getElementById('dmm-out'), rro = document.getElementById('reach-readout');
+  var seg = document.getElementById('lvl-seg');
+  function updateReach() {
+    while (sr.lastChild && sr.lastChild.nodeName !== 'defs') sr.removeChild(sr.lastChild);
+    var s = Math.pow(2, lvl), d = parseFloat(dmm.value), n = MM / s;
+    dmo.textContent = d + ' mm';
+    var c0 = Math.floor(startMM / s);                     // 起點所在的格子
+    var start = (c0 + 0.5) * s, end = start + d;
+    for (var i = 0; i < n; i++) el('rect', { x: mm(i * s) + 0.5, y: RY, width: mm(s) - mm(0) - 1, height: RH, 'class': 'cell' }, sr);
+    // 一層卷積看得到的範圍：中心那格 ±1 格（到左右兩格的中心）
+    var w0 = Math.max(0, start - s), w1 = Math.min(MM, start + s);
+    el('rect', { x: mm(w0), y: RY - 6, width: mm(w1) - mm(w0), height: RH + 12, rx: 4, 'class': 'win' }, sr);
+    var ok = d <= s;
+    el('circle', { cx: mm(start), cy: RY + RH / 2, r: 5, 'class': 'pt' }, sr);
+    el('path', { d: 'M' + mm(start) + ',' + (RY + RH / 2) + ' L' + (mm(Math.min(end, MM)) - 2) + ',' + (RY + RH / 2), 'class': ok ? 'arr-ok' : 'arr-bad', 'marker-end': ok ? 'url(#ah-good)' : 'url(#ah-bad2)' }, sr);
+    for (var t = 0; t <= MM; t += 8) el('text', { x: mm(t), y: RY + RH + 26, 'text-anchor': 'middle', 'class': 'tlabel' }, sr, t + ' mm');
+    el('text', { x: RX0, y: 24, 'class': 'rowlabel' }, sr, '這一層一格 = ' + s + ' mm');
+    var cells = d / s;
+    rro.innerHTML = '這一層一格 = ' + s + ' mm，位移 ' + d + ' mm = <b>' + (Number.isInteger(cells) ? cells : cells.toFixed(2)) + ' 格</b>。一層卷積只看得到相鄰 ±1 格，所以 ' +
+      (ok ? '<span class="r-ok">一次就看得到</span>。' : '<span class="r-bad">一次看不到</span>，要靠更粗的層先把大方向決定好。');
+  }
+  seg.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    lvl = parseInt(b.getAttribute('data-l'), 10);
+    Array.prototype.forEach.call(seg.querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    updateReach();
+  });
+  dmm.addEventListener('input', updateReach);
+  updateReach();
+})();
+</script>
+
+</body></html>

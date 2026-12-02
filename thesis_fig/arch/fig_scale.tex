@@ -1,0 +1,48 @@
+% ① 每一級的輸出乘 1/n（11-22 加）
+% (a) RCN 原作：每一級子網路的輸出位移乘 1/n（flow_multiplier）；平滑項罰乘過的。φ_k = Id + u_k（記號同 VoxelMorph 論文）
+% (b) 本研究的合併版：每一級裡每一層的速度場都乘 1/n（ASD/arch.py VxmPyramid.fields 的 mult），再積分、合成；平滑項同樣罰乘過的
+\documentclass[tikz,border=3pt]{standalone}
+\input{style}
+\tikzset{scl/.style={rectangle, rounded corners=1.6pt, draw=cMark, fill=cMark!7, line width=0.7pt,
+                     minimum height=6.2mm, minimum width=10mm, inner sep=1.5pt}}
+\begin{document}
+\begin{tikzpicture}
+% ---------------- (a) RCN 原作 ----------------
+\node[font=\normalsize, anchor=west] at (-2.5,1.35) {(a) RCN (original): output of each cascade $k$};
+\pic (u) at (0,0) {unet};
+\node[lbl, anchor=east] (in1) at (-1.15,0.26) {$m\circ\Phi_{k-1}$};
+\node[lbl, anchor=east] (in2) at (-1.15,-0.26) {$f$};
+\draw[ar] (in1.east) -- (u-inT);
+\draw[ar] (in2.east) -- (u-inB);
+\node[lbl] at (0,-0.78) {$g_{\theta_k}$};
+\node[scl] (s) at (2.0,0) {$\times\tfrac{1}{n}$};
+\draw[ar] (u-out) -- node[lbl, above] {$\hat{u}_k$} (s.west);
+\node[mknode, anchor=south] at ([yshift=2pt]s.north) {\mk{1}};
+\node[op] (c) at (3.75,0) {$\circ$};
+\draw[ar] (s.east) -- node[lbl, above, pos=0.62] {$u_k$} (c.west);
+\node[lbl] (pp) at (3.75,1.0) {$\Phi_{k-1}$};
+\draw[ar] (pp) -- (c.north);
+\draw[ar] (c.east) -- (4.75,0) node[lbl, anchor=west] {$\Phi_k$};
+\draw[lossar] (2.92,0) -- (2.92,-0.72) node[lbl, anchor=north, text=cLoss] {$\mathcal{L}_{\mathrm{reg}}(\varphi_k)$};
+\node[note, anchor=north] at (1.6,-1.35) {$u_k$: displacement,\ \ $\varphi_k=\mathrm{Id}+u_k$};
+
+% ---------------- (b) 本研究 ----------------
+\begin{scope}[shift={(8.6,0)}]
+\node[font=\normalsize, anchor=west] at (-1.75,1.35) {(b) Ours: every level $l$ of every cascade $k$};
+\node[lbl, anchor=east] (cat) at (-1.05,0) {$[\,\cdots]$};
+\node[dec, minimum width=9mm, minimum height=5mm] (cv) at (-0.25,0) {Conv};
+\draw[ar] (cat.east) -- (cv.west);
+\node[scl] (s) at (1.35,0) {$\times\tfrac{1}{n}$};
+\draw[ar] (cv.east) -- node[lbl, above] {$\hat{v}^{(k)}_l$} (s.west);
+\node[mknode, anchor=south] at ([yshift=2pt]s.north) {\mk{1}};
+\node[box, draw=black!70, fill=white, minimum width=8mm, minimum height=5mm] (ex) at (3.05,0) {$\exp$};
+\draw[ar] (s.east) -- node[lbl, above, pos=0.55] {$v^{(k)}_l$} (ex.west);
+\node[op] (c) at (4.65,0) {$\circ$};
+\draw[ar] (ex.east) -- node[lbl, above] {$\varphi^{(k)}_l$} (c.west);
+\node[lbl] (pp) at (4.65,1.0) {$\tilde{\Phi}^{(k)}_{l+1}$};
+\draw[ar] (pp) -- (c.north);
+\draw[ar] (c.east) -- (5.65,0) node[lbl, anchor=west] {$\Phi^{(k)}_l$};
+\draw[lossar] (2.28,0) -- (2.28,-0.72) node[lbl, anchor=north, text=cLoss] {$\mathcal{L}_{\mathrm{reg}}(v^{(k)}_l)$};
+\end{scope}
+\end{tikzpicture}
+\end{document}
