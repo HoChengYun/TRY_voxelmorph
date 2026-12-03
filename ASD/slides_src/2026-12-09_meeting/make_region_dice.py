@@ -8,7 +8,10 @@
 - 列的順序：表面區依「三種方法、左右兩側平均之殘留」由多到少（不看 Dice）；左右兩欄同一順序
 - 數字全部從 CSV 讀（ASD/v3_ba_deep.py 的 load()，不改它）
 
-輸出：models\\deck_charts\\1209_region_dice.png（表面 32 區＋深層灰質）、1209_region_dice_all68.png（皮質 68 區，備用）、1209_region_dice.json
+- 入選版（12-03）：表面區只放殘留影響明顯之區（ASD/v3_surface_slopes.py 的 selection，要先跑它），其餘同圖 1；全部 32 區那張改放附錄
+
+輸出：models\\deck_charts\\1209_region_dice.png（表面 32 區＋深層灰質）、1209_region_dice_sel.png（入選區＋深層灰質）、
+      1209_region_dice_all68.png（皮質 68 區，備用）、1209_region_dice.json（summary 多 surface_sel）
 用法：python ASD\\slides_src\\2026-12-09_meeting\\make_region_dice.py
 """
 import json
@@ -84,6 +87,41 @@ def lim(vals, pad):
     return (min(vals) - pad, max(vals) + pad)
 
 
+def fig_surface(S, n, cols, xs, xd, deep_max, path):
+    """圖 1 的版面（12-03 從 main 抽出來，入選版也用；全部區域那張照舊）。
+    cols：[(標題, [(顯示名稱, 標籤)]), …] 左右兩欄。兩欄每列同高（以列數多的那欄填滿 PH）、靠上對齊"""
+    FW, FH = 12.13, 4.85
+    fig = plt.figure(figsize=(FW, FH))
+    ax_in = lambda x, y, w, h: fig.add_axes([x / FW, y / FH, w / FW, h / FH])       # noqa: E731
+    Y0, PH, PW = 0.62, 3.5, 1.85                     # 圖框下緣、高、寬（吋）
+    nmax = max(len(rows) for _, rows in cols)
+    for j, (title, rows) in enumerate(cols):
+        ph = PH * len(rows) / nmax
+        ax = ax_in(1.62 + j * 4.42, Y0 + (PH - ph), PW, ph)
+        panel(ax, rows, S, xs, True, FS1)
+        ax.set_title(title, fontsize=FS1 + 1, color=INK, loc='left', pad=5)
+        ax.set_xlabel('Dice（test %d 位之平均）' % n, fontsize=FS1 - 0.4, color=MUTED, labelpad=2)
+    dh = (PH - 0.42) / 2
+    for j, (h, title) in enumerate([('L', '左'), ('R', '右')]):
+        ax = ax_in(10.05, Y0 + (1 - j) * (dh + 0.42), 1.95, dh)
+        panel(ax, [(d, a if h == 'L' else b) for a, b, d in B.DEEP], S, xd, False, FS1)
+        for t in ax.texts[:]:                        # 深層不列殘留欄
+            t.remove()
+        ax.set_title('深層灰質（%s）' % title, fontsize=FS1 + 1, color=INK, loc='left', pad=5)
+        if j == 0:                                   # 跟表面區「殘留（cm³）」欄頭同一高度
+            ax.annotate('旁之殘留：三種方法\n皆 < %d cm³' % np.ceil(deep_max), (1.0, 1.0), xycoords='axes fraction',
+                        xytext=(0, 5), textcoords='offset points', ha='right', va='bottom', fontsize=FS1 - 0.8,
+                        color=MUTED, linespacing=1.15)
+        if j == 1:
+            ax.set_xlabel('Dice（test %d 位之平均）' % n, fontsize=FS1 - 0.4, color=MUTED, labelpad=2)
+        else:
+            ax.tick_params(axis='x', labelbottom=False)
+    legend(fig, 1.0, FS1)
+    fig.savefig(path, dpi=200, facecolor='white')
+    plt.close(fig)
+    print('[OK]', path)
+
+
 def main():
     D = {t: B.load(t) for t in TOOLS}
     n = len(D['freesurfer']['files'])
@@ -106,39 +144,23 @@ def main():
     # ── 圖 1：表面 32 區（左右各 16）＋深層灰質（左右各 7）。放進投影片內容區（12.13 × 4.85 吋）以原尺寸顯示：
     #    三欄（左表面｜右表面｜深層灰質左上右下），軸的位置以吋指定；深層灰質旁殘留皆 < 1 cm³，不另列殘留欄、寫在標題
     st = order(sorted({l % 1000 for l in surf}))
-    deep_rows = lambda h: [(d, a if h == 'L' else b) for a, b, d in B.DEEP]          # noqa: E731
     xs = lim([S[l]['dice'][t] for l in surf for t in TOOLS], 0.015)
     xd = lim([S[l]['dice'][t] for l in B.DEEP_LABS for t in TOOLS], 0.012)
     deep_max = max(S[l]['res'][t] for l in B.DEEP_LABS for t in TOOLS)
-    FW, FH = 12.13, 4.85
-    fig = plt.figure(figsize=(FW, FH))
-    ax_in = lambda x, y, w, h: fig.add_axes([x / FW, y / FH, w / FW, h / FH])       # noqa: E731
-    Y0, PH, PW = 0.62, 3.5, 1.85                     # 圖框下緣、高、寬（吋）
-    for j, (base, title) in enumerate([(1000, '左半腦'), (2000, '右半腦')]):
-        ax = ax_in(1.62 + j * 4.42, Y0, PW, PH)
-        panel(ax, [(B.DK_DISP[k], base + k) for k in st], S, xs, True, FS1)
-        ax.set_title('%s：表面 %d 區' % (title, len(st)), fontsize=FS1 + 1, color=INK, loc='left', pad=5)
-        ax.set_xlabel('Dice（test %d 位之平均）' % n, fontsize=FS1 - 0.4, color=MUTED, labelpad=2)
-    dh = (PH - 0.42) / 2
-    for j, (h, title) in enumerate([('L', '左'), ('R', '右')]):
-        ax = ax_in(10.05, Y0 + (1 - j) * (dh + 0.42), 1.95, dh)
-        panel(ax, deep_rows(h), S, xd, False, FS1)
-        for t in ax.texts[:]:                        # 深層不列殘留欄
-            t.remove()
-        ax.set_title('深層灰質（%s）' % title, fontsize=FS1 + 1, color=INK, loc='left', pad=5)
-        if j == 0:                                   # 跟表面區「殘留（cm³）」欄頭同一高度
-            ax.annotate('旁之殘留：三種方法\n皆 < %d cm³' % np.ceil(deep_max), (1.0, 1.0), xycoords='axes fraction',
-                        xytext=(0, 5), textcoords='offset points', ha='right', va='bottom', fontsize=FS1 - 0.8,
-                        color=MUTED, linespacing=1.15)
-        if j == 1:
-            ax.set_xlabel('Dice（test %d 位之平均）' % n, fontsize=FS1 - 0.4, color=MUTED, labelpad=2)
-        else:
-            ax.tick_params(axis='x', labelbottom=False)
-    legend(fig, 1.0, FS1)
-    p = J('models', 'deck_charts', '1209_region_dice.png')
-    fig.savefig(p, dpi=200, facecolor='white')
-    plt.close(fig)
-    print('[OK]', p)
+    fig_surface(S, n, [('%s：表面 %d 區' % (title, len(st)), [(B.DK_DISP[k], base + k) for k in st])
+                       for base, title in [(1000, '左半腦'), (2000, '右半腦')]],
+                xs, xd, deep_max, J('models', 'deck_charts', '1209_region_dice.png'))
+
+    # ── 圖 1 入選版（12-03）：只放殘留影響明顯之區（ASD/v3_surface_slopes.py 的 selection：嚴格版 β < 0、32 區 FDR q < 0.05），
+    #    順序同圖 1（殘留由多到少）；深層灰質照舊
+    sel = json.load(open(J('models', 'deck_charts', '1209_surface_slopes.json'), encoding='utf-8'))['selection']['labels']
+    assert set(sel) <= set(surf)
+    xsel = lim([S[l]['dice'][t] for l in sel for t in TOOLS], 0.015)
+    cols = []
+    for base, title in [(1000, '左半腦'), (2000, '右半腦')]:
+        rows = [(B.DK_DISP[k], base + k) for k in st if base + k in sel]
+        cols.append(('%s：入選 %d 區' % (title, len(rows)), rows))
+    fig_surface(S, n, cols, xsel, xd, deep_max, J('models', 'deck_charts', '1209_region_dice_sel.png'))
 
     # ── 圖 2（備用）：皮質 68 區（左右各 34）
     allk = order(sorted({l % 1000 for l in cort}))
@@ -160,7 +182,7 @@ def main():
     out['surface_order'] = st
     # 給簡報的摘要：各組區域之平均（先每位受試者平均各區、再平均 131 位 = 各區平均之平均，兩者相同）
     out['summary'] = {}
-    for g, labs in (('surface', surf), ('deep', B.DEEP_LABS), ('cortex68', cort)):
+    for g, labs in (('surface', surf), ('deep', B.DEEP_LABS), ('cortex68', cort), ('surface_sel', sel)):
         out['summary'][g] = {'n_regions': len(labs),
                              'dice': {t: float(np.mean([S[l]['dice'][t] for l in labs])) for t in TOOLS},
                              'res': {t: float(np.mean([S[l]['res'][t] for l in labs])) for t in TOOLS},

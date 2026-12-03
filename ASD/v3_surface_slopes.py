@@ -18,7 +18,13 @@
 圖 2（使用者 12-02：森林圖「看不出來各個方法差異」）：1209_surface_tools_L／R.png，同 p10、p11 的版面（每區一格，x = 殘留、y = Dice），
   131 條連線改成三種工具各一點（131 位平均）＋受試者內 95% CI（Cousineau–Morey），虛線 = 只扣受試者效應的 β；每格座標範圍不同
 
-輸出：models\\skullstrip_check\\v3_surface_slopes\\slopes.csv、models\\deck_charts\\1209_surface_slopes.png／.json、1209_surface_tools_L／R.png
+挑區（12-03 使用者：p9、p10 的兩兩比較在多方法下不好 → 拿掉；p6～p8 只放效果明顯的區、全部區域放附錄）：
+  每區嚴格版 β（扣受試者＋工具效應）之重抽 p ＝ (2·min(#β* ≤ 0, #β* ≥ 0) + 1) / (重抽次數 + 1)，32 區做 FDR（BH）→ q；
+  β < 0 且 q < 0.05 入選（使用者選的規則；12-03 先算過是 18 區，左 10、右 8）。
+  入選版的圖 1209_surface_tools_L／R_sel.png：同 tools 圖，只放入選區、格子較大，每格多寫一行嚴格版 β
+
+輸出：models\\skullstrip_check\\v3_surface_slopes\\slopes.csv、models\\deck_charts\\1209_surface_slopes.png／.json、1209_surface_tools_L／R.png、
+      1209_surface_tools_L／R_sel.png
 不改任何既有的程式與資料；表面 32 區同 11/25（1125_v3_numbers.json 的 surface，只看 atlas 外側面面積選的）。
 用法：python ASD\\v3_surface_slopes.py
 """
@@ -28,6 +34,7 @@ import os
 import sys
 
 import numpy as np
+from scipy.stats import false_discovery_control
 from scipy.stats import t as t_dist
 from scipy.stats import theilslopes
 
@@ -78,39 +85,46 @@ def ws_ci(Z):
     return (t_dist.ppf(0.975, n - 1) * Zc.std(0, ddof=1) / np.sqrt(n) * np.sqrt(k / (k - 1))).tolist()
 
 
+def draw_panel(ax, o, title, fs=FS, strict=False):
+    """一格：x = 該區旁之殘留、y = 該區之 Dice；三種工具各一點（131 位平均）＋受試者內 95% CI；虛線 = 只扣受試者效應的 β。
+    strict：右上角多一行嚴格版 β（扣受試者＋工具效應，挑區用的）。12-03 從 tool_panels 抽出來，全圖照舊（fs = FS、strict = False）"""
+    x, y, xe, ye = map(np.array, (o['res'], o['dice'], o['res_ci'], o['dice_ci']))
+    xm, ym = x.mean(), y.mean()
+    b = o['subj']['beta']
+    xs = np.array([x.min() - 0.15 * np.ptp(x), x.max() + 0.15 * np.ptp(x)])
+    ax.plot(xs, ym + b * (xs - xm), color=GRAY, lw=1.0, ls=(0, (3, 2)), zorder=1)
+    for j in range(3):
+        ax.errorbar(x[j], y[j], xerr=xe[j], yerr=ye[j], fmt='none', ecolor=TC[j], elinewidth=1.1, capsize=0, zorder=2)
+        ax.scatter(x[j], y[j], s=34, marker=TM[j], color=TC[j], edgecolor='white', lw=0.7, zorder=3)
+    # 範圍：含 CI，留邊
+    x0, x1 = (x - xe).min(), (x + xe).max()
+    y0, y1 = (y - ye).min(), (y + ye).max()
+    ax.set_xlim(x0 - 0.12 * (x1 - x0), x1 + 0.12 * (x1 - x0))
+    ax.set_ylim(y0 - 0.18 * (y1 - y0), y1 + 0.18 * (y1 - y0))
+    ax.xaxis.set_major_locator(plt.MaxNLocator(3))
+    ax.yaxis.set_major_locator(plt.MaxNLocator(3))
+    ax.yaxis.set_major_formatter(plt.FormatStrFormatter('%.3f'))
+    ax.grid(color=RULE, lw=0.5, zorder=0)
+    for sp in ('top', 'right'):
+        ax.spines[sp].set_visible(False)
+    for sp in ('left', 'bottom'):
+        ax.spines[sp].set_color(GRAY)
+    ax.tick_params(colors=MUTED, labelsize=fs - 2.4, length=2, pad=1.5)
+    ci = o['subj']['ci']
+    ax.set_title(title, fontsize=fs - 0.8, color=INK, loc='left', pad=2)
+    lab = ('β %.4f' % b).replace('-', '−') + ('*' if ci[1] < 0 or ci[0] > 0 else '')
+    if strict:
+        lab += ('\n嚴格 %.4f' % o['fe']['beta']).replace('-', '−')
+    ax.text(0.99, 0.97, lab, transform=ax.transAxes, ha='right', va='top', fontsize=fs - 2.4, color=MUTED)
+
+
 def tool_panels(labs, hemi, res, path):
     """11/25 p10、p11 的改良：每區一格，x = 該區旁之殘留、y = 該區之 Dice；三種工具各一點（131 位平均）＋受試者內 95% CI；
     虛線 = 受試者內斜率（只扣受試者效應，穿過三點的總平均）。每格各自的座標範圍，工具間的差異才看得到"""
     FW, FH = 12.13, 4.85
     fig, axs = plt.subplots(4, 4, figsize=(FW, FH))
     for ax, m, l in zip(axs.ravel(), ORDER, labs):
-        o = res[l]
-        x, y, xe, ye = map(np.array, (o['res'], o['dice'], o['res_ci'], o['dice_ci']))
-        xm, ym = x.mean(), y.mean()
-        b = o['subj']['beta']
-        xs = np.array([x.min() - 0.15 * np.ptp(x), x.max() + 0.15 * np.ptp(x)])
-        ax.plot(xs, ym + b * (xs - xm), color=GRAY, lw=1.0, ls=(0, (3, 2)), zorder=1)
-        for j in range(3):
-            ax.errorbar(x[j], y[j], xerr=xe[j], yerr=ye[j], fmt='none', ecolor=TC[j], elinewidth=1.1, capsize=0, zorder=2)
-            ax.scatter(x[j], y[j], s=34, marker=TM[j], color=TC[j], edgecolor='white', lw=0.7, zorder=3)
-        # 範圍：含 CI，留邊
-        x0, x1 = (x - xe).min(), (x + xe).max()
-        y0, y1 = (y - ye).min(), (y + ye).max()
-        ax.set_xlim(x0 - 0.12 * (x1 - x0), x1 + 0.12 * (x1 - x0))
-        ax.set_ylim(y0 - 0.18 * (y1 - y0), y1 + 0.18 * (y1 - y0))
-        ax.xaxis.set_major_locator(plt.MaxNLocator(3))
-        ax.yaxis.set_major_locator(plt.MaxNLocator(3))
-        ax.yaxis.set_major_formatter(plt.FormatStrFormatter('%.3f'))
-        ax.grid(color=RULE, lw=0.5, zorder=0)
-        for sp in ('top', 'right'):
-            ax.spines[sp].set_visible(False)
-        for sp in ('left', 'bottom'):
-            ax.spines[sp].set_color(GRAY)
-        ax.tick_params(colors=MUTED, labelsize=FS - 2.4, length=2, pad=1.5)
-        ci = o['subj']['ci']
-        ax.set_title('%s %s' % (hemi, m), fontsize=FS - 0.8, color=INK, loc='left', pad=2)
-        ax.text(0.99, 0.97, ('β %.4f' % b).replace('-', '−') + ('*' if ci[1] < 0 or ci[0] > 0 else ''), transform=ax.transAxes,
-                ha='right', va='top', fontsize=FS - 2.4, color=MUTED)
+        draw_panel(ax, res[l], '%s %s' % (hemi, m))
     fig.legend([Line2D([0], [0], marker=TM[j], lw=1.1, color=TC[j], mec='white', ms=7) for j in range(3)]
                + [Line2D([0], [0], color=GRAY, lw=1.0, ls=(0, (3, 2)))],
                ['FreeSurfer', 'SynthStrip', 'tigerbx', '受試者內斜率 β（* = 95% CI 不含 0）'],
@@ -119,6 +133,31 @@ def tool_panels(labs, hemi, res, path):
     fig.text(0.004, 0.5, 'Dice', rotation=90, fontsize=FS - 0.8, color=MUTED, va='center')
     fig.text(0.5, 0.004, '該區旁之殘留（cm³）', fontsize=FS - 0.8, color=MUTED, ha='center', va='bottom')
     fig.subplots_adjust(left=0.05, right=0.99, top=0.89, bottom=0.075, hspace=0.62, wspace=0.24)
+    fig.savefig(path, dpi=200, facecolor='white')
+    plt.close(fig)
+    print('[OK]', path)
+
+
+def tool_panels_sel(labs, hemi, res, path):
+    """入選版（12-03）：只放入選的區（順序同 ORDER），2 列、格子較大、字放大；每格右上角兩行：β（只扣受試者，＝虛線）、嚴格（入選依據）。
+    圖的大小同全圖，簡報上放在同一個位置"""
+    FW, FH = 12.13, 4.85
+    fs = FS + 1.4
+    nc = int(np.ceil(len(labs) / 2))
+    fig, axs = plt.subplots(2, nc, figsize=(FW, FH), squeeze=False)
+    for ax in axs.ravel()[len(labs):]:
+        ax.set_visible(False)
+    for ax, l in zip(axs.ravel(), labs):
+        draw_panel(ax, res[l], '%s %s' % (hemi, B.DK_DISP[l % 1000]), fs=fs, strict=True)
+    fig.legend([Line2D([0], [0], marker=TM[j], lw=1.1, color=TC[j], mec='white', ms=7) for j in range(3)]
+               + [Line2D([0], [0], color=GRAY, lw=1.0, ls=(0, (3, 2)))],
+               ['FreeSurfer', 'SynthStrip', 'tigerbx', '受試者內斜率 β（* = 95% CI 不含 0）'],
+               loc='upper center', bbox_to_anchor=(0.5, 1.0), ncol=4, frameon=False, fontsize=fs - 0.6, labelcolor=INK,
+               handletextpad=0.4, columnspacing=2.0)
+    fig.text(0.5, 0.915, '嚴格：再扣方法效應之 β（入選依據：β < 0、FDR q < 0.05）', fontsize=fs - 1.4, color=MUTED, ha='center', va='center')
+    fig.text(0.004, 0.5, 'Dice', rotation=90, fontsize=fs - 0.8, color=MUTED, va='center')
+    fig.text(0.5, 0.004, '該區旁之殘留（cm³）', fontsize=fs - 0.8, color=MUTED, ha='center', va='bottom')
+    fig.subplots_adjust(left=0.055, right=0.99, top=0.83, bottom=0.10, hspace=0.42, wspace=0.26)
     fig.savefig(path, dpi=200, facecolor='white')
     plt.close(fig)
     print('[OK]', path)
@@ -167,16 +206,30 @@ def main():
     R = [by_name[(2, m)] for m in ORDER]
     pooled = {k: {'all': pool(surf, k), 'L': pool(L, k), 'R': pool(R, k)} for k in ('fe', 'subj')}
 
+    # ── 挑區（12-03）：每區嚴格版 β 的重抽 p → 32 區 BH q；β < 0 且 q < 0.05 入選
+    for l in surf:
+        bs = res[l]['fe']['num'][1:] / res[l]['fe']['den'][1:]
+        res[l]['fe']['p'] = float(min(1.0, (2 * min((bs <= 0).sum(), (bs >= 0).sum()) + 1) / (NB + 1)))
+    qs = false_discovery_control([res[l]['fe']['p'] for l in L + R], method='bh')
+    for l, q in zip(L + R, qs):
+        res[l]['fe']['q'] = float(q)
+        res[l]['selected'] = bool(res[l]['fe']['beta'] < 0 and q < 0.05)
+    sel = [l for l in L + R if res[l]['selected']]
+    selection = {'rule': '每區 Dice = 受試者效應 + 方法效應 + β·殘留；β 之受試者重抽 p（%d 次），表面 32 區 BH FDR；β < 0 且 q < 0.05' % NB,
+                 'labels': sel, 'names': [('L ' if l < 2000 else 'R ') + B.DK_DISP[l % 1000] for l in sel],
+                 'n': len(sel), 'n_L': sum(l < 2000 for l in sel), 'n_R': sum(l >= 2000 for l in sel)}
+
     # ── 輸出
     with open(os.path.join(OUT, 'slopes.csv'), 'w', encoding='utf-8', newline='') as fh:
         w = csv.writer(fh)
         w.writerow(['label', 'name', 'beta_fe', 'ci_lo', 'ci_hi', 'beta_subject_only', 'ci_lo', 'ci_hi', 'theil_sen_median_of_3_pairs',
-                    'res_FS', 'res_SS', 'res_TB', 'dice_FS', 'dice_SS', 'dice_TB', 'res_sd_within'])
+                    'res_FS', 'res_SS', 'res_TB', 'dice_FS', 'dice_SS', 'dice_TB', 'res_sd_within', 'p_fe', 'q_fe', 'selected'])
         for l in L + R:
             o = res[l]
             w.writerow([l, ('L ' if l < 2000 else 'R ') + B.DK_DISP[l % 1000], '%.6f' % o['fe']['beta'], *['%.6f' % x for x in o['fe']['ci']],
                         '%.6f' % o['subj']['beta'], *['%.6f' % x for x in o['subj']['ci']], '%.6f' % o['ts_median'],
-                        *['%.3f' % x for x in o['res']], *['%.4f' % x for x in o['dice']], '%.3f' % o['sd_within']])
+                        *['%.3f' % x for x in o['res']], *['%.4f' % x for x in o['dice']], '%.3f' % o['sd_within'],
+                        '%.4f' % o['fe']['p'], '%.4f' % o['fe']['q'], int(o['selected'])])
     print('[OK]', os.path.join(OUT, 'slopes.csv'))
     for k, lab in (('fe', '扣受試者＋工具效應'), ('subj', '只扣受試者效應')):
         for part in ('all', 'L', 'R'):
@@ -187,10 +240,12 @@ def main():
     print('32 區（扣受試者＋工具效應）：CI 整段 < 0 有 %d 區、整段 > 0 有 %d 區' % (neg, pos))
     for l in L + R:
         o = res[l]
-        print('  %-26s β %+.4f [%+.4f, %+.4f] | 只扣受試者 %+.4f | Theil–Sen 中位數 %+.4f' % (
-            ('L ' if l < 2000 else 'R ') + B.DK_DISP[l % 1000], o['fe']['beta'], *o['fe']['ci'], o['subj']['beta'], o['ts_median']))
+        print('  %-26s β %+.4f [%+.4f, %+.4f] | 只扣受試者 %+.4f | Theil–Sen 中位數 %+.4f | p %.4f q %.4f%s' % (
+            ('L ' if l < 2000 else 'R ') + B.DK_DISP[l % 1000], o['fe']['beta'], *o['fe']['ci'], o['subj']['beta'], o['ts_median'],
+            o['fe']['p'], o['fe']['q'], '  ← 入選' if o['selected'] else ''))
+    print('入選 %d 區（左 %d、右 %d）：%s' % (selection['n'], selection['n_L'], selection['n_R'], '、'.join(selection['names'])))
 
-    js = {'n': n, 'nb': NB, 'order': ORDER, 'pooled': pooled, 'n_ci_below0': int(neg), 'n_ci_above0': int(pos),
+    js = {'n': n, 'nb': NB, 'order': ORDER, 'pooled': pooled, 'n_ci_below0': int(neg), 'n_ci_above0': int(pos), 'selection': selection,
           'regions': [{'label': l, 'name': ('L ' if l < 2000 else 'R ') + B.DK_DISP[l % 1000],
                        **{k: ({kk: vv for kk, vv in v.items() if kk not in ('num', 'den')} if isinstance(v, dict) else v)
                           for k, v in res[l].items()}} for l in L + R]}
@@ -250,6 +305,9 @@ def main():
     # ── 圖 2：p10、p11 的改良（每區一格，三種工具各一點）
     tool_panels(L, 'L', res, os.path.join(CHARTS, '1209_surface_tools_L.png'))
     tool_panels(R, 'R', res, os.path.join(CHARTS, '1209_surface_tools_R.png'))
+    # ── 入選版（12-03）
+    tool_panels_sel([l for l in L if res[l]['selected']], 'L', res, os.path.join(CHARTS, '1209_surface_tools_L_sel.png'))
+    tool_panels_sel([l for l in R if res[l]['selected']], 'R', res, os.path.join(CHARTS, '1209_surface_tools_R_sel.png'))
 
 
 if __name__ == '__main__':
