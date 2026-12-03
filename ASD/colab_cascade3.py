@@ -2,9 +2,13 @@
 # -*- coding: utf-8 -*-
 """Colab 上的 v3_freesurfer_cascade3_rcn 一條龍（操作單 ASD/指令_colab_cascade3.md，2026-12-03）。
 
-    訓練（串 3 顆 VoxelMorph、--rcn，其餘同 v3_freesurfer_cascade_rcn，500 輪）
-    → 練完自動 val 掃描（每 5 輪一點、共 101 點，分兩半，各存一個 CSV）
+    訓練（串 3 顆 VoxelMorph、--rcn，其餘同 v3_freesurfer_cascade_rcn，500 輪；要 A100 或 L4）
+    → val 掃描（每 5 輪一點、共 101 點，分兩半，各存一個 CSV）
     → 挑 val Dice 最高的 epoch → test（含 --surface）
+
+val、test 只在 T4 這類 < 20 GB 的卡上跑（2026-12-03 使用者）：推論只要約 7.6 GB，時間大多花在 CPU（Dice、Jacobian），
+放在 A100 上每小時約 5.4 個運算單元、T4 約 1.2 個。所以在 A100／L4 上練完就停下來，換 T4 再跑同一格；
+真的要在大卡上接著掃，加 --eval-here。
 
 斷線後重開 runtime、重跑操作單的儲存格就好：已經做完的步驟會跳過，訓練從 Drive 上最新的 .pt 接著練
 （最新那顆讀不進來就退一顆；接著練時 Adam 的狀態會重設，跟專案以前的 --resume 一樣）。
@@ -34,6 +38,7 @@ LOGDIR = os.path.join(DRIVE, 'log')
 ATLAS = os.path.join(REPO, 'IXI', 'atlas_mni152_09c_v3.npz')
 ATLAS_SEG = os.path.join(DRIVE, 'atlas_mni152_09c_v3_seg_aparc+aseg.npz')    # 這個沒進 git，跟資料一起傳上 Drive
 VSCAN = '/content/vscan'             # val 掃描時把要掃的 .pt 複製到本機
+EVAL_MAX_GB = 20                     # val、test 只在顯存小於這個的卡上跑（T4 15 GB）；--eval-here 可以不管這條
 PY = sys.executable
 ENV = dict(os.environ, PYTHONPATH=os.path.join(REPO, 'voxelmorph-code'),
            PYTHONUNBUFFERED='1', PYTHONIOENCODING='utf-8')
@@ -190,10 +195,16 @@ def test(curve):
 def main():
     os.makedirs(MD, exist_ok=True)
     os.makedirs(LOGDIR, exist_ok=True)
-    ok = train()
-    if ok:
-        curve = val_scan()
-        ok = bool(curve) and test(curve)
+    if not train():
+        say('停在上面那一步。修好後重跑同一格會從停下的地方接著做。')
+        return
+    gpu, gb = gpu_info()
+    if gb >= EVAL_MAX_GB and '--eval-here' not in sys.argv[1:]:
+        say('訓練完成，val、test 留給 T4（%s 每小時扣得多、val 又多半在等 CPU）。請「執行階段 → 中斷連線並刪除執行階段」，'
+            '改選 T4 GPU，重跑第 1、2、3、5 格；要在這張卡上直接掃，第 5 格改成加 --eval-here。' % gpu)
+        return
+    curve = val_scan()
+    ok = bool(curve) and test(curve)
     say('全部做完。記得在 Colab「執行階段 → 中斷連線並刪除執行階段」，不然閒著也會扣運算單元。' if ok
         else '停在上面那一步。修好後重跑同一格會從停下的地方接著做。')
 

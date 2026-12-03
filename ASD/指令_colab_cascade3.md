@@ -7,13 +7,16 @@
 其他照舊：架構版 `ASD/train_arch.py`、`--stage vxm --rcn`（每顆輸出 × 1/3、串接取邊界值）、mix_exp6 設定（速度場、局部 NCC、λ 1、`--int-steps 7 --int-downsize 1`）、500 輪 × 100 步。參數 **904,233** 個。
 
 **程式**：訓練、評估都直接用 repo 裡現成的 `train_arch.py`、`test_dice.py`，**沒改**。
-另外寫了 `ASD/colab_cascade3.py` 負責排順序：訓練 → 練完自動 val 掃描 → 挑 epoch → test。
-斷線後重跑同一格會從停下的地方接著做；練完不用有人在旁邊按下一步，GPU 不會空轉扣運算單元。
+另外寫了 `ASD/colab_cascade3.py` 負責排順序：訓練 → val 掃描 → 挑 epoch → test。斷線後重跑同一格會從停下的地方接著做。
+🔴 **訓練在 A100，val、test 換到 T4**（12-03 使用者）：val 只要約 7.6 GB 顯存，時間又多半花在 CPU，放在 A100 上很浪費。
+所以在 A100 上練完程式會停下來，換成 T4 再跑同一格就會接著掃 val、跑 test。
 
 **筆電驗證過（12-03）**：
 - 小尺寸（96×112×96）試跑：建得起來、接著練正常、`load_model()` 讀回後推論正常；顯存峰值 3.11 GB × 8 ≈ **全尺寸約 25 GB**。
+- 全尺寸推論（val 用的）：顯存實際 4.44 GB、預留 7.64 GB；每位受試者 CPU 那段（讀檔、Dice、Jacobian）約 1.3 秒。
 - `colab_cascade3.py` 用 val、test 各 2 位實際跑完 val 掃描、挑 epoch、test（含 HD95）；沒訓練的模型 Dice 跟 `v3_freesurfer_exp6` 的 affine 起點逐位相同。
-- 接著練會跳過讀不進來的 `.pt`；24 GB 的卡自動開省顯存模式；15 GB 的卡會擋下來。
+- 接著練會跳過讀不進來的 `.pt`；24 GB 的卡自動開省顯存模式；15 GB 的卡不給練。
+- 練完後：大卡（假 40 GB）會停下來不掃 val；小卡（筆電 8 GB 當 T4）會掃 val、跑 test；大卡加 `--eval-here` 也會掃。
 
 ---
 
@@ -21,10 +24,12 @@
 
 | | |
 |---|---|
-| 顯卡 | **A100（40 或 80 GB）**。L4（24 GB）也可以，程式會自動開省顯存模式（數字一樣、慢約 1.24 倍）。T4 放不下 |
-| 要跑多久 | AI 上同設定的原版每步 2.04 秒，串 3 顆約 5.8 秒。A100 猜每步 2～3 秒 → 5 萬步約 **28～42 小時**。以第 4 格量到的為準 |
-| 運算單元 | 網路上 2026 年的實測：A100 40 GB 約 5.4／小時、80 GB 約 7.5、L4 約 1.7～1.9（會變動，以 Colab 顯示的為準）→ 訓練約 150～230 個，val 掃描再加約 40～70 個 |
-| 🔴 停下來的條件 | 第 4 格算出來訓練要 **超過約 330 個運算單元**，先不要開跑，跟我說（要留給 val、test 掃描）|
+| 顯卡 | 訓練：**A100（40 或 80 GB）**。L4（24 GB）也可以，程式會自動開省顯存模式（數字一樣、慢約 1.24 倍）。T4 練不動<br>val、test：**T4**（顯存實際 4.4 GB、預留 7.6 GB）|
+| 訓練多久 | AI 上同設定的原版每步 2.04 秒，串 3 顆約 5.8 秒。A100 猜每步 2～3 秒 → 5 萬步約 **28～42 小時**。以第 4 格量到的為準 |
+| val 多久 | 131 位 × 101 點 = 13,231 次推論。T4 估每次 3.5～4.5 秒 → 約 **13～17 小時**（分兩半，各約 7～8 小時）；test 131 位約半小時 |
+| 運算單元 | 網路上 2026 年的實測：A100 40 GB 約 5.4／小時、80 GB 約 7.5、L4 約 1.7～1.9、T4 約 1.2（會變動，以 Colab 顯示的為準）→ 訓練約 150～230 個，val、test 在 T4 約 20 個 |
+| 🔴 停下來的條件 | 第 4 格算出來訓練要 **超過約 330 個運算單元**，先不要開跑，跟我說 |
+| 🔴 練完的時候 | A100 練完會停下來，但**執行階段不會自己關，閒著也照扣**（每小時約 5.4 個）。練完要盡快換 T4，或用第 5b 格讓它自己關 |
 | Drive 空間 | 約 **12.5 GB**：資料 10.4 GB＋每輪一顆 `.pt`（3.6 MB × 501 ≈ 1.8 GB）|
 | 斷線 | 每輪開頭存一顆 `.pt`，最多損失 1 輪（約 4 分鐘）。重開後重跑第 1、2、3、5 格就好 |
 
@@ -69,7 +74,7 @@ foreach ($s in 'train','val','test') { '{0}: {1}' -f $s, (tar -tf "D:\MyHome\MRI
 
 ## 2. Colab：每次開 runtime 都要跑的三格
 
-開新的筆記本 →「執行階段 → 變更執行階段類型」→ 選 **A100 GPU**。
+開新的筆記本 →「執行階段 → 變更執行階段類型」→ 訓練選 **A100 GPU**；練完掃 val、test 時選 **T4 GPU**。
 
 **第 1 格：掛 Drive、看分到哪張卡**
 
@@ -91,18 +96,22 @@ drive.mount('/content/drive')
 ```bash
 %%bash
 D=/content/data/v3_freesurfer_preprocessed
+M=/content/drive/MyDrive/vxm_colab/models/v3_freesurfer_cascade3_rcn
 mkdir -p $D
 for s in train val test; do
+  if [ $s = train ] && [ -f $M/0500.pt ]; then echo "train 已經練完，不用解"; continue; fi
   [ -d $D/$s ] || tar -xf /content/drive/MyDrive/vxm_colab/data/v3_freesurfer_$s.tar -C $D
   echo $s $(ls $D/$s | wc -l)
 done
 ```
 
-要印出 `train 1061`、`val 131`、`test 131`，不對就停下來跟我說。
+要印出 `train 1061`（練完之後改印「train 已經練完」）、`val 131`、`test 131`，不對就停下來跟我說。
 
 ---
 
 ## 3. 第一次（或換了卡型）：全尺寸試跑 20 步、算運算單元
+
+只有**訓練之前**要跑；T4 上掃 val 時跳過這格。
 
 **第 4 格**：先把 `RATE` 改成 Colab 顯示的每小時耗用（右上角「資源」面板，或「執行階段 → 查看資源」）。約 2～3 分鐘。
 
@@ -141,6 +150,7 @@ else:
 
 ```python
 import os, subprocess
+ARGS = []      # 不換 T4、要在 A100 上練完直接掃 val 的話，改成 ['--eval-here']
 PID = '/content/pipeline.pid'
 def running():
     try:
@@ -151,16 +161,43 @@ if running():
     print('已經在跑了，不要重複開。看進度用第 6 格。')
 else:
     subprocess.run(['cp', '/content/drive/MyDrive/vxm_colab/colab_cascade3.py', '/content/'], check=True)
-    p = subprocess.Popen(['python', '/content/colab_cascade3.py'], cwd='/content', start_new_session=True,
+    p = subprocess.Popen(['python', '/content/colab_cascade3.py'] + ARGS, cwd='/content', start_new_session=True,
                          stdout=open('/content/pipeline_stdout.txt', 'a'), stderr=subprocess.STDOUT)
     open(PID, 'w').write(str(p.pid))
     print('開始了（PID %d）。看進度用第 6 格。' % p.pid)
 ```
 
 它會依序做（做完的會跳過）：
-1. **訓練**：Drive 上沒有 `.pt` 就從頭開始，有就從最新那顆接著練。指令每次都記在 `log/v3_freesurfer_cascade3_rcn_script.txt`（含卡型）。
-2. **val 掃描**：練完自動開始，每 5 輪一點、共 101 點（同 `v3_freesurfer_exp6`、合併版），分兩半各存一個 CSV，最後合成 `dice_curve_val.csv`。val 的起點不用跑，直接用 `v3_freesurfer_exp6` 那份。
-3. **test**：val Dice 最高的那一輪跑一次 test 131 位，含 HD95、SDlogJ（`--surface`）。
+1. **訓練**（A100）：Drive 上沒有 `.pt` 就從頭開始，有就從最新那顆接著練。指令每次都記在 `log/v3_freesurfer_cascade3_rcn_script.txt`（含卡型）。
+   練完就停，`_pipeline.txt` 最後一行會寫「訓練完成，val、test 留給 T4」。
+2. **換 T4**：「執行階段 → 中斷連線並刪除執行階段」→「變更執行階段類型」選 **T4 GPU** → 跑第 1、2、3、5 格（第 4 格跳過）。
+3. **val 掃描**（T4）：每 5 輪一點、共 101 點（同 `v3_freesurfer_exp6`、合併版），分兩半各存一個 CSV，最後合成 `dice_curve_val.csv`。val 的起點不用跑，直接用 `v3_freesurfer_exp6` 那份。
+4. **test**（T4）：val Dice 最高的那一輪跑一次 test 131 位，含 HD95、SDlogJ（`--surface`）。
+
+**第 5b 格（選用）：跑完自動關掉執行階段**。第 5 格開跑之後再跑這格。它會一直等，等程式停下來（練完、掃完或出錯都算）就把 Drive 寫完、關掉執行階段，不再扣運算單元。
+
+```python
+import time
+from google.colab import drive, runtime
+PID = '/content/pipeline.pid'
+def running():
+    try:
+        return open('/proc/%s/stat' % open(PID).read().strip()).read().split()[2] != 'Z'
+    except FileNotFoundError:
+        return False
+if not running():
+    print('第 5 格沒有在跑，不關。')
+else:
+    while running():
+        time.sleep(60)
+    print(open('/content/drive/MyDrive/vxm_colab/log/v3_freesurfer_cascade3_rcn_pipeline.txt', encoding='utf-8').read().splitlines()[-1])
+    drive.flush_and_unmount()      # 先把還沒寫進 Drive 的東西寫完
+    runtime.unassign()             # 關掉這個執行階段
+```
+
+- ⚠️ **沒在 Colab 上驗證過**。網路上只查到 `runtime.unassign()` 可以關掉執行階段，沒查到瀏覽器分頁關掉之後還會不會生效 → 用的時候分頁開著。
+- 這格跑著的時候筆記本被它佔住，第 6 格會排隊。要看進度就到 Drive 網頁直接打開 `vxm_colab/log/` 底下的 `.txt`。
+- 關掉之後，下次重開照第 2 步換 T4；如果是中途出錯停的，先看 `_pipeline.txt` 最後幾行。
 
 **第 6 格：看進度**（隨時可以跑）
 
@@ -179,14 +216,15 @@ L = '/content/drive/MyDrive/vxm_colab/log/v3_freesurfer_cascade3_rcn'
 **斷線、runtime 被收走了**：重開筆記本，跑第 1、2、3、5 格（第 4 格只有換卡型時要再跑）。
 - 接著練時 Adam 的狀態會重設，跟專案以前每次 `--resume` 一樣。
 - 最新那顆 `.pt` 存到一半斷掉的話，程式會自己退一顆。
-- 沒有背景執行（Colab Pro+ 才有）的話，瀏覽器分頁要開著、電腦不要睡著。一次最長約 24 小時，練完要接 1～2 次。
+- 沒有背景執行（Colab Pro+ 才有）的話，瀏覽器分頁要開著、電腦不要睡著。一次最長約 24 小時：訓練要接 1～2 次；T4 上的 val 約 13～17 小時，一次應該跑得完。
+- val 掃到一半斷線：已經存好的那一半不會重做，只重做沒做完的那一半。
 - 🔴 **不要同時在兩個分頁或兩個 runtime 開第 5 格**，兩邊會寫同一個資料夾。
 
 ---
 
 ## 5. 全部做完
 
-`_pipeline.txt` 最後一行是「全部做完」時：
+`_pipeline.txt` 最後一行是「全部做完」時（在 T4 上）：
 1. 🔴 **「執行階段 → 中斷連線並刪除執行階段」**，不然閒著也一直扣運算單元。
 2. 從 Drive 下載這些回筆電：
 
