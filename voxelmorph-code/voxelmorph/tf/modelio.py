@@ -12,7 +12,8 @@ def store_config_args(func):
     model loading - see LoadableModel.
     """
 
-    attrs, varargs, varkw, defaults = inspect.getargspec(func)
+    # getargspec 在 Python 3.11 被拿掉（Colab 會報錯）；getfullargspec 的前四項跟它一樣（2026-12-03）
+    attrs, varargs, varkw, defaults = inspect.getfullargspec(func)[:4]
 
     @functools.wraps(func)
     def wrapper(self, *args, **kwargs):

@@ -141,6 +141,7 @@ else:
 - 顯存峰值的「實際用到」小於卡的容量（A100 40 GB 預期約 25 GB）。
 - 🔴 運算單元超過約 **330** 個就先停，跟我說。
 - 印出一大段英文錯誤訊息：整段貼給我。
+- 錯誤最後一行是 `module 'inspect' has no attribute 'getargspec'`：這個執行階段裡 clone 的是 12-03 修好之前的程式（Colab 的 Python ≥ 3.11 拿掉了這個函式，repo 已改用 `getfullargspec`）。跑 `!git -C /content/TRY_voxelmorph pull` 再重跑第 4 格；新開的執行階段 clone 下來就是新的，不會碰到。
 
 ---
 

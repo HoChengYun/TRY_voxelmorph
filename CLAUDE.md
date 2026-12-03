@@ -750,6 +750,7 @@ for enc in ('utf-16', 'utf-8', 'cp950'):
 | `CUDA out of memory`（OOM ＝顯存不夠）| 192×224×192 在 8GB GPU 上很緊 | `--batch-size 1`，或改用更小的 target shape。**加寬 U-Net 的實測顯存與對策見手冊 §23** |
 | 沒報錯，但每步慢 10～20 倍（這台筆電 25 秒/步）| **OOM 的另一種樣子**：Windows 顯示卡驅動偷借系統記憶體硬撐，不會噴錯。⚠️ 看的是 PyTorch **預留**的量（預設寬度約實際用量 1.8 倍、加寬 2 倍約 2.4 倍），不是實際用量（手冊 §23.7）| 看第一個 epoch 的 `time:`；遠超過 1.5～2.5 秒/步就是塞不下。實際用量放得下、只是預留超過的話：訓練前 `set PYTORCH_CUDA_ALLOC_CONF=per_process_memory_fraction:0.85`（兩顆同時跑各用 0.42）。AI 上 10-02 實測：兩顆同時跑每步 10 幾秒 → 加了之後約 3 秒；10-05 mix_wide_vel 單獨跑加 0.85：每步 2.84 秒（mix_wide 沒加 3.75 秒）|
 | `train_semisup.py`、`train_arch.py` 的 log 每步時間只有 0.7～0.9 秒（原版 `train.py` 單獨跑約 1.5～1.8 秒）| CUDA 是非同步的，計時在 `loss.item()` 之前，沒等 GPU 算完（10-11 發現；mix_exp8／9、mix_cascade 的 log 都偏低）| 10-11 已在計時前加 `torch.cuda.synchronize()`；之後的 log 才準。以前那三顆的實際時間要看 AI 上 .pt 的修改時間 |
+| `AttributeError: module 'inspect' has no attribute 'getargspec'`（Colab，一建模型就停）| Python ≥ 3.11 拿掉了 `inspect.getargspec`，`voxelmorph-code/voxelmorph/{torch,tf}/modelio.py` 的 `store_config_args` 還在用；筆電、AI 是 3.10 所以沒事 | 12-03 改成 `inspect.getfullargspec(func)[:4]`（前四項相同）；筆電比對改前改後：三種模型的 config、三顆舊 .pt 讀進來的 config 與權重都相同 |
 | `--check-only` 通過，開跑還是爆 | 它**只印出卡有多大，不會真的建模型試跑**；警告門檻 7.5 GB 是為預設寬度設的 | 加寬版要自己拿卡的容量對手冊 §23 的表 |
 | 視覺化 / 推論卡住很久 | 沒加 `--gpu 0`，走 CPU 跑 3D U-Net | 一律加 `--gpu 0` |
 | `test_oasis.py` 讀 `atlas['seg']` 報 KeyError | IXI atlas 沒有 seg | 改用 `test_ixi.py` |
