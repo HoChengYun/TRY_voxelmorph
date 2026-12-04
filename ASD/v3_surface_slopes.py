@@ -25,6 +25,8 @@
 
 輸出：models\\skullstrip_check\\v3_surface_slopes\\slopes.csv、models\\deck_charts\\1209_surface_slopes.png／.json、1209_surface_tools_L／R.png、
       1209_surface_tools_L／R_sel.png
+ANTs 版（12-04，使用者：表面分區也要 ANTs）：同樣的 32 區、同樣的殘留，Dice 換成 ANTs SyN（v3_ba_deep.load_ants()），同一套算法、同一個重抽矩陣
+  → slopes_ants.csv、1209_surface_tools_L／R_ants.png；JSON 多一個 ants 鍵（regions、pooled）。VoxelMorph 的輸出不變
 不改任何既有的程式與資料；表面 32 區同 11/25（1125_v3_numbers.json 的 surface，只看 atlas 外側面面積選的）。
 用法：python ASD\\v3_surface_slopes.py
 """
@@ -75,6 +77,32 @@ def fe_parts(U, V, W, tool_fe):
     N = W.sum(1, keepdims=True)
     Su, Sv = W @ U, W @ V
     return (Suv - Su * Sv / N).sum(1), (Suu - Su * Su / N).sum(1)
+
+
+def region_stats(X, Y, W):
+    """一區：X 殘留（cm³）、Y Dice，都是 n × 3；W 重抽矩陣。回傳平均、受試者內 CI、兩種 β（含重抽的分子分母）、Theil–Sen 中位數。
+    12-04 從 main 的迴圈抽出來（VoxelMorph、ANTs 共用），算法照舊"""
+    U, V = X - X.mean(1, keepdims=True), Y - Y.mean(1, keepdims=True)   # 受試者效應
+    o = {'res': X.mean(0).tolist(), 'dice': Y.mean(0).tolist(), 'sd_within': float(U.std()),
+         'res_ci': ws_ci(X), 'dice_ci': ws_ci(Y)}
+    for k, tfe in (('fe', True), ('subj', False)):
+        num, den = fe_parts(U, V, W, tfe)
+        b = num / den
+        o[k] = {'beta': float(b[0]), 'ci': np.percentile(b[1:], [2.5, 97.5]).tolist(), 'num': num, 'den': den}
+    ts = []
+    for i, j in ((0, 1), (0, 2), (1, 2)):
+        ts.append(theilslopes(Y[:, i] - Y[:, j], X[:, i] - X[:, j])[0])
+    o['ts_median'] = float(np.median(ts))
+    return o
+
+
+def pool(res, labs, k):
+    """多區合併成一個 β：各區的分子、分母分別相加（每區各自的受試者效應）"""
+    num = sum(res[l][k]['num'] for l in labs)
+    den = sum(res[l][k]['den'] for l in labs)
+    b = num / den
+    return {'beta': float(b[0]), 'ci': np.percentile(b[1:], [2.5, 97.5]).tolist(),
+            'p_two': float(min(1.0, 2 * min((b[1:] >= 0).mean(), (b[1:] <= 0).mean())))}
 
 
 def ws_ci(Z):
@@ -178,33 +206,11 @@ def main():
 
     rng = np.random.default_rng(SEED)
     W = np.vstack([np.ones(n)] + [np.bincount(rng.integers(0, n, n), minlength=n) for _ in range(NB)])   # 第 0 列 = 原始資料
-    res = {}
-    for l in surf:
-        X = np.stack([D[t]['r_%d' % l] / 1000 for t in TOOLS], 1)          # cm³，n × 3
-        Y = np.stack([D[t]['d_%d' % l] for t in TOOLS], 1)
-        U, V = X - X.mean(1, keepdims=True), Y - Y.mean(1, keepdims=True)   # 受試者效應
-        o = {'res': X.mean(0).tolist(), 'dice': Y.mean(0).tolist(), 'sd_within': float(U.std()),
-             'res_ci': ws_ci(X), 'dice_ci': ws_ci(Y)}
-        for k, tfe in (('fe', True), ('subj', False)):
-            num, den = fe_parts(U, V, W, tfe)
-            b = num / den
-            o[k] = {'beta': float(b[0]), 'ci': np.percentile(b[1:], [2.5, 97.5]).tolist(), 'num': num, 'den': den}
-        ts = []
-        for i, j in ((0, 1), (0, 2), (1, 2)):
-            ts.append(theilslopes(Y[:, i] - Y[:, j], X[:, i] - X[:, j])[0])
-        o['ts_median'] = float(np.median(ts))
-        res[l] = o
-
-    def pool(labs, k):
-        num = sum(res[l][k]['num'] for l in labs)
-        den = sum(res[l][k]['den'] for l in labs)
-        b = num / den
-        return {'beta': float(b[0]), 'ci': np.percentile(b[1:], [2.5, 97.5]).tolist(),
-                'p_two': float(min(1.0, 2 * min((b[1:] >= 0).mean(), (b[1:] <= 0).mean())))}
-
+    res = {l: region_stats(np.stack([D[t]['r_%d' % l] / 1000 for t in TOOLS], 1),          # cm³，n × 3
+                           np.stack([D[t]['d_%d' % l] for t in TOOLS], 1), W) for l in surf}
     L = [by_name[(1, m)] for m in ORDER]
     R = [by_name[(2, m)] for m in ORDER]
-    pooled = {k: {'all': pool(surf, k), 'L': pool(L, k), 'R': pool(R, k)} for k in ('fe', 'subj')}
+    pooled = {k: {'all': pool(res, surf, k), 'L': pool(res, L, k), 'R': pool(res, R, k)} for k in ('fe', 'subj')}
 
     # ── 挑區（12-03）：每區嚴格版 β 的重抽 p → 32 區 BH q；β < 0 且 q < 0.05 入選
     for l in surf:
@@ -245,10 +251,38 @@ def main():
             o['fe']['p'], o['fe']['q'], '  ← 入選' if o['selected'] else ''))
     print('入選 %d 區（左 %d、右 %d）：%s' % (selection['n'], selection['n_L'], selection['n_R'], '、'.join(selection['names'])))
 
+    # ── ANTs 版（12-04）：同 32 區、同殘留、同重抽矩陣，Dice 換成 ANTs SyN
+    DA = {t: B.load_ants(t) for t in TOOLS}
+    assert all(DA[t]['files'] == files for t in TOOLS)
+    res_a = {l: region_stats(np.stack([DA[t]['r_%d' % l] / 1000 for t in TOOLS], 1),
+                             np.stack([DA[t]['d_%d' % l] for t in TOOLS], 1), W) for l in surf}
+    assert all(res_a[l]['res'] == res[l]['res'] and res_a[l]['res_ci'] == res[l]['res_ci'] for l in surf)
+    pooled_a = {k: {'all': pool(res_a, surf, k), 'L': pool(res_a, L, k), 'R': pool(res_a, R, k)} for k in ('fe', 'subj')}
+    with open(os.path.join(OUT, 'slopes_ants.csv'), 'w', encoding='utf-8', newline='') as fh:
+        w = csv.writer(fh)
+        w.writerow(['label', 'name', 'beta_subject_only', 'ci_lo', 'ci_hi', 'beta_fe', 'ci_lo', 'ci_hi', 'theil_sen_median_of_3_pairs',
+                    'res_FS', 'res_SS', 'res_TB', 'dice_FS', 'dice_SS', 'dice_TB'])
+        for l in L + R:
+            o = res_a[l]
+            w.writerow([l, ('L ' if l < 2000 else 'R ') + B.DK_DISP[l % 1000], '%.6f' % o['subj']['beta'], *['%.6f' % x for x in o['subj']['ci']],
+                        '%.6f' % o['fe']['beta'], *['%.6f' % x for x in o['fe']['ci']], '%.6f' % o['ts_median'],
+                        *['%.3f' % x for x in o['res']], *['%.4f' % x for x in o['dice']]])
+    print('[OK]', os.path.join(OUT, 'slopes_ants.csv'))
+    for part in ('all', 'L', 'R'):
+        q, v = pooled_a['subj'][part], pooled['subj'][part]
+        print('ANTs 合併 %-3s 只扣受試者 β = %+.5f [%+.5f, %+.5f]（VoxelMorph %+.5f，ANTs／VoxelMorph = %.2f）'
+              % (part, q['beta'], *q['ci'], v['beta'], q['beta'] / v['beta']))
+    print('ANTs 32 區（只扣受試者）：CI 整段 < 0 有 %d 區、整段 > 0 有 %d 區'
+          % (sum(res_a[l]['subj']['ci'][1] < 0 for l in surf), sum(res_a[l]['subj']['ci'][0] > 0 for l in surf)))
+    strip = lambda o: {k: ({kk: vv for kk, vv in v.items() if kk not in ('num', 'den')} if isinstance(v, dict) else v)   # noqa: E731
+                       for k, v in o.items()}
+
     js = {'n': n, 'nb': NB, 'order': ORDER, 'pooled': pooled, 'n_ci_below0': int(neg), 'n_ci_above0': int(pos), 'selection': selection,
           'regions': [{'label': l, 'name': ('L ' if l < 2000 else 'R ') + B.DK_DISP[l % 1000],
                        **{k: ({kk: vv for kk, vv in v.items() if kk not in ('num', 'den')} if isinstance(v, dict) else v)
                           for k, v in res[l].items()}} for l in L + R]}
+    js['ants'] = {'pooled': pooled_a,
+                  'regions': [{'label': l, 'name': ('L ' if l < 2000 else 'R ') + B.DK_DISP[l % 1000], **strip(res_a[l])} for l in L + R]}
     p = os.path.join(CHARTS, '1209_surface_slopes.json')
     json.dump(js, open(p, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print('[OK]', p)
@@ -308,6 +342,9 @@ def main():
     # ── 入選版（12-03）
     tool_panels_sel([l for l in L if res[l]['selected']], 'L', res, os.path.join(CHARTS, '1209_surface_tools_L_sel.png'))
     tool_panels_sel([l for l in R if res[l]['selected']], 'R', res, os.path.join(CHARTS, '1209_surface_tools_R_sel.png'))
+    # ── ANTs 版（12-04）
+    tool_panels(L, 'L', res_a, os.path.join(CHARTS, '1209_surface_tools_L_ants.png'))
+    tool_panels(R, 'R', res_a, os.path.join(CHARTS, '1209_surface_tools_R_ants.png'))
 
 
 if __name__ == '__main__':

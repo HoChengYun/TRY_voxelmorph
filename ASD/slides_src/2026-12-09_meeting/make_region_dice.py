@@ -9,6 +9,8 @@
 - 數字全部從 CSV 讀（ASD/v3_ba_deep.py 的 load()，不改它）
 
 - 入選版（12-03）：表面區只放殘留影響明顯之區（ASD/v3_surface_slopes.py 的 selection，要先跑它），其餘同圖 1；全部 32 區那張改放附錄
+- ANTs 版（12-04，使用者：p4～p6 也要 ANTs 版）：圖 1 同版面，Dice 換成 ANTs SyN（v3_ba_deep.load_ants()；殘留同一份）
+  → 1209_region_dice_ants.png；數字放 JSON 的 ants 鍵（regions、summary）。VoxelMorph 那幾張圖與 JSON 原有的鍵不變
 
 輸出：models\\deck_charts\\1209_region_dice.png（表面 32 區＋深層灰質）、1209_region_dice_sel.png（入選區＋深層灰質）、
       1209_region_dice_all68.png（皮質 68 區，備用）、1209_region_dice.json（summary 多 surface_sel）
@@ -192,6 +194,26 @@ def main():
         sm = out['summary'][g]
         print('%-8s %2d 區  Dice FS %.4f SS %.4f TB %.4f | 殘留 %.2f / %.2f / %.2f cm³ | Dice 最高＝殘留最少 %d 區'
               % (g, sm['n_regions'], *(sm['dice'][t] for t in TOOLS), *(sm['res'][t] for t in TOOLS), sm['n_top_dice_is_least_res']))
+    # ── 圖 1 ANTs 版（12-04）：同版面、同列序（殘留同一份），Dice 換成 ANTs SyN
+    DA = {t: B.load_ants(t) for t in TOOLS}
+    assert all(DA[t]['files'] == D[t]['files'] for t in TOOLS)
+    SA = {**stats(DA, cort, 'd_%d'), **stats(DA, B.DEEP_LABS, 'reg_%d')}
+    assert all(SA[l]['res'] == S[l]['res'] for l in S)
+    fig_surface(SA, n, [('%s：表面 %d 區' % (title, len(st)), [(B.DK_DISP[k], base + k) for k in st])
+                        for base, title in [(1000, '左半腦'), (2000, '右半腦')]],
+                lim([SA[l]['dice'][t] for l in surf for t in TOOLS], 0.015), lim([SA[l]['dice'][t] for l in B.DEEP_LABS for t in TOOLS], 0.012),
+                deep_max, J('models', 'deck_charts', '1209_region_dice_ants.png'))
+    out['ants'] = {'regions': {str(l): dict(v, name=out['regions'][str(l)]['name'], surface=l in surf) for l, v in SA.items()},
+                   'summary': {}}
+    for g, labs in (('surface', surf), ('deep', B.DEEP_LABS), ('cortex68', cort)):
+        out['ants']['summary'][g] = {'n_regions': len(labs),
+                                     'dice': {t: float(np.mean([SA[l]['dice'][t] for l in labs])) for t in TOOLS},
+                                     'res': {t: float(np.mean([SA[l]['res'][t] for l in labs])) for t in TOOLS},
+                                     'n_top_dice_is_least_res': int(sum(
+                                         max(TOOLS, key=lambda t: SA[l]['dice'][t]) == min(TOOLS, key=lambda t: SA[l]['res'][t]) for l in labs))}
+        sm = out['ants']['summary'][g]
+        print('ANTs %-8s %2d 區  Dice FS %.4f SS %.4f TB %.4f | Dice 最高＝殘留最少 %d 區'
+              % (g, sm['n_regions'], *(sm['dice'][t] for t in TOOLS), sm['n_top_dice_is_least_res']))
     p = J('models', 'deck_charts', '1209_region_dice.json')
     json.dump(out, open(p, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print('[OK]', p)

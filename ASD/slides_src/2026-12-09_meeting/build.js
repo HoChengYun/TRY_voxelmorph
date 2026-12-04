@@ -7,7 +7,9 @@
 //   12-03 使用者：「殘留影響明顯之 11 區」2 頁（三對方法兩兩比較）在多方法下不是好方法 → 拿掉（SHOW_EFFECT = false）；
 //   12-03 曾改成只放嚴格 β（扣受試者與方法效應）FDR 入選之 18 區、全部區域放附錄；12-04 使用者：β 一律用寬鬆版（只扣受試者效應）、
 //   不挑區 → 各腦區 Dice、表面分區回到全部 32 區，附錄拿掉（SHOW_SELECTION = false）；受試者內斜率那頁放回（SHOW_STAT_BETA），給老師看 β 之公式；
-//   其餘等結果（ANTs 三組 12-04 已完成、v3 合併版）再加。
+//   12-04 晚使用者：加 ANTs SyN（11/25 紅字 p7）→ 複習頁之表格與 Dice 圖加 ANTs；Bland–Altman 2 頁、各腦區 Dice、表面分區左右 2 頁各接一頁 ANTs 版
+//   （SHOW_ANTS；數字＝make_review_dice.py、make_ba.py、make_region_dice.py、ASD/v3_surface_slopes.py 之 ants 鍵）→ 共 16 頁；
+//   其餘等結果（v3 合併版）再加。
 // 版面、配色、寫法沿用 2026-11-25_meeting。數字＝make_params.py（1209_params.json），不手打。
 // 給老師之簡報：正式學術用語、每條約一行、不放 ΔDice、Dice 只用論文 30 結構。
 const path = require('path');
@@ -34,12 +36,16 @@ const SHOW_EFFECT = false;
 const SHOW_SELECTION = false;
 // 12-04 使用者：給老師看 β 怎麼來的公式原理 → 統計方法「受試者內斜率」那頁放回（SHOW_STATS = false 時也放；式編號接在受試者內比較之後）
 const SHOW_STAT_BETA = true;
+// 12-04 晚使用者：傳統方法 ANTs SyN 之版本（複習頁加欄、5 頁 ANTs 版接在各 VoxelMorph 頁之後）。false＝回到 11 頁版（複習頁也回到原樣）
+// 只做了不挑區之版本（SHOW_SELECTION = false）；SHOW_SELECTION = true 時 ANTs 頁不放
+const SHOW_ANTS = true;
 
 const C = { INK: '141A1D', PAPER: 'FFFFFF', RULE: 'D9D9D2', MUTED: '5F6A6B', HI: 'F7E9E7' };
 const F = { SANS: 'Microsoft JhengHei', MONO: 'Consolas', SERIF: 'Times New Roman' };
 const f4 = (x) => x.toFixed(4);
 const f2 = (x) => x.toFixed(2);
 const pval = (p) => (p < 0.001 ? 'p < 0.001' : 'p = ' + p.toFixed(3));
+const up4 = (x) => (Math.ceil(x * 1e4 - 1e-9) / 1e4).toFixed(4);     // 寫「≤」「至多」時用：無條件進位，免得寫出比實際值小的上限
 
 const pres = new pptxgen();
 pres.layout = 'LAYOUT_WIDE';
@@ -123,14 +129,19 @@ function eqRow(s, names, y, rowH) {
 }
 const SD = JSON.parse(fs.readFileSync(CH('1209_stat_demo.json'), 'utf8'));
 const mn = (x, d) => x.toFixed(d).replace('-', '−');
+const STAT_BUL = { x: M, y: 5.55, w: CW, h: 1.35, fontSize: 13, paraSpaceAfter: 3 };
 function statSlide(sub, title, img, alt, eqs, items, foot) {
   const s = base('統計方法' + sub, title);
   fitImage(s, CH(img), M, 1.38, CW, 3.15, alt);
   eqRow(s, eqs, 4.62, 0.8);
-  bullets(s, items, { x: M, y: 5.55, w: CW, h: 1.35, fontSize: 13, paraSpaceAfter: 3 });
-  txt(s, foot, FOOT);
+  if (items !== null) bullets(s, items, STAT_BUL);     // null：條列、頁尾等之後的頁建好再補（受試者內比較那頁要寫表面分區的頁碼）
+  if (foot !== null) txt(s, foot, FOOT);
   return s;
 }
+// 12-04 使用者：表面分區圖的十字要說明怎麼來 → 受試者內比較那頁的條列寫「第 n 頁十字之直線即 (b) 之誤差線」、表面分區頁尾寫「第 n 頁式 1、2」；
+// 頁碼建頁時記下（WS_PAGE：受試者內比較；SURF_PAGES：表面分區正文兩頁）
+let WS_PAGE = 0, WS_SLIDE = null, WS_FINISH = null;
+const SURF_PAGES = [];
 
 // ═════════════════════════════════════════════ 封面
 {
@@ -148,13 +159,20 @@ function statSlide(sub, title, img, alt, eqs, items, foot) {
 // ═════════════════════════════════════════════ 統計方法（一）（二）：用於之後所有三種方法之比較（第一頁就是配對 Wilcoxon）
 if (SHOW_STATS || SHOW_STAT_WITHIN) {
   const o = SD.within, n = SD.n;
-  statSlide(SHOW_STATS ? '（一）受試者內比較' : '：受試者內比較','受試者內比較：受試者間差異遠大於方法間差異，須先扣除', '1209_stat_within.png',
-    'L superior parietal 之 Dice：(a) 原始值與一般 95% CI；(b) 扣除各受試者平均後與受試者內 95% CI', ['ws_norm', 'ws_ci'], [
+  WS_SLIDE = statSlide(SHOW_STATS ? '（一）受試者內比較' : '：受試者內比較','受試者內比較：受試者間差異遠大於方法間差異，須先扣除', '1209_stat_within.png',
+    'L superior parietal 之 Dice：(a) 原始值與一般 95% CI；(b) 扣除各受試者平均後與受試者內 95% CI', ['ws_norm', 'ws_ci'], null, null);
+  WS_PAGE = page;
+  // 條列與頁尾等表面分區建好再補（第三條要寫那兩頁的頁碼）
+  WS_FINISH = (sp) => {
+    bullets(WS_SLIDE, [
       '同一受試者經三種方法處理；以 L superior parietal 為例，受試者間 SD ' + o.sd_between.toFixed(3) + '，受試者內（方法間）SD ' + o.sd_within.toFixed(3),
       '(a) 一般 95% CI（約 ±' + Math.max(...o.ci_raw).toFixed(3) + '）包含受試者間變異；(b) 受試者內 95% CI（式 2，約 ±'
-        + Math.max(...o.ci_ws).toFixed(3) + '）僅反映同一人換方法之變動',
-      'tigerbx 高於 FreeSurfer 者 ' + o.tb_gt_fs + '/' + n + ' 位；本報告之配對檢定、受試者內斜率' + (SHOW_SELECTION ? '（含挑區）' : '') + '皆基於此原則',
-    ], 'VoxelMorph（SVF），test ' + n + ' 位；y：Dice，s：受試者，t：去頭殼方法；下標「·」表示對該下標取平均；n：受試者數，k：方法數；(b) 為 Cousineau–Morey 法');
+        + Math.max(...o.ci_ws).toFixed(3) + '）僅反映同一人換方法之變動；兩圖平均相同',
+      'tigerbx 高於 FreeSurfer 者 ' + o.tb_gt_fs + '/' + n + ' 位；本報告之配對檢定、受試者內斜率' + (SHOW_SELECTION ? '（含挑區）' : '') + '皆基於此原則'
+        + (sp.length ? '（第 ' + sp.join('、') + ' 頁十字之直線即 (b) 之誤差線）' : ''),
+    ], STAT_BUL);
+    txt(WS_SLIDE, 'VoxelMorph（SVF），test ' + n + ' 位；y：Dice，s：受試者，t：去頭殼方法；下標「·」表示對該下標取平均；n：受試者數，k：方法數；(b) 為 Cousineau–Morey 法', FOOT);
+  };
 }
 if (SHOW_STATS) {
   const o = SD.wilcoxon, n = SD.n;
@@ -184,41 +202,77 @@ const EB1 = 'Part 1　11/25 會議之回覆';
   const tbDkP = Math.max(MP.freesurfer_tigerbx.dk.p, MP.synthstrip_tigerbx.dk.p);
   const fold = (x) => (x < 1 ? x.toFixed(1) : String(Math.round(x)));
   const same = pminDice >= 0.05;
-  const s = base(EB1 + '（複習 11/25 第 7 頁）', same ? '複習：殘留量差異明顯，30 個結構之 Dice 三種方法卻相同' : '複習：配準之整體表現（30 個結構）');
   const hl = (t) => ({ text: t, options: { bold: true, fill: { color: C.HI } } });
-  const row = (t) => { const o = MDL[t]; return [TN[t], hl(MK[t].res_med.toFixed(0)), f4(o.aff), hl(f4(o.dice)), f4(o.dk_dice), f2(o.hd95), fold(o.fold_vox), f2(o.sdlogj)]; };
-  table(s, [['去頭殼方法', '殘留中位數（cm³）', 'Affine', '配準後 Dice', '皮質 68 區 Dice', 'HD95（mm）', 'Folding（voxel／位）', 'SDlogJ']]
-    .concat(T3.map(row)),
-  { x: M, y: 1.45, w: CW, colW: [1.65, 1.95, 1.0, 1.45, 1.65, 1.45, 2.0, 0.98], fontSize: 13, rowH: 0.37 });
+  let s;
+  if (SHOW_ANTS) {
+    // 12-04 晚：Dice 兩欄寫「VoxelMorph／ANTs」兩個數（make_review_dice.py → 1209_review_dice.json；VoxelMorph 之值跟 MDL 相同，該程式已核對）
+    const RV = JSON.parse(fs.readFileSync(CH('1209_review_dice.json'), 'utf8'));
+    const spread = (m) => Math.max(...T3.map((t) => RV[t][m].dice30)) - Math.min(...T3.map((t) => RV[t][m].dice30));
+    const maxd = Math.max(spread('vxm'), spread('ants'));
+    s = base(EB1 + '（複習 11/25 第 7 頁；加入 p7 傳統方法 ANTs SyN）', '複習：殘留量差異明顯；30 個結構之 Dice，三種方法之差至多 ' + up4(maxd));   // up4：同條列、第 5 頁標題
+    const two = (t, k) => f4(RV[t].vxm[k]) + '／' + f4(RV[t].ants[k]);
+    const row = (t) => { const o = MDL[t]; return [TN[t], hl(MK[t].res_med.toFixed(0)), f4(o.aff), hl(two(t, 'dice30')), two(t, 'dk_dice'), f2(o.hd95), fold(o.fold_vox), f2(o.sdlogj)]; };
+    table(s, [['去頭殼方法', '殘留中位數（cm³）', 'Affine', '配準後 Dice\nVoxelMorph／ANTs', '皮質 68 區 Dice\nVoxelMorph／ANTs', 'HD95\n（mm）', 'Folding\n（voxel／位）', 'SDlogJ']]
+      .concat(T3.map(row)),
+    { x: M, y: 1.45, w: CW, colW: [1.45, 1.75, 0.95, 2.05, 2.05, 1.2, 1.75, 0.93], fontSize: 13, rowH: [0.58, 0.37, 0.37, 0.37] });
+  } else {
+    s = base(EB1 + '（複習 11/25 第 7 頁）', same ? '複習：殘留量差異明顯，30 個結構之 Dice 三種方法卻相同' : '複習：配準之整體表現（30 個結構）');
+    const row = (t) => { const o = MDL[t]; return [TN[t], hl(MK[t].res_med.toFixed(0)), f4(o.aff), hl(f4(o.dice)), f4(o.dk_dice), f2(o.hd95), fold(o.fold_vox), f2(o.sdlogj)]; };
+    table(s, [['去頭殼方法', '殘留中位數（cm³）', 'Affine', '配準後 Dice', '皮質 68 區 Dice', 'HD95（mm）', 'Folding（voxel／位）', 'SDlogJ']]
+      .concat(T3.map(row)),
+    { x: M, y: 1.45, w: CW, colW: [1.65, 1.95, 1.0, 1.45, 1.65, 1.45, 2.0, 0.98], fontSize: 13, rowH: 0.37 });
+  }
   // 兩張圖並排：殘留（左）、Dice（右）；同一高度，整組置中
-  const IY = 3.05, IH = 2.75, GAP = 0.5;
-  const P1 = CH('1209_review_res_box.png'), P2 = CH('1125_v3_dice_box.png');
+  const IY = SHOW_ANTS ? 3.22 : 3.05, IH = SHOW_ANTS ? 2.45 : 2.75, GAP = 0.5;
+  const P1 = CH('1209_review_res_box.png'), P2 = CH(SHOW_ANTS ? '1209_review_dice_box.png' : '1125_v3_dice_box.png');
   const r1 = pngSize(P1), r2 = pngSize(P2);
   const w1 = IH * r1.w / r1.h, w2 = IH * r2.w / r2.h;
   const x1 = M + (CW - w1 - GAP - w2) / 2;
   fitImage(s, P1, x1, IY, w1, IH, '三種去頭殼方法之殘留體積（每位受試者）');
-  fitImage(s, P2, x1 + w1 + GAP, IY, w2, IH, '三種去頭殼方法之 Dice（30 個結構；affine 與配準後，每位受試者）');
+  fitImage(s, P2, x1 + w1 + GAP, IY, w2, IH, SHOW_ANTS ? '三種去頭殼方法之 Dice（30 個結構；affine、VoxelMorph、ANTs SyN，每位受試者）'
+    : '三種去頭殼方法之 Dice（30 個結構；affine 與配準後，每位受試者）');
   const allLess = tbLess.every((n) => n === V.n);
-  bullets(s, [
+  if (SHOW_ANTS) {
+    const RV = JSON.parse(fs.readFileSync(CH('1209_review_dice.json'), 'utf8'));
+    const BA = JSON.parse(fs.readFileSync(CH('1209_ba.json'), 'utf8')).ants.dice30;
+    const gap = T3.reduce((a, t) => a + RV[t].vxm.dice30 - RV[t].ants.dice30, 0) / T3.length;      // VoxelMorph − ANTs（三組平均）
+    const pmaxA = Math.max(...PK.map((k) => BA['reg|' + k].p));
+    const dmaxA = Math.max(...PK.map((k) => Math.abs(BA['reg|' + k].mean)));
+    const allNeg = PK.every((k) => BA['reg|' + k].mean < 0);       // 前者殘留較多（FS > SS > TB），差皆 < 0 ＝殘留較多者 Dice 較低
+    bullets(s, [
+      '殘留：tigerbx 最少（' + (allLess ? V.n + ' 位皆少於另兩者' : '少於另兩者 ' + tbLess.map((n) => n + '/' + V.n).join('、') + ' 位')
+        + '）；VoxelMorph 30 個結構之 Dice：兩兩比較 p ≥ ' + pminDice.toFixed(2) + '（affine 亦同，p ≥ ' + pminAff.toFixed(2) + '）',
+      'ANTs SyN：Dice 較 VoxelMorph 低約 ' + gap.toFixed(3) + '；方法間之差雖小（≤ ' + up4(dmaxA) + '），'
+        + (allNeg ? '皆為殘留較多者較低' : '方向不一') + '（三對 p ≤ ' + pmaxA.toFixed(3) + '）',
+      // 12-04：拿掉「VoxelMorph 僅皮質 68 區可見差異（94/131、103/131 位）」那條（老師 11/25：不要用人數比）；皮質 68 區之數字仍在表格
+      '殘留之影響侷限於殘留附近之皮質；以下以 Bland–Altman 圖與各腦區檢視（各頁皆接 ANTs 版）',
+    ], { x: M, y: 5.8, w: CW, h: 1.12, fontSize: 13, paraSpaceAfter: 2 });
+    txt(s, 'test ' + V.n + ' 位；論文之 30 個結構（皮質併回左右各一）；配對 Wilcoxon 檢定；殘留定義同 11/25；HD95、Folding、SDlogJ 為 VoxelMorph（SVF）；ANTs 之 folding 皆為 0', FOOT);
+  } else bullets(s, [
     '殘留：tigerbx 最少（' + (allLess ? V.n + ' 位皆少於另兩者' : '少於另兩者 ' + tbLess.map((n) => n + '/' + V.n).join('、') + ' 位')
       + '）；30 個結構之 Dice：兩兩比較 p ≥ ' + pminDice.toFixed(2) + '（affine 亦同，p ≥ ' + pminAff.toFixed(2) + '）',
     '僅皮質 68 區之平均可見差異：tigerbx ' + f4(MDL.tigerbx.dk_dice) + ' 高於 FreeSurfer ' + f4(MDL.freesurfer.dk_dice) + '、SynthStrip '
       + f4(MDL.synthstrip.dk_dice) + '（' + tbDk.map((n) => n + '/' + V.n).join('、') + ' 位，' + pval(tbDkP) + '）',
     '殘留之影響侷限於殘留附近之皮質；以下以 Bland–Altman 圖與各腦區檢視',
   ], { x: M, y: 5.9, w: CW, h: 1.0, fontSize: 13, paraSpaceAfter: 3 });
-  txt(s, 'VoxelMorph（SVF），test ' + V.n + ' 位；論文之 30 個結構（皮質併回左右各一）；配對 Wilcoxon 檢定；殘留定義同 11/25；folding：MNI152 腦內 |J| ≤ 0 之 voxel 數（每位平均）', FOOT);
+  if (!SHOW_ANTS) txt(s, 'VoxelMorph（SVF），test ' + V.n + ' 位；論文之 30 個結構（皮質併回左右各一）；配對 Wilcoxon 檢定；殘留定義同 11/25；folding：MNI152 腦內 |J| ≤ 0 之 voxel 數（每位平均）', FOOT);
 }
 // p1「BA Plot」、p12「不要用人數比；也可以去看深層區」→ Bland–Altman 圖 2 頁。圖與數字＝make_ba.py（1209_ba_dice30／groups.png、1209_ba.json；
 // 同 11-27 ASD/v3_ba_deep.py 之圖，拿掉「A 較高 n/131 位」、改成投影片尺寸）
+// 12-04 晚：兩頁各接一頁 ANTs SyN 版（make_ba.py 之 1209_ba_*_ants.png、1209_ba.json 之 ants 鍵）；VoxelMorph 那兩頁之字不變
 {
   const BA = JSON.parse(fs.readFileSync(CH('1209_ba.json'), 'utf8'));
   const PK = ['freesurfer_synthstrip', 'freesurfer_tigerbx', 'synthstrip_tigerbx'];
   const pmin = (a) => Math.min(...a.map((o) => o.p));
+  const pmax = (a) => Math.max(...a.map((o) => o.p));
+  const half = (a) => a.map((o) => (o.loa[1] - o.loa[0]) / 2);                       // 一致性界限之半寬
+  const rng = (a) => '±' + Math.min(...a).toFixed(3) + '～' + Math.max(...a).toFixed(3);
+  const VN = JSON.parse(fs.readFileSync(CH('1125_v3_numbers.json'), 'utf8')).mask;
+  // 三對皆「前者殘留較多」（殘留中位數 FreeSurfer > SynthStrip > tigerbx）才寫「殘留較多者較低」
+  const resOrder = VN.freesurfer.res_med > VN.synthstrip.res_med && VN.synthstrip.res_med > VN.tigerbx.res_med;
   {
     const reg = PK.map((k) => BA.dice30['reg|' + k]), aff = PK.map((k) => BA.dice30['aff|' + k]);
     const maxAbs = Math.max(...reg.map((o) => Math.abs(o.mean)));
-    const half = (a) => a.map((o) => (o.loa[1] - o.loa[0]) / 2);                     // 一致性界限之半寬
-    const rng = (a) => '±' + Math.min(...a).toFixed(3) + '～' + Math.max(...a).toFixed(3);
     const s = base(EB1 + '（p1 Bland–Altman 圖）', pmin(reg) >= 0.05 ? 'Bland–Altman 圖：30 個結構之 Dice，三種去頭殼方法一致' : 'Bland–Altman 圖：30 個結構之 Dice');
     fitImage(s, CH('1209_ba_dice30.png'), M, 1.38, CW, 4.45, '30 個結構平均 Dice 之 Bland–Altman 圖：affine 與配準後，三對去頭殼方法');
     bullets(s, [
@@ -226,6 +280,22 @@ const EB1 = 'Part 1　11/25 會議之回覆';
       '一致性界限（平均差 ± 1.96 SD）：affine 約 ' + rng(half(aff)) + '，配準後縮小為約 ' + rng(half(reg)),
     ], { x: M, y: 5.98, w: CW, h: 0.85, fontSize: 13, paraSpaceAfter: 3 });
     txt(s, '每點一位受試者；x：兩方法之平均 Dice；y：Dice 差（前者 − 後者）；虛線：平均差；點線：平均差 ± 1.96 SD；六格縱軸相同；配對 Wilcoxon 檢定；VoxelMorph（SVF），test '
+      + BA.n + ' 位', FOOT);
+  }
+  if (SHOW_ANTS) {     // 30 個結構，ANTs SyN
+    const reg = PK.map((k) => BA.ants.dice30['reg|' + k]), aff = PK.map((k) => BA.ants.dice30['aff|' + k]);
+    const regV = PK.map((k) => BA.dice30['reg|' + k]);
+    const maxAbs = Math.max(...reg.map((o) => Math.abs(o.mean)));
+    const allNeg = reg.every((o) => o.mean < 0);
+    const s = base(EB1 + '（p1 Bland–Altman 圖；p7 傳統方法 ANTs SyN）', pmin(reg) >= 0.05 ? 'Bland–Altman 圖（ANTs SyN）：30 個結構之 Dice，三種去頭殼方法一致'
+      : 'Bland–Altman 圖（ANTs）：30 個結構之差至多 ' + up4(maxAbs) + '，惟達統計顯著');
+    fitImage(s, CH('1209_ba_dice30_ants.png'), M, 1.38, CW, 4.2, '30 個結構平均 Dice 之 Bland–Altman 圖：affine 與 ANTs SyN 配準後，三對去頭殼方法');
+    bullets(s, [
+      'ANTs 配準後之平均差（由左至右）：' + reg.map((o) => mn(o.mean, 4)).join('、') + '（' + reg.map((o) => pval(o.p)).join('；') + '）',
+      (allNeg && resOrder ? '三對皆為殘留較多之方法 Dice 較低' : '三對之方向不一') + '；VoxelMorph（前頁）三對皆無差異（p ≥ ' + pmin(regV).toFixed(2) + '）',
+      '一致性界限：affine 約 ' + rng(half(aff)) + '，ANTs 配準後約 ' + rng(half(reg)) + '（VoxelMorph 約 ' + rng(half(regV)) + '）',
+    ], { x: M, y: 5.72, w: CW, h: 1.15, fontSize: 13, paraSpaceAfter: 3 });
+    txt(s, '每點一位受試者；x：兩方法之平均 Dice；y：Dice 差（前者 − 後者）；虛線：平均差；點線：± 1.96 SD；上列 affine 同前頁；配對 Wilcoxon 檢定；ANTs SyN，test '
       + BA.n + ' 位', FOOT);
   }
   {
@@ -242,6 +312,30 @@ const EB1 = 'Part 1　11/25 會議之回覆';
       'FreeSurfer vs SynthStrip 於表面區無差異（p = ' + fss.p.toFixed(2) + '）；深層灰質旁幾無殘留，三對皆無差異（p ≥ ' + pmin(dp).toFixed(2) + '）',
     ], { x: M, y: 6.38, w: CW, h: 0.58, fontSize: 13, paraSpaceAfter: 2 });
     txt(s, '括號：95% CI；顏色：該群區域旁之殘留差（前者 − 後者，cm³；紅＝前者殘留較多）；各列縱軸、色階不同；配對 Wilcoxon 檢定；VoxelMorph（SVF），test '
+      + BA.n + ' 位', FOOT);
+  }
+  if (SHOW_ANTS) {     // 分區，ANTs SyN
+    const GA = (g, k) => BA.ants.groups[g + '|' + k], GV = (g, k) => BA.groups[g + '|' + k];
+    const TBK = ['freesurfer_tigerbx', 'synthstrip_tigerbx'];
+    const tb = TBK.map((k) => GA('surface', k)), tbV = TBK.map((k) => GV('surface', k));
+    const ot = TBK.map((k) => GA('other', k)), otV = PK.map((k) => GV('other', k));
+    const dp = PK.map((k) => GA('deep', k));
+    const sum = (a) => a.reduce((x, o) => x + Math.abs(o.mean), 0);
+    const ratio = sum(tb) / sum(tbV);
+    const abs4 = (a) => a.map((o) => Math.abs(o.mean).toFixed(4)).join('、');
+    const dMax = Math.max(...dp.map((o) => Math.abs(o.mean))), dRes = Math.max(...dp.map((o) => Math.abs(o.res_diff_mean_cm3)));
+    const mixed = dp.some((o) => o.mean > 0) && dp.some((o) => o.mean < 0);
+    const ok = tb.every((o) => o.ci[1] < 0) && ot.every((o) => o.ci[1] < 0);
+    const s = base(EB1 + '（p1 Bland–Altman 圖、p12 深層區；p7 ANTs SyN）', ok ? 'Bland–Altman 圖（分區，ANTs）：表面區之差異約為 VoxelMorph 之 ' + ratio.toFixed(1) + ' 倍'
+      : 'Bland–Altman 圖（分區，ANTs SyN）');
+    fitImage(s, CH('1209_ba_groups_ants.png'), M, 1.32, CW, 4.72, '表面 32 區、其他皮質 36 區、深層灰質之平均 Dice 之 Bland–Altman 圖（ANTs SyN），顏色為殘留差');
+    bullets(s, [
+      '表面 32 區：tigerbx 較 FreeSurfer、SynthStrip 高 ' + abs4(tb) + '（' + pval(pmax(tb)) + '）；VoxelMorph 為 ' + abs4(tbV),
+      '其他皮質 36 區：tigerbx 亦較高 ' + abs4(ot) + '（' + pval(pmax(ot)) + '）；VoxelMorph 之差 ≤ ' + up4(Math.max(...otV.map((o) => Math.abs(o.mean)))) + '，方向不一',
+      '深層灰質：差 ≤ ' + up4(dMax) + '（' + dp.map((o) => pval(o.p)).join('；') + '）' + (mixed ? '，方向不一' : '') + '；旁之殘留差 ≤ '
+        + (Math.ceil(dRes * 10) / 10).toFixed(1) + ' cm³，非殘留所能解釋',
+    ], { x: M, y: 6.1, w: CW, h: 0.85, fontSize: 13, paraSpaceAfter: 2 });
+    txt(s, '括號：95% CI；顏色：該群區域旁之殘留差（前者 − 後者，cm³；紅＝前者殘留較多）；各列縱軸、色階不同；配對 Wilcoxon 檢定；ANTs SyN，test '
       + BA.n + ' 位', FOOT);
   }
 }
@@ -283,6 +377,25 @@ function regionDiceSlide(appendix) {
   txt(s, foot0 + '列序依殘留；表面 ' + RD.summary.surface.n_regions + ' 區之全部結果見附錄', FOOT);
 }
 regionDiceSlide(!SHOW_SELECTION);
+// 12-04 晚：ANTs SyN 版（make_region_dice.py → 1209_region_dice_ants.png、1209_region_dice.json 之 ants 鍵）；殘留與前頁相同（同一批去頭殼影像）
+if (SHOW_ANTS && !SHOW_SELECTION) {
+  const RD = JSON.parse(fs.readFileSync(CH('1209_region_dice.json'), 'utf8'));
+  const T3 = ['freesurfer', 'synthstrip', 'tigerbx'];
+  const SA = RD.ants.summary.surface, DA = RD.ants.summary.deep, SV = RD.summary.surface;
+  const three = (o, f) => T3.map((t) => f(o[t])).join(' / ');
+  const deepMax = Math.max(...Object.keys(RD.regions).filter((k) => +k < 1000).flatMap((k) => T3.map((t) => RD.regions[k].res[t])));
+  const tbBest = SA.dice.tigerbx >= Math.max(SA.dice.freesurfer, SA.dice.synthstrip) && SA.res.tigerbx <= Math.min(SA.res.freesurfer, SA.res.synthstrip);
+  const dSpread = Math.max(...T3.map((t) => DA.dice[t])) - Math.min(...T3.map((t) => DA.dice[t]));
+  const s = base(EB1 + '（p12；p7 傳統方法 ANTs SyN）', '各腦區 Dice（ANTs）' + (tbBest && dSpread < 0.001 ? '：表面區以殘留最少之 tigerbx 最高；深層灰質相近'
+    : '（三種去頭殼方法）'));
+  fitImage(s, CH('1209_region_dice_ants.png'), M, 1.38, CW, 4.55, 'ANTs SyN：三種去頭殼方法於表面 32 區與深層灰質之平均 Dice，及各區旁之殘留體積');
+  bullets(s, [
+    '表面 ' + SA.n_regions + ' 區（平均）：殘留 ' + three(SA.res, (x) => x.toFixed(1)) + ' cm³；Dice ' + three(SA.dice, f4) + '（FreeSurfer / SynthStrip / tigerbx）',
+    '各區 Dice 最高者即殘留最少者：ANTs ' + SA.n_top_dice_is_least_res + '/' + SA.n_regions + ' 區，VoxelMorph（前頁）' + SV.n_top_dice_is_least_res + '/' + SV.n_regions + ' 區',
+    '深層灰質 ' + DA.n_regions / 2 + ' 對（' + DA.n_regions + ' 個結構）：殘留皆 < ' + Math.ceil(deepMax) + ' cm³；Dice ' + three(DA.dice, f4) + '（相差 ' + f4(dSpread) + '）',
+  ], { x: M, y: 6.02, w: CW, h: 0.92, fontSize: 13, paraSpaceAfter: 2 });
+  txt(s, 'ANTs SyN 於 v3 資料，test ' + RD.n + ' 位之平均；殘留：該區旁之去頭殼殘留（同前頁）；表面 32 區依 atlas 外側面面積選取（不依 Dice），列序依殘留', FOOT);
+}
 // 統計方法（三）：受試者內斜率 β 與重抽（用於次兩頁）。式編號由 EQNO 決定（12-04 起這頁可單獨放回）
 if (SHOW_STATS || SHOW_STAT_BETA) {
   const o = SD.beta, n = SD.n, E = EQNO;
@@ -327,8 +440,9 @@ function surfaceSlide(hemi, hname, appendix) {
     ], { x: M, y: 6.18, w: CW, h: 0.72, fontSize: 13, paraSpaceAfter: 3 });
     txt(s, SHOW_SELECTION
       ? '* = 只扣受試者效應之 β 之 95% CI 不含 0；正文之入選依據為再扣方法效應之 β（FDR q < 0.05）；誤差線：受試者內 95% CI；VoxelMorph（SVF）'
-      : '每點：' + SL.n + ' 位之平均；誤差線：受試者內 95% CI；虛線、β：受試者內斜率（式 ' + EQNO.fe_beta + '）；* = β 之 95% CI 不含 0（重抽 '
-        + SL.nb.toLocaleString('en-US') + ' 次）；VoxelMorph（SVF）', FOOT);
+      : '每點：' + SL.n + ' 位之平均；十字：直線＝Dice、橫線＝殘留之受試者內 95% CI'
+        + (WS_PAGE ? '（第 ' + WS_PAGE + ' 頁式 ' + EQNO.ws_norm + '、' + EQNO.ws_ci + '）' : '')
+        + '；虛線、β：受試者內斜率（式 ' + EQNO.fe_beta + '）；* = β 之 95% CI 不含 0；VoxelMorph（SVF）', FOOT);
     return;
   }
   const PF = SL.pooled.fe[hemi];
@@ -346,10 +460,44 @@ function surfaceSlide(hemi, hname, appendix) {
   txt(s, '每點：' + SL.n + ' 位之平均；誤差線：受試者內 95% CI；虛線、β：只扣受試者效應；嚴格：再扣方法效應（重抽 ' + SL.nb.toLocaleString('en-US')
     + ' 次，' + SL.regions.length + ' 區 FDR）；VoxelMorph（SVF）', FOOT);
 }
+// 12-04 晚：表面分區之 ANTs SyN 版（ASD/v3_surface_slopes.py → 1209_surface_tools_L／R_ants.png、1209_surface_slopes.json 之 ants 鍵）；
+// 殘留與 VoxelMorph 那兩頁相同，只換 Dice；β 一樣只扣受試者效應
+function surfaceAntsSlide(hemi, hname) {
+  const f4m = (x) => x.toFixed(4).replace('-', '−');
+  const argmax = (a) => a.indexOf(Math.max(...a));
+  const argmin = (a) => a.indexOf(Math.min(...a));
+  const RG = SL.ants.regions.filter((r) => r.name.startsWith(hemi + ' '));
+  const nNeg = RG.filter((r) => r.subj.ci[1] < 0).length;
+  const tbBest = RG.filter((r) => argmax(r.dice) === 2).length;
+  const tbLeast = RG.filter((r) => argmin(r.res) === 2).length;
+  const pos = RG.filter((r) => r.subj.ci[0] > 0).map((r) => r.name);
+  const ns = RG.filter((r) => r.subj.ci[0] <= 0 && r.subj.ci[1] >= 0).map((r) => r.name);
+  const fsHi = RG.filter((r) => r.res[0] > r.res[1]);
+  const fsHiDice = fsHi.filter((r) => r.dice[0] > r.dice[1]);
+  const P = SL.ants.pooled.subj[hemi], PV = SL.pooled.subj[hemi];
+  const s = base(EB1 + '（p10、p11；p7 傳統方法 ANTs SyN）', 'ANTs SyN ' + hname + ' ' + RG.length + ' 區：殘留較多之方法 Dice 較低（' + nNeg + ' 區之斜率顯著為負）');
+  fitImage(s, CH('1209_surface_tools_' + hemi + '_ants.png'), M, 1.38, CW, 4.72, 'ANTs SyN，' + hname + '表面分區：三種去頭殼方法之殘留與 Dice（131 位之平均）');
+  bullets(s, [
+    'tigerbx 殘留於 ' + tbLeast + ' 區最少、' + tbBest + ' 區 Dice 最高；FreeSurfer 殘留多於 SynthStrip 之 ' + fsHi.length + ' 區'
+      + (fsHiDice.length ? '中，' + fsHiDice.length + ' 區 FreeSurfer 之 Dice 仍較高' : '，FreeSurfer 之 Dice 皆較低'),
+    RG.length + ' 區合併：β = ' + f4m(P.beta) + ' Dice／cm³（95% CI ' + f4m(P.ci[0]) + '～' + f4m(P.ci[1]) + '），為 VoxelMorph（' + f4m(PV.beta) + '）之 '
+      + (P.beta / PV.beta).toFixed(1) + ' 倍' + (pos.length ? '；斜率 > 0：' + pos.join('、') : '') + (ns.length ? '；95% CI 含 0：' + ns.join('、') : ''),
+  ], { x: M, y: 6.18, w: CW, h: 0.72, fontSize: 13, paraSpaceAfter: 3 });
+  txt(s, '每點：' + SL.n + ' 位之平均；十字：直線＝Dice、橫線＝殘留之受試者內 95% CI；虛線、β：受試者內斜率（式 ' + EQNO.fe_beta
+    + '）；* = β 之 95% CI 不含 0；ANTs SyN（殘留同 VoxelMorph 版）', FOOT);
+}
 if (SHOW_SURFACE) {
   surfaceSlide('L', '左半腦', !SHOW_SELECTION);
+  SURF_PAGES.push(page);
   surfaceSlide('R', '右半腦', !SHOW_SELECTION);
+  SURF_PAGES.push(page);
+  if (SHOW_ANTS && !SHOW_SELECTION) {
+    surfaceAntsSlide('L', '左半腦');
+    surfaceAntsSlide('R', '右半腦');
+  }
 }
+// 受試者內比較那頁的條列與頁尾（等表面分區的頁碼）
+if (WS_FINISH) WS_FINISH(SURF_PAGES);
 // 統計方法（四）（五）：多重比較、穩健方法（用於次兩頁）
 if (SHOW_STATS) {
   const o = SD.fdr, n = SD.n;

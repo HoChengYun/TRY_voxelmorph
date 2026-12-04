@@ -91,6 +91,28 @@ def load(tool):
     return o
 
 
+def load_ants(tool):
+    """12-04 新增（12/9 簡報的 ANTs 版各頁用）：格式同 load()，殘留（r_）、affine（dice30_aff、aff_）照 load()（同一份前處理），
+    Dice 換成 ANTs SyN：30 個結構（dice30）與深層（reg_）＝ models\\ants_syn_v3\\<工具>\\dice_syn_test.csv（ants_syn_baseline.py --merge-cortex），
+    皮質 68 區（d_）＝ v3_parcels\\<工具>_ants.csv（v3_ants_residue.py 算的）。load() 不動"""
+    o = dict(load(tool))
+    files = o['files']
+    syn = {r['file']: r for r in read_rows(J('models', 'ants_syn_v3', tool, 'dice_syn_test.csv'))}
+    par = {r['file']: r for r in read_rows(os.path.join(PARCELS, tool + '_ants.csv'))}
+    assert sorted(syn) == sorted(par) == files, tool
+    g = lambda src, k: np.array([float(src[f][k]) for f in files])     # noqa: E731
+    o['epoch'] = None
+    o['dice30'] = g(syn, 'dice_mean')
+    for l in DEEP_LABS:
+        o['reg_%d' % l] = g(syn, 'label_%d' % l)
+    dk = [k for k in par[files[0]] if k.startswith('d_')]
+    assert sorted(dk) == sorted(k for k in o if k.startswith('d_')), tool      # 皮質區跟 VoxelMorph 那份同一組
+    for k in dk:
+        o[k] = g(par, k)
+    assert np.abs(g(par, 'dice30') - o['dice30']).max() < 5e-4, tool
+    return o
+
+
 def paired(x, y):
     """A − B 的平均差、95% CI（t）、bias ± 1.96 SD、Wilcoxon p、A 較高的人數。"""
     d = x - y

@@ -8,7 +8,10 @@
   1209_ba_dice30.png   30 個結構之平均 Dice：affine（上）、配準後（下）× 三對方法
   1209_ba_groups.png   三群區域（表面 32 區、其他皮質 36 區、深層灰質 14 個結構）之平均 Dice（配準後）× 三對方法；顏色＝該群旁之殘留差
   1209_ba.json         build.js 讀的數字
-資料讀法、配對統計（平均差、95% CI、±1.96 SD、配對 Wilcoxon）都直接用 v3_ba_deep.py 的函式，算完跟 v3_ba_numbers.json 逐項核對。
+  12-04（使用者：p4～p6 也要 ANTs 版）：同樣兩張圖換成 ANTs SyN 之 Dice → 1209_ba_dice30_ants.png、1209_ba_groups_ants.png，
+  數字放 1209_ba.json 的 ants 鍵（VoxelMorph 那兩張圖、JSON 原有的鍵不變）。ANTs 之資料＝v3_ba_deep.load_ants()
+資料讀法、配對統計（平均差、95% CI、±1.96 SD、配對 Wilcoxon）都直接用 v3_ba_deep.py 的函式，算完核對：
+VoxelMorph 跟 v3_ba_numbers.json（11-27）、ANTs 跟 v3_ants_numbers.json（v3_ants_residue.py）逐項比。
 不改任何既有的程式與資料。用法：python ASD\\slides_src\\2026-12-09_meeting\\make_ba.py
 """
 import json
@@ -71,6 +74,9 @@ def ba(ax, x, y, c=None, norm=None, loa_text=True):
     return st, sc, d
 
 
+ANTS_GNAME = {'surface': '表面 32 區', 'other': '其他皮質 36 區', 'deep': '深層灰質 14 個'}     # v3_ants_numbers.json 的群組名稱
+
+
 def same(a, b):
     """跟 11-27 的 v3_ba_numbers.json 核對（同一份 CSV、同一個函式，應逐項相同）。"""
     for k in ('mean', 'sd', 'p'):
@@ -79,96 +85,118 @@ def same(a, b):
 
 
 def main():
-    D = {t: B.load(t) for t, _, _ in B.TOOLS}
-    files = D['freesurfer']['files']
-    assert all(D[t]['files'] == files for t in D)
-    n = len(files)
     old = json.load(open(os.path.join(B.OUT, 'v3_ba_numbers.json'), encoding='utf-8'))
-    out = {'n': n, 'dice30': {}, 'groups': {}}
+    old_ants = json.load(open(os.path.join(ROOT, 'models', 'skullstrip_check', 'v3_ants', 'v3_ants_numbers.json'), encoding='utf-8'))
+    out = None
+    # VoxelMorph（原本那兩張，輸出不變）→ ANTs SyN（12-04 新增）
+    for meth, loader, reg_name, sfx in (('vxm', B.load, '配準後', ''), ('ants', B.load_ants, 'ANTs 配準後', '_ants')):
+        D = {t: loader(t) for t, _, _ in B.TOOLS}
+        files = D['freesurfer']['files']
+        assert all(D[t]['files'] == files for t in D)
+        n = len(files)
+        o = {'dice30': {}, 'groups': {}}
+        if meth == 'vxm':
+            out = dict(n=n, **o)
+            o = out
+        else:
+            out['ants'] = o
 
-    # ── 1. 30 個結構：affine（上）、配準後（下）；六格共用縱軸
-    fig, axs = plt.subplots(2, 3, figsize=(FW, 4.45), sharey=True)
-    lim = 0
-    for i, (key, name) in enumerate((('dice30_aff', 'affine'), ('dice30', '配準後'))):
-        for j, (a, b) in enumerate(PAIRS):
-            ax = axs[i][j]
-            st, _, d = ba(ax, D[a][key], D[b][key])
-            same(st, old['ba_dice30']['%s_%s_%s' % (key, a, b)])
-            out['dice30']['%s|%s_%s' % ('aff' if key == 'dice30_aff' else 'reg', a, b)] = st
-            lim = max(lim, float(np.abs(d).max()), *[abs(v) for v in st['loa']])
-            if i == 0:
-                ax.set_title('%s − %s' % (DISP[a], DISP[b]), fontsize=FS + 0.6, color=INK, loc='left', pad=5)
-            ax.set_xlabel('兩者之平均 Dice（%s）' % name, fontsize=FS - 1.2, color=MUTED, labelpad=2)
-            if j == 0:
-                ax.set_ylabel('%s\nDice 差（前者 − 後者）' % name, fontsize=FS - 0.8, color=INK)
-        # 同一列共用橫軸範圍
-        xs = np.concatenate([(D[a][key] + D[b][key]) / 2 for a, b in PAIRS])
-        pad = (xs.max() - xs.min()) * 0.04
-        for ax in axs[i]:
-            ax.set_xlim(xs.min() - pad, xs.max() + pad)
-    axs[0][0].set_ylim(-lim * 1.15, lim * 1.75)              # 上方多留一點給註解
-    fig.subplots_adjust(left=0.075, right=0.995, top=0.93, bottom=0.1, hspace=0.42, wspace=0.12)
-    p = os.path.join(CH, '1209_ba_dice30.png')
-    fig.savefig(p, dpi=200, facecolor='white')
-    plt.close(fig)
-    print('[OK]', p)
-
-    # ── 2. 三群區域（配準後）；顏色＝該群旁之殘留差（前者 − 後者，cm³）；同一列共用縱軸
-    dk = sorted(int(k[2:]) for k in D['freesurfer'] if k.startswith('d_'))
-    surf = [q['lab'] for q in json.load(open(os.path.join(CH, '1125_v3_numbers.json'), encoding='utf-8'))['surface']['parcels']]
-    assert len(dk) == 68 and len(surf) == 32 and set(surf) <= set(dk)
-    other = [l for l in dk if l not in surf]
-    groups = [('surface', '表面 32 區', surf, 'd_', '表面 32 區（11/25 那一組）'),
-              ('other', '其他皮質 36 區', other, 'd_', '其他皮質 36 區'),
-              ('deep', '深層灰質 14 個結構', B.DEEP_LABS, 'reg_', '深層灰質 14 個結構')]
-    fig, axs = plt.subplots(3, 3, figsize=(FW, 5.0), squeeze=False)
-    fig.subplots_adjust(left=0.085, right=0.915, top=0.95, bottom=0.075, hspace=0.62, wspace=0.12)
-    for i, (gk, gname, labs, pre, oldname) in enumerate(groups):
-        res = {t: np.sum(np.stack([D[t]['r_%d' % l] for l in labs]), axis=0) / 1000 for t in D}
-        diffs = [res[a] - res[b] for a, b in PAIRS]
-        vmax = max(float(np.percentile(np.abs(np.concatenate(diffs)), 98)), 0.05)
-        norm = TwoSlopeNorm(vcenter=0, vmin=-vmax, vmax=vmax)
-        lim, sc = 0, None
-        for j, (a, b) in enumerate(PAIRS):
-            ax = axs[i][j]
-            st, sc, d = ba(ax, B.group_mean(D[a], labs, pre), B.group_mean(D[b], labs, pre), c=res[a] - res[b], norm=norm,
-                           loa_text=False)
-            same(st, old['ba_groups']['%s｜%s_%s' % (oldname, a, b)])
-            st['res_diff_mean_cm3'] = float(np.mean(res[a] - res[b]))
-            st['res_median_cm3'] = {a: float(np.median(res[a])), b: float(np.median(res[b]))}
-            out['groups']['%s|%s_%s' % (gk, a, b)] = st
-            lim = max(lim, float(np.abs(d).max()), *[abs(v) for v in st['loa']])
-            if i == 0:
-                ax.set_title('%s − %s' % (DISP[a], DISP[b]), fontsize=FS + 0.6, color=INK, loc='left', pad=5)
-            if i == 2:
-                ax.set_xlabel('兩者之平均 Dice', fontsize=FS - 1.2, color=MUTED, labelpad=2)
-            if j == 0:
-                ax.set_ylabel('%s\nDice 差' % gname, fontsize=FS - 0.8, color=INK)
+        def check30(st, key, a, b):
+            if meth == 'vxm':
+                same(st, old['ba_dice30']['%s_%s_%s' % (key, a, b)])
             else:
-                ax.tick_params(labelleft=False)
-        for ax in axs[i]:
-            ax.set_ylim(-lim * 1.15, lim * 1.55)
-        xs = np.concatenate([(B.group_mean(D[a], labs, pre) + B.group_mean(D[b], labs, pre)) / 2 for a, b in PAIRS])
-        pad = (xs.max() - xs.min()) * 0.04
-        for ax in axs[i]:
-            ax.set_xlim(xs.min() - pad, xs.max() + pad)
-        pos = axs[i][2].get_position()
-        cb = fig.colorbar(sc, cax=fig.add_axes([0.93, pos.y0, 0.009, pos.height]))
-        cb.set_label('殘留差（cm³）', fontsize=FS - 2.0, color=MUTED, labelpad=2)
-        cb.ax.tick_params(labelsize=FS - 2.4, colors=MUTED, length=2)
-        cb.outline.set_visible(False)
-    p = os.path.join(CH, '1209_ba_groups.png')
-    fig.savefig(p, dpi=200, facecolor='white')
-    plt.close(fig)
-    print('[OK]', p)
+                same(st, old_ants['dice30']['%s_%s' % (a, b)]['aff' if key == 'dice30_aff' else 'ants'])
+
+        def check_g(st, gk, oldname, a, b):
+            if meth == 'vxm':
+                same(st, old['ba_groups']['%s｜%s_%s' % (oldname, a, b)])
+            else:
+                same(st, old_ants['groups']['%s_%s' % (a, b)][ANTS_GNAME[gk]]['ants'])
+
+        # ── 1. 30 個結構：affine（上）、配準後（下）；六格共用縱軸
+        fig, axs = plt.subplots(2, 3, figsize=(FW, 4.45), sharey=True)
+        lim = 0
+        for i, (key, name) in enumerate((('dice30_aff', 'affine'), ('dice30', reg_name))):
+            for j, (a, b) in enumerate(PAIRS):
+                ax = axs[i][j]
+                st, _, d = ba(ax, D[a][key], D[b][key])
+                check30(st, key, a, b)
+                o['dice30']['%s|%s_%s' % ('aff' if key == 'dice30_aff' else 'reg', a, b)] = st
+                lim = max(lim, float(np.abs(d).max()), *[abs(v) for v in st['loa']])
+                if i == 0:
+                    ax.set_title('%s − %s' % (DISP[a], DISP[b]), fontsize=FS + 0.6, color=INK, loc='left', pad=5)
+                ax.set_xlabel('兩者之平均 Dice（%s）' % name, fontsize=FS - 1.2, color=MUTED, labelpad=2)
+                if j == 0:
+                    ax.set_ylabel('%s\nDice 差（前者 − 後者）' % name, fontsize=FS - 0.8, color=INK)
+            # 同一列共用橫軸範圍
+            xs = np.concatenate([(D[a][key] + D[b][key]) / 2 for a, b in PAIRS])
+            pad = (xs.max() - xs.min()) * 0.04
+            for ax in axs[i]:
+                ax.set_xlim(xs.min() - pad, xs.max() + pad)
+        axs[0][0].set_ylim(-lim * 1.15, lim * 1.75)              # 上方多留一點給註解
+        fig.subplots_adjust(left=0.075, right=0.995, top=0.93, bottom=0.1, hspace=0.42, wspace=0.12)
+        p = os.path.join(CH, '1209_ba_dice30%s.png' % sfx)
+        fig.savefig(p, dpi=200, facecolor='white')
+        plt.close(fig)
+        print('[OK]', p)
+
+        # ── 2. 三群區域（配準後）；顏色＝該群旁之殘留差（前者 − 後者，cm³）；同一列共用縱軸
+        dk = sorted(int(k[2:]) for k in D['freesurfer'] if k.startswith('d_'))
+        surf = [q['lab'] for q in json.load(open(os.path.join(CH, '1125_v3_numbers.json'), encoding='utf-8'))['surface']['parcels']]
+        assert len(dk) == 68 and len(surf) == 32 and set(surf) <= set(dk)
+        other = [l for l in dk if l not in surf]
+        groups = [('surface', '表面 32 區', surf, 'd_', '表面 32 區（11/25 那一組）'),
+                  ('other', '其他皮質 36 區', other, 'd_', '其他皮質 36 區'),
+                  ('deep', '深層灰質 14 個結構', B.DEEP_LABS, 'reg_', '深層灰質 14 個結構')]
+        fig, axs = plt.subplots(3, 3, figsize=(FW, 5.0), squeeze=False)
+        fig.subplots_adjust(left=0.085, right=0.915, top=0.95, bottom=0.075, hspace=0.62, wspace=0.12)
+        for i, (gk, gname, labs, pre, oldname) in enumerate(groups):
+            res = {t: np.sum(np.stack([D[t]['r_%d' % l] for l in labs]), axis=0) / 1000 for t in D}
+            diffs = [res[a] - res[b] for a, b in PAIRS]
+            vmax = max(float(np.percentile(np.abs(np.concatenate(diffs)), 98)), 0.05)
+            norm = TwoSlopeNorm(vcenter=0, vmin=-vmax, vmax=vmax)
+            lim, sc = 0, None
+            for j, (a, b) in enumerate(PAIRS):
+                ax = axs[i][j]
+                st, sc, d = ba(ax, B.group_mean(D[a], labs, pre), B.group_mean(D[b], labs, pre), c=res[a] - res[b], norm=norm,
+                               loa_text=False)
+                check_g(st, gk, oldname, a, b)
+                st['res_diff_mean_cm3'] = float(np.mean(res[a] - res[b]))
+                st['res_median_cm3'] = {a: float(np.median(res[a])), b: float(np.median(res[b]))}
+                o['groups']['%s|%s_%s' % (gk, a, b)] = st
+                lim = max(lim, float(np.abs(d).max()), *[abs(v) for v in st['loa']])
+                if i == 0:
+                    ax.set_title('%s − %s' % (DISP[a], DISP[b]), fontsize=FS + 0.6, color=INK, loc='left', pad=5)
+                if i == 2:
+                    ax.set_xlabel('兩者之平均 Dice', fontsize=FS - 1.2, color=MUTED, labelpad=2)
+                if j == 0:
+                    ax.set_ylabel('%s\nDice 差' % gname, fontsize=FS - 0.8, color=INK)
+                else:
+                    ax.tick_params(labelleft=False)
+            for ax in axs[i]:
+                ax.set_ylim(-lim * 1.15, lim * 1.55)
+            xs = np.concatenate([(B.group_mean(D[a], labs, pre) + B.group_mean(D[b], labs, pre)) / 2 for a, b in PAIRS])
+            pad = (xs.max() - xs.min()) * 0.04
+            for ax in axs[i]:
+                ax.set_xlim(xs.min() - pad, xs.max() + pad)
+            pos = axs[i][2].get_position()
+            cb = fig.colorbar(sc, cax=fig.add_axes([0.93, pos.y0, 0.009, pos.height]))
+            cb.set_label('殘留差（cm³）', fontsize=FS - 2.0, color=MUTED, labelpad=2)
+            cb.ax.tick_params(labelsize=FS - 2.4, colors=MUTED, length=2)
+            cb.outline.set_visible(False)
+        p = os.path.join(CH, '1209_ba_groups%s.png' % sfx)
+        fig.savefig(p, dpi=200, facecolor='white')
+        plt.close(fig)
+        print('[OK]', p)
 
     p = os.path.join(CH, '1209_ba.json')
     json.dump(out, open(p, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print('[OK]', p)
-    for k, s in list(out['dice30'].items()) + list(out['groups'].items()):
-        print('  %-28s 平均差 %s [%s, %s]  LoA %s～%s  %s%s' % (k, m(s['mean']), m(s['ci'][0]), m(s['ci'][1]), m(s['loa'][0]),
-                                                           m(s['loa'][1]), ptxt(s['p']),
-                                                           '  殘留差 %+.1f cm³' % s['res_diff_mean_cm3'] if 'res_diff_mean_cm3' in s else ''))
+    for tag, o in (('VXM', out), ('ANTs', out['ants'])):
+        for k, s in list(o['dice30'].items()) + list(o['groups'].items()):
+            print('  %-4s %-28s 平均差 %s [%s, %s]  LoA %s～%s  %s%s' % (tag, k, m(s['mean']), m(s['ci'][0]), m(s['ci'][1]), m(s['loa'][0]),
+                                                                    m(s['loa'][1]), ptxt(s['p']),
+                                                                    '  殘留差 %+.1f cm³' % s['res_diff_mean_cm3'] if 'res_diff_mean_cm3' in s else ''))
 
 
 if __name__ == '__main__':

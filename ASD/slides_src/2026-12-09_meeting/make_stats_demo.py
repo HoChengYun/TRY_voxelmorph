@@ -99,6 +99,9 @@ def main():
         for j in range(3):   # 平均畫在線上（x = 0、1、2），疊在灰線上面（12-03：以前往右挪 0.13，點跟線對不上）
             ax.errorbar(j, Z[:, j].mean(), yerr=ci[j], fmt=TM[j], color=TC[j], mec='white', mew=0.8, ms=8,
                         elinewidth=2.0, capsize=4, capthick=1.6, zorder=3)
+            # 12-04 使用者：點旁標平均值。(a)(b) 縱軸範圍不同、(b) 的線密處偏離平均，看起來像兩格平均不同；標數字一看就知道相同
+            ax.text(j + 0.1, Z[:, j].mean(), '%.3f' % Z[:, j].mean(), ha='left', va='center', fontsize=FS - 0.6, color=INK, zorder=4,
+                    bbox=dict(boxstyle='round,pad=0.15', fc='white', ec='none', alpha=0.9))
         ax.set_xticks([0, 1, 2])
         ax.set_xticklabels(TNAME, fontsize=FS - 0.6, color=INK)
         ax.set_xlim(-0.3, 3.7)   # 右邊留空白放說明，不蓋到任何一條線（12-03：以前放左上角，白底蓋住線的左半段）
