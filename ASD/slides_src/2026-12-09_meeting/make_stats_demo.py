@@ -207,7 +207,7 @@ def main():
     style(ax, grid='both')
     title(ax, '(a) 示意：合併迴歸 vs 受試者內迴歸')
     ax.legend([Line2D([0], [0], color=C_POS, lw=1.8), Line2D([0], [0], color=C_MAIN, lw=1.8, ls=(0, (4, 2)))],
-              [('合併所有點：斜率 %+.3f' % b_pool_toy).replace('-', '−'), ('受試者內（式 6）：斜率 %+.5f' % b_ws_toy).replace('-', '−')],
+              [('合併所有點：斜率 %+.3f' % b_pool_toy).replace('-', '−'), ('受試者內：斜率 %+.5f' % b_ws_toy).replace('-', '−')],
               loc='center right', bbox_to_anchor=(1.0, 0.31), frameon=False, fontsize=FS - 1.2, labelcolor=INK)
     ax = axs[1]
     lo_, hi_ = bb[1:].min(), bb[1:].max()

@@ -43,8 +43,48 @@ OUT = J('models', 'skullstrip_check', 'v3_ants')
 PARCELS = J('models', 'skullstrip_check', 'v3_parcels')
 ANTS = J('models', 'ants_syn_v3')
 METHODS = [('vxm', 'VoxelMorph'), ('ants', 'ANTs SyN')]
-# region_r 圖上標籤位置（offset points, 對齊）；沒列的放點的右下。只為了字不要疊在一起
-LABEL_POS = {'L supramarginal': (-5, -4, 'right'), 'R supramarginal': (-5, 3, 'right')}
+def place_labels(fig, ax, items, pts_xy, avoid=()):
+    """region_r 圖的區名：最強的幾區擠在左下角，直接寫名字一定疊在一起 → 點旁只放編號（依 ANTs 的 r 由小到大），
+    區名列在圖框右下角的空白。編號試點周圍一圈圈的位置，挑第一個不跟任何一點、已放的編號、avoid 的框重疊的。
+    items = [(字, x, y)]，pts_xy = 圖上所有點。只影響字放哪，不影響數字。"""
+    from matplotlib.text import Text
+    from matplotlib.transforms import Bbox
+    if not items:
+        return
+    fig.canvas.draw()
+    rend = fig.canvas.get_renderer()
+    axbox = ax.get_window_extent(rend)
+    rad_px = 3.4 * fig.dpi / 72                                    # 點（s = 26）的半徑，換成 px
+    obst = [Bbox.from_extents(px - rad_px, py - rad_px, px + rad_px, py + rad_px)
+            for px, py in ax.transData.transform(np.asarray(pts_xy, float))]
+    items = sorted(items, key=lambda t: t[2])                      # 依 ANTs 的 r（縱軸）
+    key = ax.text(0.985, 0.03, '\n'.join('%d  %s' % (i + 1, t[0]) for i, t in enumerate(items)),
+                  transform=ax.transAxes, ha='right', va='bottom', multialignment='left', fontsize=7.6, color=INK, linespacing=1.35,
+                  bbox=dict(boxstyle='round,pad=0.3', fc='w', ec=RULE, lw=0.6, alpha=0.9), zorder=5)
+    placed = [Text.get_window_extent(a, rend).expanded(1.04, 1.1) for a in list(avoid) + [key]]
+    kb = placed[-1]
+    if any(kb.overlaps(o) for o in obst):
+        print('  [!] region_r：區名清單蓋到點')
+    angs = [0, 180, -45, -135, 45, 135, -90, 90, -20, -160, 20, 160, -70, -110, 70, 110]
+    cands = [(r * np.cos(np.radians(g)), r * np.sin(np.radians(g))) for r in (4.5, 7, 10, 14, 19) for g in angs]
+    for i, (text, x, y) in enumerate(items):
+        chosen = None
+        for dx, dy in cands:
+            t = ax.annotate(str(i + 1), (x, y), xytext=(dx, dy), textcoords='offset points',
+                            ha='left' if dx > 0.5 else 'right' if dx < -0.5 else 'center', va='center',
+                            fontsize=7.6, color=INK, fontweight='bold', zorder=4)
+            bb = t.get_window_extent(rend).expanded(1.1, 1.1)
+            if (axbox.contains(bb.x0, bb.y0) and axbox.contains(bb.x1, bb.y1)
+                    and not any(bb.overlaps(o) for o in obst) and not any(bb.overlaps(o) for o in placed)):
+                chosen = bb
+                break
+            t.remove()
+        if chosen is None:
+            print('  [!] region_r：%d（%s）找不到不重疊的位置' % (i + 1, text))
+            t = ax.annotate(str(i + 1), (x, y), xytext=(4.5, 0), textcoords='offset points', ha='left', va='center',
+                            fontsize=7.6, color=INK, fontweight='bold', zorder=4)
+            chosen = t.get_window_extent(rend)
+        placed.append(chosen)
 
 
 def save(fig, name, dpi=200):
@@ -180,6 +220,7 @@ def main():
 
     # ── 2. 皮質 68 區：同一位受試者「殘留差 vs Dice 差」的 Spearman r，兩種方法 ──
     fig, axs = plt.subplots(1, len(pairs), figsize=(6.0 * len(pairs) + 0.4, 6.4), squeeze=False)
+    to_label = []
     for j, (a, b) in enumerate(pairs):
         k = '%s_%s' % (a, b)
         res = []
@@ -220,7 +261,7 @@ def main():
                   % (mn, cs['n_r_negative'][m], cs['median_r'][m], cs['neg_sig'][m], cs['pos_sig'][m]))
         print('  兩種方法都顯著負相關 %d 區；68 區的 r 兩種方法之間 Spearman %+.2f（%s）'
               % (cs['neg_sig_both'], cs['r_vxm_vs_ants'], ptxt(cs['p_vxm_vs_ants'])))
-        for e in sorted(res, key=lambda e: e['ants']['r'])[:12]:
+        for e in sorted(res, key=lambda e: (np.isnan(e['ants']['r']), e['ants']['r']))[:12]:   # 算不出 r 的（殘留差全是 0）排最後
             print('    %-26s 殘留差 %+.2f cm³ | VoxelMorph r %+.2f q %.2g 斜率 %+.4f/cm³ | ANTs r %+.2f q %.2g 斜率 %+.4f/cm³'
                   % (e['disp'], e['res_diff_cm3'], e['vxm']['r'], e['vxm']['q'], e['vxm']['slope_per_cm3'],
                      e['ants']['r'], e['ants']['q'], e['ants']['slope_per_cm3']))
@@ -232,13 +273,13 @@ def main():
         ax.axvline(0, color=GRAY, lw=0.8, zorder=1)
         kinds = [('兩種方法都顯著', '#141A1D', True), ('只有 VoxelMorph 顯著', '#2F6DB5', True),
                  ('只有 ANTs 顯著', '#B03A2E', True), ('都不顯著', '#9A9A93', False)]
+        labs = []
         for e, x, y in zip(res, rv, ra):
             sv, sa = e['vxm']['q'] < 0.05, e['ants']['q'] < 0.05
             name, col, fill = kinds[0] if sv and sa else kinds[1] if sv else kinds[2] if sa else kinds[3]
             ax.scatter(x, y, s=26, color=col if fill else 'w', edgecolor=col, lw=1.0, zorder=3)
-            if (sv or sa) and (min(x, y) < -0.45):        # 只標最強的幾區，免得字疊在一起
-                dx, dy, ha = LABEL_POS.get(e['disp'], (5, -3, 'left'))
-                ax.annotate(e['disp'], (x, y), xytext=(dx, dy), textcoords='offset points', fontsize=7.8, color=INK, ha=ha)
+            if (sv or sa) and (min(x, y) < -0.45):        # 只標最強的幾區（位置等版面定了再用 place_labels 排）
+                labs.append((e['disp'], x, y))
         ax.set_xlim(-lim, lim)
         ax.set_ylim(-lim, lim)
         ax.set_aspect('equal')
@@ -246,13 +287,16 @@ def main():
         ax.set_title('%s − %s' % (DISP[a], DISP[b]), fontsize=11.5, color=INK, loc='left')
         ax.set_xlabel('VoxelMorph：Spearman r（殘留差 vs Dice 差）', fontsize=9.5, color=MUTED)
         ax.set_ylabel('ANTs SyN：Spearman r', fontsize=9.5, color=MUTED)
-        ax.text(0.03, 0.97, '68 區之 r，兩方法間 Spearman %+.2f\n顯著負相關：VoxelMorph %d 區、ANTs %d 區、兩者皆 %d 區'
-                % (cs['r_vxm_vs_ants'], cs['neg_sig']['vxm'], cs['neg_sig']['ants'], cs['neg_sig_both']),
-                transform=ax.transAxes, ha='left', va='top', fontsize=8.3, color=INK,
-                bbox=dict(boxstyle='round,pad=0.25', fc='w', ec='none', alpha=0.85))
+        info = ax.text(0.03, 0.97, '68 區之 r，兩方法間 Spearman %+.2f\n顯著負相關：VoxelMorph %d 區、ANTs %d 區、兩者皆 %d 區'
+                       % (cs['r_vxm_vs_ants'], cs['neg_sig']['vxm'], cs['neg_sig']['ants'], cs['neg_sig_both']),
+                       transform=ax.transAxes, ha='left', va='top', fontsize=8.3, color=INK,
+                       bbox=dict(boxstyle='round,pad=0.25', fc='w', ec='none', alpha=0.85))
+        to_label.append((ax, labs, np.c_[rv[okr], ra[okr]], info))
     fig.legend([Line2D([0], [0], marker='o', lw=0, color=c, mfc=c if f else 'w') for _, c, f in kinds], [k for k, _, _ in kinds],
                loc='upper center', ncol=2, frameon=False, fontsize=9.2)
     fig.subplots_adjust(left=0.12, right=0.97, top=0.84, bottom=0.09, wspace=0.28)
+    for ax, labs, pts_xy, info in to_label:              # 版面定了才排字，位置才準
+        place_labels(fig, ax, labs, pts_xy, avoid=(info,))
     save(fig, 'v3_ants_region_r.png')
 
     # ── 3. 三群區域：平均 Dice 差與 95% CI，兩種方法並排；BA 圖（ANTs，點的顏色 = 殘留差） ──

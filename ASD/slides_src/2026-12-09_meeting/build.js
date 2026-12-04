@@ -1,13 +1,13 @@
 // 12/9 meeting 簡報（2026-12-02 開始）。預定內容（使用者 12-02）：
 //   11/25 會議之紅字（p1 Bland–Altman、p7 傳統方法 ANTs SyN、p12 深層灰質）＋ v3 合併版之結果＋ 10/29 會議 p15 參數量
-//   目前 13 頁：統計方法（受試者內比較）1 頁、Part 1 複習 11/25 第 7 頁 1 頁（12-02 使用者：老師可能沒看清楚）、Bland–Altman 圖 2 頁（p1、p12）、各腦區 Dice（p12）1 頁、
-//   表面分區（改良 11/25 p10、p11）2 頁、Part 3 參數量 2 頁、附錄 3 頁（各腦區 Dice、表面分區左右之全部區域）；
-//   統計方法另 4 頁（p 值、受試者內斜率、FDR、穩健方法）：12-02 晚使用者「沒把握能講好」拿掉 → SHOW_STATS = false（程式留著；講稿在 講稿.md 最後）；
+//   目前 11 頁：統計方法（受試者內比較）1 頁、Part 1 複習 11/25 第 7 頁 1 頁（12-02 使用者：老師可能沒看清楚）、Bland–Altman 圖 2 頁（p1、p12）、各腦區 Dice（p12）1 頁、
+//   統計方法（受試者內斜率 β）1 頁、表面分區（改良 11/25 p10、p11）2 頁、Part 3 參數量 2 頁；
+//   統計方法另 3 頁（p 值、FDR、穩健方法）：12-02 晚使用者「沒把握能講好」拿掉 → SHOW_STATS = false（程式留著；講稿在 講稿.md 最後）；
 //   12-03 使用者把受試者內比較、表面分區 2 頁放回（SHOW_STAT_WITHIN、SHOW_SURFACE = true）；
 //   12-03 使用者：「殘留影響明顯之 11 區」2 頁（三對方法兩兩比較）在多方法下不是好方法 → 拿掉（SHOW_EFFECT = false）；
-//   各腦區 Dice、表面分區只放殘留影響明顯之區（三種方法放同一模型、扣受試者與方法效應之 β < 0、表面 32 區 FDR q < 0.05 → 18 區；
-//   ASD/v3_surface_slopes.py 的 selection），全部區域原樣放最後附錄；
-//   其餘等結果（ANTs FreeSurfer 組約 12-04、v3 合併版約 12-03 晚）再加。
+//   12-03 曾改成只放嚴格 β（扣受試者與方法效應）FDR 入選之 18 區、全部區域放附錄；12-04 使用者：β 一律用寬鬆版（只扣受試者效應）、
+//   不挑區 → 各腦區 Dice、表面分區回到全部 32 區，附錄拿掉（SHOW_SELECTION = false）；受試者內斜率那頁放回（SHOW_STAT_BETA），給老師看 β 之公式；
+//   其餘等結果（ANTs 三組 12-04 已完成、v3 合併版）再加。
 // 版面、配色、寫法沿用 2026-11-25_meeting。數字＝make_params.py（1209_params.json），不手打。
 // 給老師之簡報：正式學術用語、每條約一行、不放 ΔDice、Dice 只用論文 30 結構。
 const path = require('path');
@@ -29,6 +29,11 @@ const SHOW_STAT_WITHIN = true;
 const SHOW_SURFACE = true;
 // 12-03 使用者：兩兩比較的「殘留影響明顯之 11 區」2 頁拿掉（程式留著；改 true 就放回，講稿在 講稿.md 最後）
 const SHOW_EFFECT = false;
+// 12-04 使用者：「β 都先放寬鬆的」、不挑區 → false＝各腦區 Dice、表面分區放全部 32 區（只寫只扣受試者效應之 β），沒有附錄。
+//   true＝12-03 的版本（正文只放嚴格 β FDR 入選之 18 區＋最後附錄 3 頁放全部區域；截圖在 備用_已拿掉之頁\12-04拿掉_*）
+const SHOW_SELECTION = false;
+// 12-04 使用者：給老師看 β 怎麼來的公式原理 → 統計方法「受試者內斜率」那頁放回（SHOW_STATS = false 時也放；式編號接在受試者內比較之後）
+const SHOW_STAT_BETA = true;
 
 const C = { INK: '141A1D', PAPER: 'FFFFFF', RULE: 'D9D9D2', MUTED: '5F6A6B', HI: 'F7E9E7' };
 const F = { SANS: 'Microsoft JhengHei', MONO: 'Consolas', SERIF: 'Times New Roman' };
@@ -82,9 +87,17 @@ function fitImage(s, p, x, y, maxW, maxH, alt) {
 
 // ── 統計方法（使用者 12-02：老師對這些統計不熟，各用一頁解釋原理；插在第一次用到的那頁之前）
 // 方程式＝make_eq.py（1209_eq_*.png），同 11-25：一律同一個倍率（圖上 10 pt → 投影片 16 pt），編號 (n) 靠該欄右邊。
-// 圖＝make_stats_demo.py（1209_stat_*.png，數字 1209_stat_demo.json）；圖上寫了「式 1、2、6、8」，所以編號寫死在 EQNO、建檔時核對
+// 圖＝make_stats_demo.py（1209_stat_*.png，數字 1209_stat_demo.json）。式編號依放了哪幾頁統計方法排（EQNO），建檔時核對；
+// 圖上寫死的只有「式 1、2」（受試者內比較，一定是第一頁）與「式 8」（FDR 那頁，只在 SHOW_STATS 時出現，那時就是 8）；
+// 受試者內斜率的圖 12-04 起不寫式編號（那頁可能單獨放回，編號會變）
 const EQ_SCALE = 1.6;
-const EQNO = { ws_norm: 1, ws_ci: 2, wx_w: 3, wx_p: 4, fe_model: 5, fe_beta: 6, fe_pool: 7, bh: 8, q: 9, spearman: 10, theilsen: 11 };
+const EQ_ORDER = [];
+if (SHOW_STATS || SHOW_STAT_WITHIN) EQ_ORDER.push('ws_norm', 'ws_ci');
+if (SHOW_STATS) EQ_ORDER.push('wx_w', 'wx_p');
+if (SHOW_STATS || SHOW_STAT_BETA) EQ_ORDER.push('fe_model', 'fe_beta', 'fe_pool');
+if (SHOW_STATS) EQ_ORDER.push('bh', 'q', 'spearman', 'theilsen');
+const EQNO = Object.fromEntries(EQ_ORDER.map((k, i) => [k, i + 1]));
+if (SHOW_STATS && (EQNO.ws_ci !== 2 || EQNO.bh !== 8)) throw new Error('圖上寫的式編號（2、8）跟 EQNO 對不上');
 let EQN = 0;
 function eqRow(s, names, y, rowH) {
   // 同一列放 2～3 式：編號 (n) 緊跟在各自的方程式右邊（放在欄的最右邊會貼著下一式的開頭，看起來像下一式的標號）；
@@ -140,7 +153,7 @@ if (SHOW_STATS || SHOW_STAT_WITHIN) {
       '同一受試者經三種方法處理；以 L superior parietal 為例，受試者間 SD ' + o.sd_between.toFixed(3) + '，受試者內（方法間）SD ' + o.sd_within.toFixed(3),
       '(a) 一般 95% CI（約 ±' + Math.max(...o.ci_raw).toFixed(3) + '）包含受試者間變異；(b) 受試者內 95% CI（式 2，約 ±'
         + Math.max(...o.ci_ws).toFixed(3) + '）僅反映同一人換方法之變動',
-      'tigerbx 高於 FreeSurfer 者 ' + o.tb_gt_fs + '/' + n + ' 位；本報告之配對檢定、受試者內斜率（含挑區）皆基於此原則',
+      'tigerbx 高於 FreeSurfer 者 ' + o.tb_gt_fs + '/' + n + ' 位；本報告之配對檢定、受試者內斜率' + (SHOW_SELECTION ? '（含挑區）' : '') + '皆基於此原則',
     ], 'VoxelMorph（SVF），test ' + n + ' 位；y：Dice，s：受試者，t：去頭殼方法；下標「·」表示對該下標取平均；n：受試者數，k：方法數；(b) 為 Cousineau–Morey 法');
 }
 if (SHOW_STATS) {
@@ -246,8 +259,8 @@ function regionDiceSlide(appendix) {
   const deepSame = Math.max(...T3.map((t) => DP.dice[t])) - Math.min(...T3.map((t) => DP.dice[t])) < 0.001;
   const deepLine = '深層灰質 ' + DP.n_regions / 2 + ' 對（' + DP.n_regions + ' 個結構）：殘留皆 < ' + Math.ceil(deepMax) + ' cm³；Dice ' + three(DP.dice, f4);
   const foot0 = 'VoxelMorph（SVF）於 v3 資料，test ' + RD.n + ' 位之平均；殘留：該區旁之去頭殼殘留（定義同 11/25）；';
-  if (appendix) {
-    const s = base(EBA, '各腦區 Dice' + (tbBest && deepSame ? '：表面區以殘留最少之 tigerbx 最高；深層灰質平均相同' : '（三種去頭殼方法）'));
+  if (appendix) {      // 全部 32 區：SHOW_SELECTION = false 時就是正文那頁
+    const s = base(SHOW_SELECTION ? EBA : EB1 + '（p12）', '各腦區 Dice' + (tbBest && deepSame ? '：表面區以殘留最少之 tigerbx 最高；深層灰質平均相同' : '（三種去頭殼方法）'));
     fitImage(s, CH('1209_region_dice.png'), M, 1.38, CW, 4.85, '三種去頭殼方法於表面 32 區與深層灰質之平均 Dice，及各區旁之殘留體積');
     bullets(s, [
       '表面 ' + SU.n_regions + ' 區（平均）：殘留 ' + three(SU.res, (x) => x.toFixed(1)) + ' cm³；Dice ' + three(SU.dice, f4) + '（FreeSurfer / SynthStrip / tigerbx）',
@@ -269,17 +282,17 @@ function regionDiceSlide(appendix) {
   ], { x: M, y: 6.02, w: CW, h: 0.92, fontSize: 13, paraSpaceAfter: 2 });
   txt(s, foot0 + '列序依殘留；表面 ' + RD.summary.surface.n_regions + ' 區之全部結果見附錄', FOOT);
 }
-regionDiceSlide(false);
-// 統計方法（三）：受試者內斜率 β 與重抽（用於次兩頁）
-if (SHOW_STATS) {
-  const o = SD.beta, n = SD.n;
-  statSlide('（三）受試者內斜率', '受試者內斜率 β 與以受試者為單位之重抽（bootstrap）', '1209_stat_beta.png',
+regionDiceSlide(!SHOW_SELECTION);
+// 統計方法（三）：受試者內斜率 β 與重抽（用於次兩頁）。式編號由 EQNO 決定（12-04 起這頁可單獨放回）
+if (SHOW_STATS || SHOW_STAT_BETA) {
+  const o = SD.beta, n = SD.n, E = EQNO;
+  statSlide(SHOW_STATS ? '（三）受試者內斜率' : '：受試者內斜率', '受試者內斜率 β 與以受試者為單位之重抽（bootstrap）', '1209_stat_beta.png',
     '(a) 示意：合併迴歸與受試者內迴歸；(b) 表面 32 區合併之 β 之重抽分布', ['fe_model', 'fe_beta', 'fe_pool'], [
-      '(a) 示意：合併所有受試者迴歸，受試者間差異使斜率反號（' + mn(o.toy_pool, 3).replace(/^(\d)/, '+$1') + '）；受試者內斜率（式 6）為 '
+      '(a) 示意：合併所有受試者迴歸，受試者間差異使斜率反號（' + mn(o.toy_pool, 3).replace(/^(\d)/, '+$1') + '）；受試者內斜率（式 ' + E.fe_beta + '）為 '
         + mn(o.toy_within, 5),
-      'β 僅由同一受試者換方法之變化估計；式 5 之受試者效應（腦形、年齡、萎縮等）已扣除',
+      'β 僅由同一受試者換方法之變化估計；式 ' + E.fe_model + ' 之受試者效應（腦形、年齡、萎縮等）已扣除',
       '(b) 95% CI：以受試者為單位可重複抽取 ' + n + ' 位，重算 ' + o.nb.toLocaleString('en-US') + ' 次，取第 2.5 與 97.5 百分位',
-      '表面 ' + o.n_regions + ' 區合併為單一 β（式 7：各區式 6 之分子、分母分別加總）：僅一次檢定，避免多重比較',
+      '表面 ' + o.n_regions + ' 區合併為單一 β（式 ' + E.fe_pool + '：各區式 ' + E.fe_beta + ' 之分子、分母分別加總）：僅一次檢定，避免多重比較',
     ], 'y：第 j 區之 Dice；r：第 j 區旁之殘留體積（cm³）；s：受試者，t：去頭殼方法；a：受試者效應（每位一個）；ε：誤差；(a) 為虛構數值；(b) 為 VoxelMorph（SVF），test ' + n + ' 位');
 }
 // 老師（11/25 口頭，12-02 轉述）：研究更好的方法改善 11/25 p10、p11（連線圖＋數人數）→ ASD/v3_surface_slopes.py（1209_surface_slopes.json、1209_surface_tools_L／R.png）
@@ -301,10 +314,10 @@ function surfaceSlide(hemi, hname, appendix) {
   const fsHiDice = fsHi.filter((r) => r.dice[0] > r.dice[1]);
   const line1 = 'tigerbx 殘留於 ' + tbLeast + ' 區最少、' + tbBest + ' 區 Dice 最高；FreeSurfer 殘留多於 SynthStrip 之 ' + fsHi.length + ' 區'
     + (fsHiDice.length ? '中，' + fsHiDice.length + ' 區 FreeSurfer 之 Dice 仍較高' : '，FreeSurfer 之 Dice 皆較低');
-  if (appendix) {
+  if (appendix) {      // 全部 16 區：SHOW_SELECTION = false 時就是正文那頁
     const P = SL.pooled.subj[hemi];
     // nNeg 數的是 95% CI 整段 < 0 的區（12-03 標題從「斜率 < 0」改成「斜率顯著為負」：右半腦 16 區的 β 都 < 0，其中 14 區 CI 不含 0）
-    const s = base(EBA, hname + ' ' + RG.length + ' 個表面分區：殘留較多之方法 Dice 較低（' + nNeg + ' 區之斜率顯著為負）');
+    const s = base(SHOW_SELECTION ? EBA : EB1 + '（p10、p11）', hname + ' ' + RG.length + ' 個表面分區：殘留較多之方法 Dice 較低（' + nNeg + ' 區之斜率顯著為負）');
     fitImage(s, CH('1209_surface_tools_' + hemi + '.png'), M, 1.38, CW, 4.72, hname + '表面分區：三種去頭殼方法之殘留與 Dice（131 位之平均）');
     const exc = pos.length ? '；斜率 > 0：' + pos.join('、') : '';
     bullets(s, [
@@ -312,7 +325,10 @@ function surfaceSlide(hemi, hname, appendix) {
       RG.length + ' 區合併：β = ' + f4m(P.beta) + ' Dice／cm³（95% CI ' + f4m(P.ci[0]) + '～' + f4m(P.ci[1]) + '）' + exc
         + (ns.length ? '；95% CI 含 0：' + ns.join('、') : ''),
     ], { x: M, y: 6.18, w: CW, h: 0.72, fontSize: 13, paraSpaceAfter: 3 });
-    txt(s, '* = 只扣受試者效應之 β 之 95% CI 不含 0；正文之入選依據為再扣方法效應之 β（FDR q < 0.05）；誤差線：受試者內 95% CI；VoxelMorph（SVF）', FOOT);
+    txt(s, SHOW_SELECTION
+      ? '* = 只扣受試者效應之 β 之 95% CI 不含 0；正文之入選依據為再扣方法效應之 β（FDR q < 0.05）；誤差線：受試者內 95% CI；VoxelMorph（SVF）'
+      : '每點：' + SL.n + ' 位之平均；誤差線：受試者內 95% CI；虛線、β：受試者內斜率（式 ' + EQNO.fe_beta + '）；* = β 之 95% CI 不含 0（重抽 '
+        + SL.nb.toLocaleString('en-US') + ' 次）；VoxelMorph（SVF）', FOOT);
     return;
   }
   const PF = SL.pooled.fe[hemi];
@@ -331,8 +347,8 @@ function surfaceSlide(hemi, hname, appendix) {
     + ' 次，' + SL.regions.length + ' 區 FDR）；VoxelMorph（SVF）', FOOT);
 }
 if (SHOW_SURFACE) {
-  surfaceSlide('L', '左半腦', false);
-  surfaceSlide('R', '右半腦', false);
+  surfaceSlide('L', '左半腦', !SHOW_SELECTION);
+  surfaceSlide('R', '右半腦', !SHOW_SELECTION);
 }
 // 統計方法（四）（五）：多重比較、穩健方法（用於次兩頁）
 if (SHOW_STATS) {
@@ -430,10 +446,13 @@ const fFold = (v) => (v === 0 ? '0' : v < 1 ? v.toFixed(1) : Math.round(v).toLoc
 }
 
 // ═════════════════════════════════════════════ 附錄：全部區域（12-03 使用者：正文只放效果明顯之區，全部區域放最後）＝原本的各腦區 Dice、表面分區左右
-regionDiceSlide(true);
-if (SHOW_SURFACE) {
-  surfaceSlide('L', '左半腦', true);
-  surfaceSlide('R', '右半腦', true);
+// 12-04 起不挑區（SHOW_SELECTION = false）：全部區域就在正文，沒有附錄
+if (SHOW_SELECTION) {
+  regionDiceSlide(true);
+  if (SHOW_SURFACE) {
+    surfaceSlide('L', '左半腦', true);
+    surfaceSlide('R', '右半腦', true);
+  }
 }
 
 // ── 講稿.md → 每頁備忘稿。標題行「## 第 N 頁　段落 標題 <!-- key -->」，標題要是該頁投影片標題的一部分，對不上就警告
