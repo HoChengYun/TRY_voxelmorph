@@ -256,7 +256,7 @@ log\v3_freesurfer_cascade_pyramid_rcn_script.txt               當初下的指�
 |---|---|---|
 | 原版 | `v3_freesurfer_exp6` | ✅ 已帶回（0.8128），設定跟下面兩顆一字不差，不用重練 |
 | cascade | `v3_freesurfer_cascade_rcn` | 這一節（8-B）|
-| pyramid | `v3_freesurfer_pyramid` | 這一節（8-A）|
+| pyramid | `v3_freesurfer_pyramid` | 這一節（8-A）；▶ 12-04 改在 **Colab** 練（`ASD/指令_colab.md`）|
 | 合併 | `v3_freesurfer_cascade_pyramid_rcn` | 第 7 節 |
 
 - **每一格用的元件都跟合併版裡的一樣**，四格只差「有沒有 cascade、有沒有 pyramid」：
@@ -266,6 +266,7 @@ log\v3_freesurfer_cascade_pyramid_rcn_script.txt               當初下的指�
 - 其他設定同第 7 節：FreeSurfer 那組、mix_exp6 設定、500 輪、架構版 `train_arch.py`。程式不用改。
 - **順序**：等第 7 節合併版的 val、test（7-3、7-4）做完再開始，先跑 pyramid（比較快），再跑 cascade。**一次只跑一顆**。
 - ⏸ **什麼時候跑還沒定**（12-02 使用者）：合併版練完之後 AI 換朋友用，這兩顆等 AI 再空出來，或改到別台。
+- ▶ **12-04 使用者：8-A 比較重要，改在 Colab 練、不要用省顯存的跑法**（L4 22.5 GB 放得下，pyramid 實際約 9.7 GB）。操作單 `ASD/指令_colab.md`（`EXP = 'v3_freesurfer_pyramid'`；訓練、val、test 指令跟這一節相同，只是由 `ASD/colab_train.py` 排順序）。原本在 Colab 練的串 3 顆延期。下面 8-A 的 AI 指令留著當參考。
 - 先做第 1 步的 `cd`、啟動虛擬環境、`git pull`。
 
 **8-A pyramid：`v3_freesurfer_pyramid`**

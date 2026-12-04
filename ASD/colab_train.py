@@ -1,14 +1,22 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""Colab 上的 v3_freesurfer_cascade3_rcn 一條龍（操作單 ASD/指令_colab_cascade3.md，2026-12-03）。
+"""Colab 上的訓練＋評估一條龍（操作單 ASD/指令_colab.md）。12-03 寫給串 3 顆（原名 colab_cascade3.py），12-04 改成可以選實驗。
 
-    訓練（串 3 顆 VoxelMorph、--rcn，其餘同 v3_freesurfer_cascade_rcn，500 輪；要 A100 或 L4）
+    python colab_train.py --exp v3_freesurfer_pyramid                  訓練 → val 掃描 → 挑 epoch → test
+    python colab_train.py --exp v3_freesurfer_pyramid --smoke --rate 2.7
+                                                                       全尺寸試跑 20 步，印顯存、每步秒數、估時數與運算單元
+
+實驗（EXPS）：
+    v3_freesurfer_pyramid       指令_v3_skullstrip.md 8-A：由粗到細、不開 --dwp。不省顯存（12-04 使用者），要 ≥ 20 GB 的卡（L4、A100）
+    v3_freesurfer_cascade3_rcn  串 3 顆（12-03 開跑，12-04 延期）：跟 8-B v3_freesurfer_cascade_rcn 只差 --n-cascades 3；
+                                全尺寸約 25 GB，< 30 GB 的卡（L4）自動省顯存（數字一樣、比較慢）
+
+    訓練（每輪開頭存一顆 .pt 到 Drive）
     → val 掃描（每 5 輪一點、共 101 點，分兩半，各存一個 CSV）
     → 挑 val Dice 最高的 epoch → test（含 --surface）
 
-val、test 只在 T4 這類 < 20 GB 的卡上跑（2026-12-03 使用者）：推論只要約 7.6 GB，時間大多花在 CPU（Dice、Jacobian），
-放在 A100 上每小時約 5.4 個運算單元、T4 約 1.2 個。所以在 A100／L4 上練完就停下來，換 T4 再跑同一格；
-真的要在大卡上接著掃，加 --eval-here。
+val、test 只在 T4 這類 < 20 GB 的卡上跑（2026-12-03 使用者）：推論用不到大卡，時間大多花在 CPU（Dice、Jacobian），
+大卡每小時扣得多。所以在 ≥ 20 GB 的卡上練完就停下來，換 T4 再跑同一格；真的要在大卡上接著掃，加 --eval-here。
 
 斷線後重開 runtime、重跑操作單的儲存格就好：已經做完的步驟會跳過，訓練從 Drive 上最新的 .pt 接著練
 （最新那顆讀不進來就退一顆；接著練時 Adam 的狀態會重設，跟專案以前的 --resume 一樣）。
@@ -18,35 +26,54 @@ val、test 只在 T4 這類 < 20 GB 的卡上跑（2026-12-03 使用者）：推
 進度另外記在 Drive 的 log/<實驗名>_pipeline.txt。
 """
 import os
+import re
 import sys
 import csv
 import glob
 import shutil
+import argparse
 import datetime
+import statistics
 import subprocess
 
 import torch
 
-EXP = 'v3_freesurfer_cascade3_rcn'
 EPOCHS = 500
 EVAL_EVERY = 5                       # val 每 5 輪一點，同 v3_freesurfer_exp6、合併版（指令_v3_skullstrip.md 7-3）
 REPO = '/content/TRY_voxelmorph'
 DATA = '/content/data/v3_freesurfer_preprocessed'
 DRIVE = '/content/drive/MyDrive/vxm_colab'
-MD = os.path.join(DRIVE, 'models', EXP)
 LOGDIR = os.path.join(DRIVE, 'log')
 ATLAS = os.path.join(REPO, 'IXI', 'atlas_mni152_09c_v3.npz')
 ATLAS_SEG = os.path.join(DRIVE, 'atlas_mni152_09c_v3_seg_aparc+aseg.npz')    # 這個沒進 git，跟資料一起傳上 Drive
 VSCAN = '/content/vscan'             # val 掃描時把要掃的 .pt 複製到本機
+TRAIN_MIN_GB = 20                    # 訓練只在顯存 ≥ 這個的卡上跑（L4 22.5、A100）
 EVAL_MAX_GB = 20                     # val、test 只在顯存小於這個的卡上跑（T4 15 GB）；--eval-here 可以不管這條
+SMOKE_STEPS = 20
+SMOKE_DIR = '/content/smoke'          # 試跑的模型存這裡（本機，跑完刪掉）
 PY = sys.executable
 ENV = dict(os.environ, PYTHONPATH=os.path.join(REPO, 'voxelmorph-code'),
            PYTHONUNBUFFERED='1', PYTHONIOENCODING='utf-8')
 
-# 跟 v3_freesurfer_cascade_rcn（指令_v3_skullstrip.md 8-B）只差 --n-cascades 3
-TRAIN_ARGS = ['--epochs', str(EPOCHS), '--steps-per-epoch', '100', '--gpu', '0',
-              '--image-loss', 'ncc', '--lambda', '1.0', '--int-steps', '7', '--int-downsize', '1',
-              '--arch', 'cascade', '--n-cascades', '3', '--stage', 'vxm', '--rcn']
+# 共同設定 = mix_exp6（速度場、全尺寸、λ 1），500 輪 × 100 步，同 指令_v3_skullstrip.md 第 7、8 節
+COMMON = ['--epochs', str(EPOCHS), '--steps-per-epoch', '100', '--gpu', '0',
+          '--image-loss', 'ncc', '--lambda', '1.0', '--int-steps', '7', '--int-downsize', '1']
+EXPS = {
+    # 8-A：跟 run_train.py --arch pyramid 交給 train_arch.py 的參數相同（不開 --dwp）。不省顯存（12-04 使用者）
+    'v3_freesurfer_pyramid': dict(args=['--arch', 'pyramid'], ckpt_below_gb=None),
+    # 跟 8-B 只差 --n-cascades 3
+    'v3_freesurfer_cascade3_rcn': dict(args=['--arch', 'cascade', '--n-cascades', '3', '--stage', 'vxm', '--rcn'],
+                                       ckpt_below_gb=30),
+}
+
+EXP = MD = None                      # main() 依 --exp 設定
+EVAL_HERE = False
+
+
+def set_exp(name):
+    global EXP, MD
+    EXP = name
+    MD = os.path.join(DRIVE, 'models', EXP)
 
 
 def now():
@@ -76,6 +103,16 @@ def gpu_info():
     return name.strip(), float(mib) / 1024
 
 
+def train_cmd(model_dir, gb):
+    """訓練指令；省不省顯存照 EXPS 的 ckpt_below_gb（None = 不省）。"""
+    cmd = [PY, os.path.join('ASD', 'train_arch.py'), os.path.join(DATA, 'train'),
+           '--atlas', ATLAS, '--model-dir', model_dir] + COMMON + EXPS[EXP]['args']
+    below = EXPS[EXP]['ckpt_below_gb']
+    if below is not None and gb < below:
+        cmd.append('--grad-checkpoint')
+    return cmd
+
+
 def latest_ok():
     """Drive 上最新、而且讀得進來的 .pt（存到一半斷線的那顆會讀不進來）；一顆都沒有就回傳 None。"""
     for p in sorted(glob.glob(os.path.join(MD, '[0-9]' * 4 + '.pt')), reverse=True):
@@ -95,13 +132,10 @@ def train():
         say('訓練已經完成（%s 在）' % os.path.basename(final))
         return True
     gpu, gb = gpu_info()
-    if gb < 20:
-        say('[X] 分到 %s（%.0f GB），串 3 顆放不下（全尺寸約 25 GB）。換 A100 或 L4 再重跑。' % (gpu, gb))
+    if gb < TRAIN_MIN_GB:
+        say('[X] 分到 %s（%.0f GB），訓練要 ≥ %d GB 的卡。換 L4 或 A100 再重跑。' % (gpu, gb, TRAIN_MIN_GB))
         return False
-    cmd = [PY, os.path.join('ASD', 'train_arch.py'), os.path.join(DATA, 'train'),
-           '--atlas', ATLAS, '--model-dir', MD] + TRAIN_ARGS
-    if gb < 30:                                           # L4（24 GB）：省顯存模式，數字一樣、慢約 1.24 倍
-        cmd.append('--grad-checkpoint')
+    cmd = train_cmd(MD, gb)
     ep = None
     if p:
         ep = int(os.path.basename(p)[:4])
@@ -112,7 +146,7 @@ def train():
     with open(script, 'a', encoding='utf-8') as f:       # 專案慣例：每次下的指令都留紀錄
         if first:
             n_tr = len(glob.glob(os.path.join(DATA, 'train', '*.npz')))
-            f.write('# %s 訓練指令記錄（ASD/colab_cascade3.py 產生，每次開跑或接著練各記一筆）\n' % EXP)
+            f.write('# %s 訓練指令記錄（ASD/colab_train.py 產生，每次開跑或接著練各記一筆）\n' % EXP)
             f.write('# 資料: v3_freesurfer_preprocessed (train %d)\n\n' % n_tr)
         f.write('# [%s] 機器：Colab，%s（%.0f GB）；%s%s\n%s\n\n'
                 % (now(), gpu, gb, '從頭開始' if ep is None else '從第 %d 輪接著練' % ep,
@@ -127,6 +161,29 @@ def train():
         say('[X] 訓練程式結束了，但沒有 %s' % os.path.basename(final))
         return False
     say('訓練完成')
+    return True
+
+
+def smoke(rate):
+    """全尺寸試跑 SMOKE_STEPS 步（指令同正式訓練，只多 --max-steps、模型存到本機暫存）：印顯存、每步秒數、估計。"""
+    gpu, gb = gpu_info()
+    cmd = train_cmd(SMOKE_DIR, gb) + ['--max-steps', str(SMOKE_STEPS)]
+    print('%s，%s（%.1f GB）；%s' % (EXP, gpu, gb, '省顯存模式' if '--grad-checkpoint' in cmd else '一般模式（不省顯存）'),
+          flush=True)
+    out = subprocess.run(cmd, cwd=REPO, env=ENV, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                         encoding='utf-8', errors='replace').stdout       # 子程式是 PYTHONIOENCODING=utf-8 輸出
+    shutil.rmtree(SMOKE_DIR, ignore_errors=True)
+    times = [float(x) for x in re.findall(r'time: ([\d.]+) sec', out)][4:]     # 前幾步比較慢，不算
+    if len(times) < 10:
+        print(out[-3000:])                                  # 出錯了：把這段貼給我
+        return False
+    print('\n'.join(l for l in out.splitlines() if '架構' in l or '顯存' in l))
+    sec = statistics.mean(times)
+    h = sec * EPOCHS * 100 / 3600
+    print('每步 %.2f 秒 → %d 步約 %.0f 小時、約 %.0f 個運算單元（%.1f／小時）'
+          % (sec, EPOCHS * 100, h, h * rate, rate))
+    if gb < TRAIN_MIN_GB:
+        print('⚠️ 這張卡 < %d GB，正式訓練時程式會擋下來（只讓 ≥ %d GB 的卡練）' % (TRAIN_MIN_GB, TRAIN_MIN_GB))
     return True
 
 
@@ -192,16 +249,16 @@ def test(curve):
     return True
 
 
-def main():
+def pipeline():
     os.makedirs(MD, exist_ok=True)
     os.makedirs(LOGDIR, exist_ok=True)
     if not train():
         say('停在上面那一步。修好後重跑同一格會從停下的地方接著做。')
         return
     gpu, gb = gpu_info()
-    if gb >= EVAL_MAX_GB and '--eval-here' not in sys.argv[1:]:
+    if gb >= EVAL_MAX_GB and not EVAL_HERE:
         say('訓練完成，val、test 留給 T4（%s 每小時扣得多、val 又多半在等 CPU）。請「執行階段 → 中斷連線並刪除執行階段」，'
-            '改選 T4 GPU，重跑第 1、2、3、5 格；要在這張卡上直接掃，第 5 格改成加 --eval-here。' % gpu)
+            '改選 T4 GPU，重跑第 1、2、3、5、5b 格；要在這張卡上直接掃，第 5 格改成加 --eval-here。' % gpu)
         return
     curve = val_scan()
     ok = bool(curve) and test(curve)
@@ -209,5 +266,21 @@ def main():
         else '停在上面那一步。修好後重跑同一格會從停下的地方接著做。')
 
 
+def main(argv=None):
+    global EVAL_HERE
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--exp', required=True, choices=sorted(EXPS), help='要跑哪一顆')
+    ap.add_argument('--smoke', action='store_true', help='只做全尺寸試跑 %d 步、估時間與運算單元' % SMOKE_STEPS)
+    ap.add_argument('--rate', type=float, default=0.0, help='--smoke 用：Colab「資源」面板上的每小時運算單元')
+    ap.add_argument('--eval-here', action='store_true', help='在 ≥ %d GB 的卡上練完也直接掃 val、跑 test' % EVAL_MAX_GB)
+    a = ap.parse_args(argv)
+    set_exp(a.exp)
+    EVAL_HERE = a.eval_here
+    if a.smoke:
+        return 0 if smoke(a.rate) else 1
+    pipeline()
+    return 0
+
+
 if __name__ == '__main__':
-    main()
+    sys.exit(main())
