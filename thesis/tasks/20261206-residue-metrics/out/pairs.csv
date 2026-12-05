@@ -1,0 +1,7 @@
+method,region,pair,beta_loose_2tools,slope_diff_through_origin,r_loose_2tools,r_diff_through_origin,beta_strict_2tools,slope_diff_ols,r_strict_2tools,pearson_diff,spearman_diff,theil_sen_diff,intercept_diff_ols
+vxm,L superior parietal,FS − SS,-0.002076,-0.002076,-0.5786,-0.5786,-0.001752,-0.001752,-0.4431,-0.4431,-0.5100,-0.002360,-0.004060
+vxm,L superior parietal,FS − TB,-0.002201,-0.002201,-0.6716,-0.6716,-0.001216,-0.001216,-0.2640,-0.2640,-0.3766,-0.001889,-0.011576
+vxm,L superior parietal,SS − TB,-0.003303,-0.003303,-0.7150,-0.7150,-0.005815,-0.005815,-0.7123,-0.7123,-0.7387,-0.005695,0.014284
+ants,L superior parietal,FS − SS,-0.001709,-0.001709,-0.5125,-0.5125,-0.002307,-0.002307,-0.5663,-0.5663,-0.5758,-0.002564,0.007507
+ants,L superior parietal,FS − TB,-0.002254,-0.002254,-0.7276,-0.7276,-0.001596,-0.001596,-0.3753,-0.3753,-0.4149,-0.001874,-0.007725
+ants,L superior parietal,SS − TB,-0.004780,-0.004780,-0.8353,-0.8353,-0.005677,-0.005677,-0.6769,-0.6769,-0.7166,-0.005452,0.005100

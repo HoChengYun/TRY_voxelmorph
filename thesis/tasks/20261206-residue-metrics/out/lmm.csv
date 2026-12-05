@@ -1,0 +1,21 @@
+method,regions,model,beta(res or res_w),model_ci_lo,model_ci_hi,beta_between,optimizer
+vxm,L superior parietal,A 沒拆（Dice ~ 殘留）,-0.002315,-0.002644,-0.001986,nan,lbfgs，收斂
+vxm,L superior parietal,B within–between（Dice ~ 殘留_w + 殘留_b）,-0.002315,-0.002646,-0.001983,-0.002345,lbfgs，收斂
+vxm,L superior parietal,C within–between＋工具（Dice ~ 殘留_w + 殘留_b + 工具）,-0.001895,-0.002424,-0.001367,-0.002345,lbfgs，收斂
+vxm,L superior parietal,G 同 B，再加受試者隨機斜率（1 + 殘留_w | 受試者）,-0.002658,-0.005381,0.000064,-0.002367,lbfgs，沒收斂
+vxm,L superior parietal,G 同 B，再加受試者隨機斜率（1 + 殘留_w | 受試者）,-0.002864,-0.003312,-0.002415,-0.004094,powell，收斂
+vxm,表面 32 區合併,D 沒拆（Dice ~ 區 + 殘留；受試者×區 隨機截距）,-0.001097,-0.001166,-0.001029,,lbfgs，收斂
+vxm,表面 32 區合併,E within–between（Dice ~ 區 + 殘留_w + 區:殘留_b；受試者×區 隨機截距）,-0.001104,-0.001173,-0.001035,,lbfgs，收斂
+vxm,表面 32 區合併,F 同 E，隨機效應改成「受試者」＋「受試者×區」兩層,-0.001104,-0.001173,-0.001035,,lbfgs，收斂
+vxm,表面 32 區合併,H 同 F，再加受試者隨機斜率（殘留_w 的斜率每人不同）,-0.001207,-0.002121,-0.000293,,lbfgs，收斂
+vxm,表面 32 區合併,H 同 F，再加受試者隨機斜率（殘留_w 的斜率每人不同）,-0.001204,-0.001381,-0.001026,,powell，收斂
+ants,L superior parietal,A 沒拆（Dice ~ 殘留）,-0.002485,-0.002811,-0.002160,nan,lbfgs，收斂
+ants,L superior parietal,B within–between（Dice ~ 殘留_w + 殘留_b）,-0.002436,-0.002764,-0.002109,-0.005627,lbfgs，收斂
+ants,L superior parietal,C within–between＋工具（Dice ~ 殘留_w + 殘留_b + 工具）,-0.002319,-0.002814,-0.001823,-0.005627,lbfgs，收斂
+ants,L superior parietal,G 同 B，再加受試者隨機斜率（1 + 殘留_w | 受試者）,-0.003364,-0.006149,-0.000578,-0.005664,lbfgs，沒收斂
+ants,L superior parietal,G 同 B，再加受試者隨機斜率（1 + 殘留_w | 受試者）,-0.002955,-0.003418,-0.002491,-0.007251,powell，收斂
+ants,表面 32 區合併,D 沒拆（Dice ~ 區 + 殘留；受試者×區 隨機截距）,-0.001963,-0.002046,-0.001879,,lbfgs，收斂
+ants,表面 32 區合併,E within–between（Dice ~ 區 + 殘留_w + 區:殘留_b；受試者×區 隨機截距）,-0.001957,-0.002041,-0.001873,,lbfgs，收斂
+ants,表面 32 區合併,F 同 E，隨機效應改成「受試者」＋「受試者×區」兩層,-0.001957,-0.002041,-0.001873,,lbfgs，收斂
+ants,表面 32 區合併,H 同 F，再加受試者隨機斜率（殘留_w 的斜率每人不同）,-0.002023,-0.002281,-0.001764,,lbfgs，收斂
+ants,表面 32 區合併,H 同 F，再加受試者隨機斜率（殘留_w 的斜率每人不同）,-0.002022,-0.002278,-0.001767,,powell，收斂

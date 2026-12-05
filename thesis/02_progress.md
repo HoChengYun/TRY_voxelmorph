@@ -3,6 +3,7 @@
 ## 目前狀態
 - 12/9 meeting 簡報 16 頁做好了，已加 ANTs SyN 頁（`ASD/slides_src/2026-12-09_meeting/deck.pptx`），等開會
 - v3 合併版 `v3_freesurfer_cascade_pyramid_rcn` test 0.8237（原版 0.8128，131/131 位較高）；v3 三組的 ANTs SyN 都做完（`thesis/results/v3.md`）
+- 子任務 `20261206-residue-metrics` 12-06 合併：寬鬆 β ＝ rmcorr 斜率 ＝ within–between LMM 的受試者內係數；嚴格 β、r_rm、LMM 放附錄（`03`）；講解在任務資料夾的 `指標講解_白話版.md`，`文獻/統計教學.md` 等你讀完再改；正文名稱未定
 - 論文記憶架構 12-05 建好，交接改用 thesis plugin 的 `/thesis:handoff`；commit `466e7c9`、`9df7a83`、`242ea59` 未 push，這次交接改的檔還沒 commit
 
 ## 下次第一步

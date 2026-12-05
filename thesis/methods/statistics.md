@@ -19,6 +19,9 @@
   - 32 區合併成一個 β（一個檢定，事先定的）：各區的分子、分母分別加總
   - 95% CI：以受試者為單位重抽 2,000 次
   - 程式：`ASD/v3_surface_slopes.py`（VoxelMorph 與 ANTs；`region_stats()`、`pool()`）
+  - 跟常見指標的關係（2026-12-06 子任務 `thesis/tasks/20261206-residue-metrics/` 用現有 CSV 驗證）：寬鬆 β ＝ 重複量數相關（rmcorr）的斜率 ＝ within–between 線性混合模型的受試者內係數（資料平衡時完全相等）；嚴格 β ＝ 再加工具因子的雙因子固定效應模型。32 區合併 β 也是 rmcorr 斜率（「人 × 區」當重複單位），但這些單位不獨立
+  - p 值與 CI 用受試者重抽，不用 rmcorr 套件或只有隨機截距的 LMM：後兩者假設單位獨立，32 區合併的 CI 會窄成約 1/3；LMM 要加受試者隨機斜率才接近重抽
+  - 論文的放法（`03_decisions.md`，2026-12-06）：正文用寬鬆 β；嚴格 β 放附錄當穩健性檢查；r_rm 放附錄表格（解釋比例是 r_rm²，不適合跨 VoxelMorph／ANTs 比較）；LMM 放附錄一句話。正文的名稱還沒定
 - 每區殘留的算法：`ASD/v3_parcel_residue.py`（每個殘留點歸給最近的有標結構）；ANTs 版的分析 `ASD/v3_ants_residue.py`
 
 ## 挑區（多重比較）
