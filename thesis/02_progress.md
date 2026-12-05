@@ -1,10 +1,10 @@
-# 目前進度（2026-12-05）
+# 目前進度（更新：2026-12-05 20:19）
 
 ## 目前狀態
 - 12/9 meeting 簡報 16 頁做好了（`ASD/slides_src/2026-12-09_meeting/deck.pptx`，已加 ANTs SyN 頁），已 push（`1bf9d3f`）
 - v3 合併版 `v3_freesurfer_cascade_pyramid_rcn` 練完：test 0.8237（原版 `v3_freesurfer_exp6` 0.8128，131/131 位較高；`thesis/results/v3.md`）
 - v3 三組去頭殼的 ANTs SyN 都做完（12-04），分析結果在 `thesis/results/v3.md`
-- 2026-12-05 建立論文記憶架構（`CLAUDE.md` 改寫成入口、`thesis/`、`/thesis-handoff`），commit `466e7c9`（未 push）
+- 2026-12-05 建立論文記憶架構（`CLAUDE.md` 改寫成入口、`thesis/`），commit `466e7c9`、`9df7a83`（未 push）；交接改用 thesis plugin 的 `/thesis:handoff`，專案內的舊 skill 已刪
 
 ## 下次第一步
 - 看 Colab 8-A `v3_freesurfer_pyramid` 練到第幾輪：Drive `vxm_colab/models/v3_freesurfer_pyramid/` 最新的 .pt 與 `_pipeline.txt`。斷線就照 `ASD/指令_colab.md` 重跑第 1、2、3、5、5b 格（會自己從最新讀得進來的 .pt 接著練）；練完 `0500.pt` 就換 T4 掃 val、跑 test
@@ -23,5 +23,8 @@
 - 延後：SPM（11/25 p7）、wmparc 白質分區（10/29 p17「之後」）、RCN 重現 B3／B4
 - 簡報第 3 頁第 1 條仍寫「131 位皆少於另兩者」（人數寫法），要不要改成「每位皆少於另兩者」
 
+## 外包中的工作
+- 無
+
 ## 最新交接
-- 尚無（第一次執行 `/thesis-handoff` 時建立 `thesis/sessions/YYYY-MM-DD-HHMM.md`）
+- 尚無（第一次執行 `/thesis:handoff` 時建立 `thesis/sessions/YYYY-MM-DD-HHMM.md`）

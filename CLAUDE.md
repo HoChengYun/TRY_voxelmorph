@@ -35,6 +35,7 @@ TODO：還沒定（推測的版本與研究問題在 `thesis/01_research_core.md
 - `thesis/results/`：`v3.md`（主結果）、`mixed_v2.md`（舊資料總表）、`reproduction.md`、`ixi_early.md`
 - `thesis/drafts/`：論文草稿（英文＋中文對照；**不進 git**）
 - `thesis/sessions/`：每次交接的文件 `YYYY-MM-DD-HHMM.md`
+- `thesis/tasks/`：派給其他 session 的子任務，每個一個資料夾 `YYYYMMDD-名稱/`（`brief.md` 派工單、`result.md` 回報單；`/thesis:dispatch` 建立、`/thesis:merge` 收回）
 - `thesis/_archive/`：被取代的舊檔（`memory_backup.md` **不進 git**）；各舊段落搬到哪見 `thesis/_archive/README.md`
 
 **原地不搬的詳細紀錄**（thesis/ 只寫摘要，引用時註明出處）
@@ -67,6 +68,8 @@ TODO：還沒定（推測的版本與研究問題在 `thesis/01_research_core.md
   - 決定延後的事記在 `03`；近期要做的、待確認的記在 `02`
 - 原地不搬的詳細紀錄（手冊、文獻筆記等）只在原檔更新；thesis/ 寫摘要並註明出處
 - 機器的 IP、金鑰、帳號不寫進任何 repo 檔案（在筆電的 `~/.ssh/config`）
+- 指令來自 thesis plugin（跟著 Claude 帳號同步，不在 repo）：交接 `/thesis:handoff`；需要討論的平行工作 `/thesis:dispatch` → 子任務 session 做完 → `/thesis:merge`；範圍明確的小工作用內建的 `/subtask`
+- 如果這個 session 是依照 `thesis/tasks/` 底下的派工單工作，你就是子任務 session：只寫派工單允許的位置，完成後寫該任務的 `result.md`，不執行 `/thesis:handoff`
 
 ## 協作規則
 
@@ -74,7 +77,8 @@ TODO：還沒定（推測的版本與研究問題在 `thesis/01_research_core.md
 - 不可以編造文獻。引用只能來自我提供的資料，無法確認的標「待查證」。
 - 用繁體中文，術語第一次出現時附上英文。
 - 如果建議跟 `thesis/03_decisions.md` 裡已否決的選項衝突，先指出來。
-- session 結束時我會執行 `/thesis-handoff`。
+- session 結束時我會執行 `/thesis:handoff`。
+- 挑戰我的論點，不要只是附和。
 
 **改程式與檔案（約法三章，2026-10-30）**
 - 改核心程式（前處理、訓練、評估、模型、資料處理）前先用白話說要改什麼；改完逐項列出：哪個檔案、改了哪裡、為什麼
