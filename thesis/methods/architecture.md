@@ -1,0 +1,53 @@
+# 架構修改：cascade、coarse-to-fine、合併版
+
+> 原理與記號的白話說明：`文獻/cascade與pyramid原理筆記.md`、`文獻/RCN、DWP 與合併架構/index.html`。
+> 論文用架構圖：`thesis_fig/arch/out/`（fig_rcn、fig_dwp、fig_combined／_plain、fig_compose、fig_ms、fig_scale、fig_border、fig_detach、fig_ms_place、fig_ch_vxm、fig_ch_dwp）。
+> 詳細過程與數字：手冊 §25（設計與驗證）、§29（照原作補細節）、§31.13（重讀原文的逐項對照）、§31.14（合併版消融）。
+> 決定的經過：`thesis/03_decisions.md`（2026-10-06 起）。結果：`thesis/results/mixed_v2.md`、`thesis/results/v3.md`。
+
+## 原則
+
+- 不換方塊（Transformer、Mamba），一次只加一種配準專用的設計，其他設定都跟 mix_exp6 一樣（速度場、全尺寸、λ 1）
+- 改動都是「加上去的」：新檔案＋`--arch`，不給 `--arch` 就是原本的 VoxelMorph；舊模型照舊能讀
+- 新方法的第一步是照原作程式重現（`methods/reproduction.md`）；這裡的實作屬第二步（我們自己的想法）
+
+## 四種設計
+
+| 名稱 | 做法 | 參考的原作 | 程式 |
+|---|---|---|---|
+| 第 0 步：test-time recursion | 不重新訓練，同一顆模型連跑 2～3 次、位移接起來 | RCN 論文的對照實驗 | `ASD/test_multipass.py` |
+| cascade（串接） | 串 n 顆 VoxelMorph（各自的權重、一起訓練）；每顆修前一顆搬好的影像；相似度只看最後、每顆都罰平滑 | RCN（Zhao et al., ICCV 2019） | `ASD/arch.py` 的 `VxmCascade`（`--arch cascade --n-cascades N --stage vxm`） |
+| coarse-to-fine（由粗到細） | 兩張影像各自（共用權重）抽特徵；解碼器從 1/16 起每一層都輸出形變，先把移動影像的特徵 warp 過去再修；參數 0.41 M | DWP（Jian et al., WBIR 2024）；概念源自 Dual-PRNet | `ASD/arch.py` 的 `VxmPyramid`（`--arch pyramid`） |
+| 合併版 | 串兩顆、每一顆都由粗到細；參數 0.82 M | RCN × DWP | `--arch cascade --n-cascades 2 --stage pyramid` |
+
+## 照原作補的四項細節（①～④）
+
+| 編號 | 細節 | 開關 | 出處 |
+|---|---|---|---|
+| ① | 每顆輸出 ×1/n | `--rcn` | RCN 程式 |
+| ② | 串接時 warp 的邊界取邊界值（border），不補 0 | `--rcn` | RCN 程式；論文 §3.1 |
+| ③ | 合成時 δ detach（stop-gradient） | `--dwp` | DWP 程式（`vxm_pwc.py`） |
+| ④ | 粗層（1/16、1/8、1/4）也算影像項＋平滑項，權重跟解析度成比例 | `--dwp`；`--dwp-ms-stage {last, first}` 決定合併版加在哪一級 | DWP 論文 Implementation Details、`run_iter.py` |
+
+- 合併版消融（mixed_v2，手冊 §31.14）：只開 `--dwp` 會變低，原因是 ④ 放在第 2 級；改到第 1 級就回來
+- **v3 合併版用只開 `--rcn` 的設定**（2026-11-29，依事先定的挑選規則）；論文要寫「金字塔沿用 DWP 架構，訓練細節（detach、子層 loss）未採用」
+- v3 的 pyramid 格不開 `--dwp`（2026-12-02），跟合併版裡的 pyramid 同一個元件
+
+## v3 的 2 × 2
+
+| 格 | 實驗名 | 指令 | 狀態（12-05） |
+|---|---|---|---|
+| 原版 | `v3_freesurfer_exp6` | `voxelmorph-code/scripts/torch/train.py`，mix_exp6 設定 | ✅ test 0.8128 |
+| pyramid | `v3_freesurfer_pyramid` | `--arch pyramid`（不開 `--dwp`） | Colab 練（8-A），狀態待確認 |
+| cascade | `v3_freesurfer_cascade_rcn` | `--arch cascade --stage vxm --rcn` | 沒有機器（8-B） |
+| 合併版 | `v3_freesurfer_cascade_pyramid_rcn` | `--arch cascade --n-cascades 2 --stage pyramid --rcn` | ✅ test 0.8237 |
+
+另外：串 3 顆 `v3_freesurfer_cascade3_rcn`（`--n-cascades 3 --stage vxm --rcn`，參數 904,233）12-03 在 Colab 開跑、12-04 延期。
+
+## 驗證程式
+
+- `ASD/verify_cascade.py`：串 1 顆 = VxmDense、串 2 顆 = 第 0 步連跑兩次、存讀一致、舊模型照舊
+- `ASD/verify_pyramid.py`：一開始幾乎不動、平移測試、存讀一致；第 5～8 項驗合併版
+- `ASD/verify_rcn_dwp.py`：`--rcn`、`--dwp` 改前改後舊模型逐 voxel 相同、×1/n、detach、border、各層總形變
+- `ASD/analyze_combo_ablation.py`：合併版拆兩級（第 1 級後／兩級後 Dice、各級各層位移）
+- 顯存：`--grad-checkpoint` 數字一樣、顯存約一半、慢約 1.24 倍
