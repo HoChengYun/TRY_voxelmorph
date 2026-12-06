@@ -1,8 +1,9 @@
-# Colab：訓練＋評估（v3 FreeSurfer 組；現在跑 8-A `v3_freesurfer_pyramid`）
+# Colab：訓練＋評估（v3 FreeSurfer 組；現在跑 8-B `v3_freesurfer_cascade_rcn`）
 
 > 2026-12-03 寫，原本給串 3 顆 `v3_freesurfer_cascade3_rcn`（舊檔名 `指令_colab_cascade3.md`、`colab_cascade3.py`）。
 > 🔴 **12-04 使用者：串 3 顆先延期，改練 8-A `v3_freesurfer_pyramid`（比較重要），不要用省顯存的跑法。**
 > 程式改成可以選實驗（`ASD/colab_train.py --exp 名字`），這份操作單在第 1 格改 `EXP` 就能換。
+> 🔴 **12-06 使用者：8-A pyramid 練完（val 帶回筆電掃），8-B `v3_freesurfer_cascade_rcn` 也上 Colab 練。不省顯存，改成限制 PyTorch 最多預留 90% 顯存**（`PYTORCH_CUDA_ALLOC_CONF=per_process_memory_fraction:0.9`，程式自己設，只在訓練時；同 AI 上 mix_cascade 的做法，手冊 §23.7）。
 > 使用者 12-03 確認：受試者 MRI 可以放 Google Drive／Colab；資料用 v3 FreeSurfer 組、500 輪。
 
 **程式**：訓練、評估都直接用 repo 裡現成的 `ASD/train_arch.py`、`ASD/test_dice.py`，**沒改**。
@@ -15,19 +16,21 @@
 
 | `EXP`（第 1 格）| 是什麼 | 參數 | 顯存（全尺寸訓練）| 狀態 |
 |---|---|---|---|---|
-| **`v3_freesurfer_pyramid`** | `指令_v3_skullstrip.md` 8-A：`--arch pyramid`，**不開 `--dwp`**（跟合併版裡的 pyramid 同一個元件）| 408,127 | 實際約 9.7 GB、預留約 16.7 GB（`指令_mix_pyramid.md`）→ L4（22.5 GB）**不用省顯存** | ▶ 12-04 要開跑 |
+| **`v3_freesurfer_pyramid`** | `指令_v3_skullstrip.md` 8-A：`--arch pyramid`，**不開 `--dwp`**（跟合併版裡的 pyramid 同一個元件）| 408,127 | 實際約 9.7 GB、預留約 16.7 GB（`指令_mix_pyramid.md`）→ L4（22.5 GB）**不用省顯存** | ✅ 12-04～12-05 在 L4 練完（每步約 3.25 秒）；val 12-06 在筆電掃 |
+| **`v3_freesurfer_cascade_rcn`** | `指令_v3_skullstrip.md` 8-B：串 2 顆（`--arch cascade --n-cascades 2 --stage vxm --rcn`）| 602,822 | 實際約 16.9 GB、不限制時預留約 23.5 GB（手冊 §25.2，AI 上量的）→ L4（22.5 GB）**不省顯存、限制預留 90%（約 20.2 GB）** | ▶ 12-06 要開跑 |
 | `v3_freesurfer_cascade3_rcn` | 串 3 顆：跟 8-B `v3_freesurfer_cascade_rcn` 只差 `--n-cascades 3`（`--stage vxm --rcn`）| 904,233 | 約 25 GB → L4 自動省顯存（實測實際 8.96 GB、預留 17.46 GB，每步 5.9 秒）| ⏸ 12-03 12:33 在 L4 開跑，12-04 延期；Drive 上的 `.pt` 留著，之後第 1 格改回這個名字就從最新那顆接著練 |
 
-兩顆的共同設定 = mix_exp6（速度場、局部 NCC、λ 1、`--int-steps 7 --int-downsize 1`）、500 輪 × 100 步，跟 `v3_freesurfer_exp6`、合併版 `v3_freesurfer_cascade_pyramid_rcn` 相同。
-pyramid 的指令跟 8-A（`run_train.py --arch pyramid` 交給 `train_arch.py` 的參數）逐項相同（12-04 筆電核對）。
+三顆的共同設定 = mix_exp6（速度場、局部 NCC、λ 1、`--int-steps 7 --int-downsize 1`）、500 輪 × 100 步，跟 `v3_freesurfer_exp6`、合併版 `v3_freesurfer_cascade_pyramid_rcn` 相同。
+pyramid 的指令跟 8-A（`run_train.py --arch pyramid` 交給 `train_arch.py` 的參數）逐項相同（12-04 筆電核對）；cascade_rcn 的指令跟 8-B（`--arch cascade --n-cascades 2 --stage vxm --rcn`）逐項相同（12-06 筆電核對）。
 
 **筆電驗證過**：
 - 12-03（串 3 顆）：小尺寸試跑、接著練、`load_model()` 讀回推論都正常；全尺寸推論顯存實際 4.44 GB、預留 7.64 GB，每位 CPU 那段約 1.3 秒；val、test 各 2 位跑完整個流程，沒訓練的模型 Dice 跟 `v3_freesurfer_exp6` 的 affine 起點逐位相同。
 - 12-04（改成可選實驗後，`v3_freesurfer_pyramid`）：見最後「12-04 筆電測試」。
+- 12-06（加 `v3_freesurfer_cascade_rcn`）：印出的訓練指令跟 8-B 相同；`PYTORCH_CUDA_ALLOC_CONF` 只傳給這顆的訓練與試跑，pyramid、串 3 顆、val、test 都不帶。🔴 **Colab 上的 PyTorch 認不認得 `per_process_memory_fraction` 沒查過**（手冊：2.10 認得、2.5.1 不認得、設了會報錯），第 4 格試跑就會知道。
 
 ---
 
-## 0. 先知道的事（以 `v3_freesurfer_pyramid` 為準）
+## 0. 先知道的事（以 `v3_freesurfer_pyramid` 為準；cascade_rcn 的數字見表下）
 
 | | |
 |---|---|
@@ -39,6 +42,11 @@ pyramid 的指令跟 8-A（`run_train.py --arch pyramid` 交給 `train_arch.py` 
 | 🔴 練完的時候 | 大卡練完會停下來；第 5b 格預設會把執行階段關掉。沒關的話**閒著也照扣**，要手動「中斷連線並刪除執行階段」 |
 | Drive 空間 | 資料 10.4 GB（12-03 已上傳）＋每輪一顆 `.pt`（約 1.6 MB × 501 ≈ 0.8 GB）＋串 3 顆已經存的 `.pt` |
 | 斷線 | 每輪開頭存一顆 `.pt`，最多損失 1 輪（約 4 分鐘）。重開後重跑第 1、2、3、5、5b 格就好。🔴 只跑第 5 格會被當成閒置收走，一定要接著跑 5b；瀏覽器分頁開著、筆電不要睡著（插電時睡眠設「永不」）|
+
+**`v3_freesurfer_cascade_rcn` 不一樣的地方**（粗估，以第 4 格量到的為準）：
+- 訓練多久：AI 上 `mix_cascade_rcn` 每步 3.57 秒；pyramid 在 L4 實測比 AI 的估計慢約 1.5 倍 → 猜 L4 每步 **4.5～5.5 秒**、5 萬步約 **60～75 小時**，要接 2～3 次（一次最長約 24 小時）。
+- 運算單元：L4 約 2.7／小時 → 約 **160～200 個**。🔴 第 4 格算出來 **超過約 250 個**就先不要開跑，跟我說。
+- val：可以照 pyramid 的做法把 `.pt` 全部帶回筆電掃（筆電 8 GB 放得下推論；pyramid 掃 101 點約 7.5 小時），就不用換 T4。
 
 ⚠️ A100、L4 預設用 TF32 算卷積，TITAN RTX 沒有，數字不會跟 AI 逐位相同；跟換隨機起點同一個等級（rep2 重練差 0.0006），跟別顆差 0.001 左右不當真。
 
@@ -87,7 +95,7 @@ Drive 上擺成這樣：
 **第 1 格：選實驗、掛 Drive、看分到哪張卡**
 
 ```python
-EXP = 'v3_freesurfer_pyramid'       # ← 要跑哪一顆（見上面「實驗」的表）
+EXP = 'v3_freesurfer_cascade_rcn'   # ← 要跑哪一顆（見上面「實驗」的表）
 import os; os.environ['EXP'] = EXP  # 第 3 格（bash）會用到
 from google.colab import drive
 drive.mount('/content/drive')
@@ -137,6 +145,13 @@ RATE = 2.7      # ← 改成「資源」面板上的每小時運算單元
 - 顯存峰值的「實際用到」約 9.7 GB，小於卡的容量。
 - 🔴 運算單元超過約 **150** 個就先停，跟我說。
 - 印出一大段英文錯誤訊息：整段貼給我。
+
+確認（`v3_freesurfer_cascade_rcn`）：
+- 第一行寫「**一般模式（不省顯存）；PYTORCH_CUDA_ALLOC_CONF=per_process_memory_fraction:0.9**」。
+- `架構` 那一行是「**串 2 顆 VoxelMorph（RCN）；照 RCN 原作：每顆輸出乘 1/2、串接的 warp 取邊界值，共 602822 個參數**」、「**1061** 位訓練資料」、影像 **192x224x192**；**沒有**「省顯存模式」。
+- 顯存峰值：「實際用到」約 16.9 GB、「PyTorch 預留」**不超過約 20.2 GB**。
+- 🔴 印出一大段英文錯誤訊息：整段貼給我，**不要自己改設定**。常見兩種：`out of memory`（放不下）、跟 `PYTORCH_CUDA_ALLOC_CONF` 或 `per_process_memory_fraction` 有關的錯（Colab 的 PyTorch 不認得這個設定）。
+- 🔴 運算單元超過約 **250** 個就先停，跟我說。
 
 ---
 
@@ -254,7 +269,8 @@ vxm_colab/log/<EXP>*.txt                    訓練 log、指令紀錄、評估 l
 
 - Drive 上其他的 `.pt` 先不要刪，之後可能要拆各層看。
 - `v3_freesurfer_pyramid` 帶回來之後，我在筆電這邊跟 `v3_freesurfer_exp6`（0.8128）、合併版 `v3_freesurfer_cascade_pyramid_rcn`（0.8237）比（2 × 2 的「只有 pyramid」那格）。
-- 運算單元有剩的話：8-B `v3_freesurfer_cascade_rcn`（串 2 顆，約 1.6 倍時間）或串 3 顆接著練，都要先在 `colab_train.py` 的 `EXPS` 加名字（串 3 顆已經有），先跟我說。
+- `v3_freesurfer_cascade_rcn` 帶回來之後一樣跟 `v3_freesurfer_exp6`、合併版比（2 × 2 的「只有 cascade」那格）。
+- 運算單元有剩的話：串 3 顆接著練（`EXPS` 已經有），先跟我說。
 
 ---
 

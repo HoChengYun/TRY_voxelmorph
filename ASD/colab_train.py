@@ -10,6 +10,9 @@
     v3_freesurfer_pyramid       指令_v3_skullstrip.md 8-A：由粗到細、不開 --dwp。不省顯存（12-04 使用者），要 ≥ 20 GB 的卡（L4、A100）
     v3_freesurfer_cascade3_rcn  串 3 顆（12-03 開跑，12-04 延期）：跟 8-B v3_freesurfer_cascade_rcn 只差 --n-cascades 3；
                                 全尺寸約 25 GB，< 30 GB 的卡（L4）自動省顯存（數字一樣、比較慢）
+    v3_freesurfer_cascade_rcn   指令_v3_skullstrip.md 8-B：串 2 顆（--stage vxm --rcn）。不省顯存，訓練時限制 PyTorch 最多預留
+                                90% 顯存（PYTORCH_CUDA_ALLOC_CONF，12-06 使用者）：實際約 16.9 GB、不限制時想預留約 23.5 GB（手冊 §25），
+                                L4 只有 22.5 GB。只管記憶體、不改計算（手冊 §23.7）
 
     訓練（每輪開頭存一顆 .pt 到 Drive）
     → val 掃描（每 5 輪一點、共 101 點，分兩半，各存一個 CSV）
@@ -69,6 +72,10 @@ EXPS = {
     # 跟 8-B 只差 --n-cascades 3
     'v3_freesurfer_cascade3_rcn': dict(args=['--arch', 'cascade', '--n-cascades', '3', '--stage', 'vxm', '--rcn'],
                                        ckpt_below_gb=30),
+    # 8-B：跟 指令_v3_skullstrip.md 8-B（run_train.py --arch cascade --n-cascades 2 --stage vxm --rcn）交給 train_arch.py 的參數相同。
+    # alloc_conf：訓練（含 --smoke）時設給子程式的 PYTORCH_CUDA_ALLOC_CONF；val、test 不設
+    'v3_freesurfer_cascade_rcn': dict(args=['--arch', 'cascade', '--n-cascades', '2', '--stage', 'vxm', '--rcn'],
+                                      ckpt_below_gb=None, alloc_conf='per_process_memory_fraction:0.9'),
 }
 
 EXP = MD = None                      # main() 依 --exp 設定
@@ -106,7 +113,13 @@ def sync_log(local, log, upto=None):
         print('[!] log 複製到 Drive 失敗（%s），下一次再試' % e, flush=True)
 
 
-def run(cmd, log):
+def train_env():
+    """訓練子程式的環境變數：EXPS 有 alloc_conf 就多設 PYTORCH_CUDA_ALLOC_CONF（只管記憶體，不改計算）。"""
+    conf = EXPS[EXP].get('alloc_conf')
+    return dict(ENV, PYTORCH_CUDA_ALLOC_CONF=conf) if conf else ENV
+
+
+def run(cmd, log, env=None):
     """跑一個指令，輸出附加到 log（Drive 上），回傳 return code。
 
     2026-12-06 改：v3_freesurfer_pyramid 第 1～261 輪的訓練 log 不見了（.pt、_pipeline.txt 每次寫完就關，都還在）。
@@ -127,7 +140,7 @@ def run(cmd, log):
         with open(local, 'a', encoding='utf-8') as f:
             f.write('\n# [%s] %s\n' % (now(), ' '.join(cmd)))
             f.flush()
-            p = subprocess.Popen(cmd, cwd=REPO, env=ENV, stdout=f, stderr=subprocess.STDOUT)
+            p = subprocess.Popen(cmd, cwd=REPO, env=env or ENV, stdout=f, stderr=subprocess.STDOUT)
             scan = os.path.getsize(local)              # 從這裡往後找「每輪最後一步」那行
             by_epoch = False                           # 看到過那行 = 這是訓練，改成每輪同步
             last = time.time()
@@ -209,6 +222,8 @@ def train():
         ep = int(os.path.basename(p)[:4])
         cmd += ['--load-model', p, '--initial-epoch', str(ep)]
 
+    env = train_env()
+    conf = EXPS[EXP].get('alloc_conf')
     script = os.path.join(LOGDIR, EXP + '_script.txt')
     first = not os.path.exists(script)
     with open(script, 'a', encoding='utf-8') as f:       # 專案慣例：每次下的指令都留紀錄
@@ -218,10 +233,11 @@ def train():
             f.write('# 資料: v3_freesurfer_preprocessed (train %d)\n\n' % n_tr)
         f.write('# [%s] 機器：Colab，%s（%.0f GB）；%s%s\n%s\n\n'
                 % (now(), gpu, gb, '從頭開始' if ep is None else '從第 %d 輪接著練' % ep,
-                   '；省顯存模式' if '--grad-checkpoint' in cmd else '', ' '.join(cmd)))
+                   '；省顯存模式' if '--grad-checkpoint' in cmd else '',
+                   ('PYTORCH_CUDA_ALLOC_CONF=%s ' % conf if conf else '') + ' '.join(cmd)))
     say('開始訓練：%s，%s（%s）' % (gpu, '從頭開始' if ep is None else '從第 %d 輪接著練' % ep,
                                  '省顯存模式' if '--grad-checkpoint' in cmd else '一般模式'))
-    rc = run(cmd, os.path.join(LOGDIR, EXP + '.txt'))
+    rc = run(cmd, os.path.join(LOGDIR, EXP + '.txt'), env)
     if rc != 0:
         say('[X] 訓練停了（return code %d），看 log/%s.txt 最後幾行' % (rc, EXP))
         return False
@@ -236,9 +252,11 @@ def smoke(rate):
     """全尺寸試跑 SMOKE_STEPS 步（指令同正式訓練，只多 --max-steps、模型存到本機暫存）：印顯存、每步秒數、估計。"""
     gpu, gb = gpu_info()
     cmd = train_cmd(SMOKE_DIR, gb) + ['--max-steps', str(SMOKE_STEPS)]
-    print('%s，%s（%.1f GB）；%s' % (EXP, gpu, gb, '省顯存模式' if '--grad-checkpoint' in cmd else '一般模式（不省顯存）'),
+    env, conf = train_env(), EXPS[EXP].get('alloc_conf')
+    print('%s，%s（%.1f GB）；%s%s' % (EXP, gpu, gb, '省顯存模式' if '--grad-checkpoint' in cmd else '一般模式（不省顯存）',
+                                    '；PYTORCH_CUDA_ALLOC_CONF=%s' % conf if conf else ''),
           flush=True)
-    out = subprocess.run(cmd, cwd=REPO, env=ENV, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    out = subprocess.run(cmd, cwd=REPO, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                          encoding='utf-8', errors='replace').stdout       # 子程式是 PYTHONIOENCODING=utf-8 輸出
     shutil.rmtree(SMOKE_DIR, ignore_errors=True)
     times = [float(x) for x in re.findall(r'time: ([\d.]+) sec', out)][4:]     # 前幾步比較慢，不算
