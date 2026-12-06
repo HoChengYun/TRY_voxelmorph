@@ -35,6 +35,7 @@ import argparse
 import datetime
 import statistics
 import subprocess
+import time
 
 import torch
 
@@ -47,6 +48,10 @@ LOGDIR = os.path.join(DRIVE, 'log')
 ATLAS = os.path.join(REPO, 'IXI', 'atlas_mni152_09c_v3.npz')
 ATLAS_SEG = os.path.join(DRIVE, 'atlas_mni152_09c_v3_seg_aparc+aseg.npz')    # 這個沒進 git，跟資料一起傳上 Drive
 VSCAN = '/content/vscan'             # val 掃描時把要掃的 .pt 複製到本機
+LOCAL_LOGDIR = '/content/logs'       # 子程式的輸出先寫這裡（本機），再複製到 Drive 的 LOGDIR（見 run()）
+LOG_SYNC_SEC = 60                    # val、test 這類沒有「輪」的輸出，每幾秒同步一次
+POLL_SEC = 5                         # 每幾秒看一次有沒有新的輸出
+EPOCH_END = re.compile(rb'step: (\d+)/\1\b[^\n]*\n')     # train_arch.py 每輪最後一步那行（step: 100/100 ...）
 TRAIN_MIN_GB = 20                    # 訓練只在顯存 ≥ 這個的卡上跑（L4 22.5、A100）
 EVAL_MAX_GB = 20                     # val、test 只在顯存小於這個的卡上跑（T4 15 GB）；--eval-here 可以不管這條
 SMOKE_STEPS = 20
@@ -87,12 +92,75 @@ def say(msg):
         f.write(line + '\n')
 
 
+def sync_log(local, log, upto=None):
+    """本機的 log 複製到 Drive（整份，或只到前 upto 個 byte）：先寫 .tmp 再改名，寫完就關檔（Drive 關檔才確實上傳）。
+    失敗只警告、不中斷。"""
+    tmp = log + '.tmp'
+    try:
+        with open(local, 'rb') as src:
+            data = src.read() if upto is None else src.read(upto)
+        with open(tmp, 'wb') as dst:
+            dst.write(data)
+        os.replace(tmp, log)
+    except OSError as e:
+        print('[!] log 複製到 Drive 失敗（%s），下一次再試' % e, flush=True)
+
+
 def run(cmd, log):
-    """跑一個指令，輸出附加到 log（Drive 上），回傳 return code。"""
-    with open(log, 'a', encoding='utf-8') as f:
-        f.write('\n# [%s] %s\n' % (now(), ' '.join(cmd)))
-        f.flush()
-        return subprocess.run(cmd, cwd=REPO, env=ENV, stdout=f, stderr=subprocess.STDOUT).returncode
+    """跑一個指令，輸出附加到 log（Drive 上），回傳 return code。
+
+    2026-12-06 改：v3_freesurfer_pyramid 第 1～261 輪的訓練 log 不見了（.pt、_pipeline.txt 每次寫完就關，都還在）。
+    推測（沒驗證）：以前直接開著 Drive 上的 log 一路寫到程式結束，執行階段被收走時這個一直沒關的檔沒有上傳。
+    現在先寫在本機 LOCAL_LOGDIR，再複製到 Drive：
+      - 訓練：每輪最後一步那行一出現，就同步到那行為止（12-06 使用者）。train_arch.py 每輪開頭才存 .pt，
+        斷線後接著練會從那輪重做，所以 Drive 上只留完整的輪、不會有重做那輪的半截重複
+      - 沒有「輪」的輸出（val、test）：每 LOG_SYNC_SEC 秒整份同步
+      - 結束（含出錯、按停止）時整份同步一次
+    """
+    os.makedirs(LOCAL_LOGDIR, exist_ok=True)
+    local = os.path.join(LOCAL_LOGDIR, os.path.basename(log))
+    if os.path.exists(log):
+        shutil.copyfile(log, local)                    # 接著 Drive 上前幾次的內容寫
+    elif os.path.exists(local):
+        os.remove(local)
+    try:
+        with open(local, 'a', encoding='utf-8') as f:
+            f.write('\n# [%s] %s\n' % (now(), ' '.join(cmd)))
+            f.flush()
+            p = subprocess.Popen(cmd, cwd=REPO, env=ENV, stdout=f, stderr=subprocess.STDOUT)
+            scan = os.path.getsize(local)              # 從這裡往後找「每輪最後一步」那行
+            by_epoch = False                           # 看到過那行 = 這是訓練，改成每輪同步
+            last = time.time()
+            try:
+                while True:
+                    try:
+                        rc = p.wait(timeout=POLL_SEC)
+                        break
+                    except subprocess.TimeoutExpired:
+                        pass
+                    with open(local, 'rb') as r:
+                        r.seek(scan)
+                        new = r.read()
+                    m = None
+                    for m in EPOCH_END.finditer(new):  # 取最後一個
+                        pass
+                    if m:
+                        by_epoch = True
+                        scan += m.end()
+                        sync_log(local, log, scan)
+                        last = time.time()
+                    else:
+                        scan = max(scan, scan + len(new) - 256)    # 只留尾巴，接住被切成兩半的那行
+                        if not by_epoch and time.time() - last >= LOG_SYNC_SEC:
+                            sync_log(local, log)
+                            last = time.time()
+            except BaseException:                      # 使用者按停止：子程式一起停，不留在背景跑
+                p.kill()
+                p.wait()
+                raise
+    finally:
+        sync_log(local, log)
+    return rc
 
 
 def gpu_info():
