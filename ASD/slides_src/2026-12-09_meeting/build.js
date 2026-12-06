@@ -105,7 +105,11 @@ if (SHOW_STATS) EQ_ORDER.push('bh', 'q', 'spearman', 'theilsen');
 const EQNO = Object.fromEntries(EQ_ORDER.map((k, i) => [k, i + 1]));
 if (SHOW_STATS && (EQNO.ws_ci !== 2 || EQNO.bh !== 8)) throw new Error('圖上寫的式編號（2、8）跟 EQNO 對不上');
 let EQN = 0;
-function eqRow(s, names, y, rowH) {
+// 12-06 使用者：統計方法頁的公式「進場沒有說是從哪裡來的觀念」→ 每式下方加一行小字「來源」（從哪個熟悉的公式變來）。
+//   SHOW_EQ_SRC = false 就回到 12-04 的版面（圖高 3.15、無來源列）
+const SHOW_EQ_SRC = true;
+const EQ_SRC_H = 0.5;
+function eqRow(s, names, y, rowH, src) {
   // 同一列放 2～3 式：編號 (n) 緊跟在各自的方程式右邊（放在欄的最右邊會貼著下一式的開頭，看起來像下一式的標號）；
   // 每欄＝方程式寬＋編號 0.85 吋，剩下的平均分給各欄當間距
   const sz = names.map((name) => {
@@ -124,16 +128,24 @@ function eqRow(s, names, y, rowH) {
     if (EQNO[name] !== EQN) throw new Error('方程式編號對不上：' + name + ' 應為 (' + EQNO[name] + ')，實際 (' + EQN + ')');
     s.addImage({ path: p, x: xc, y: y + (rowH - h) / 2, w, h, altText: name });
     txt(s, '(' + EQN + ')', { x: xc + w + 0.25, y: y + rowH / 2 - 0.17, w: NUMW - 0.25, h: 0.34, fontFace: F.SERIF, fontSize: 16, valign: 'middle' });
+    if (src && src[i]) {
+      // 來源列：寬度＝這一欄（最後一欄到內容右緣）
+      const cw = i === names.length - 1 ? M + CW - xc : w + NUMW + extra - 0.2;
+      txt(s, '式 ' + EQN + ' 來源：' + src[i], { x: xc, y: y + rowH + 0.02, w: cw, h: EQ_SRC_H, fontSize: 11, color: C.MUTED });
+    }
     xc += w + NUMW + extra;
   });
 }
 const SD = JSON.parse(fs.readFileSync(CH('1209_stat_demo.json'), 'utf8'));
 const mn = (x, d) => x.toFixed(d).replace('-', '−');
 const STAT_BUL = { x: M, y: 5.55, w: CW, h: 1.35, fontSize: 13, paraSpaceAfter: 3 };
-function statSlide(sub, title, img, alt, eqs, items, foot) {
+function statSlide(sub, title, img, alt, eqs, items, foot, src) {
   const s = base('統計方法' + sub, title);
-  fitImage(s, CH(img), M, 1.38, CW, 3.15, alt);
-  eqRow(s, eqs, 4.62, 0.8);
+  const useSrc = SHOW_EQ_SRC && src;
+  // 有來源列時圖縮矮，讓出 EQ_SRC_H；條列位置不變（STAT_BUL.y = 5.55）
+  const imgH = useSrc ? 3.15 - EQ_SRC_H + 0.07 : 3.15;
+  fitImage(s, CH(img), M, 1.38, CW, imgH, alt);
+  eqRow(s, eqs, 1.38 + imgH + 0.09, 0.8, useSrc ? src : null);
   if (items !== null) bullets(s, items, STAT_BUL);     // null：條列、頁尾等之後的頁建好再補（受試者內比較那頁要寫表面分區的頁碼）
   if (foot !== null) txt(s, foot, FOOT);
   return s;
@@ -160,7 +172,10 @@ const SURF_PAGES = [];
 if (SHOW_STATS || SHOW_STAT_WITHIN) {
   const o = SD.within, n = SD.n;
   WS_SLIDE = statSlide(SHOW_STATS ? '（一）受試者內比較' : '：受試者內比較','受試者內比較：受試者間差異遠大於方法間差異，須先扣除', '1209_stat_within.png',
-    'L superior parietal 之 Dice：(a) 原始值與一般 95% CI；(b) 扣除各受試者平均後與受試者內 95% CI', ['ws_norm', 'ws_ci'], null, null);
+    'L superior parietal 之 Dice：(a) 原始值與一般 95% CI；(b) 扣除各受試者平均後與受試者內 95% CI', ['ws_norm', 'ws_ci'], null, null, [
+      '每位減去自身三種方法之平均，再加回總平均 → 消去受試者間差異，總平均不變',
+      '一般平均數之 t 信賴區間（平均 ± t × SD／√n），套用於式 1 之值；√(k/(k−1)) 補回扣除平均所減少之變異',
+    ]);
   WS_PAGE = page;
   // 條列與頁尾等表面分區建好再補（第三條要寫那兩頁的頁碼）
   WS_FINISH = (sp) => {
@@ -406,7 +421,11 @@ if (SHOW_STATS || SHOW_STAT_BETA) {
       'β 僅由同一受試者換方法之變化估計；式 ' + E.fe_model + ' 之受試者效應（腦形、年齡、萎縮等）已扣除',
       '(b) 95% CI：以受試者為單位可重複抽取 ' + n + ' 位，重算 ' + o.nb.toLocaleString('en-US') + ' 次，取第 2.5 與 97.5 百分位',
       '表面 ' + o.n_regions + ' 區合併為單一 β（式 ' + E.fe_pool + '：各區式 ' + E.fe_beta + ' 之分子、分母分別加總）：僅一次檢定，避免多重比較',
-    ], 'y：第 j 區之 Dice；r：第 j 區旁之殘留體積（cm³）；s：受試者，t：去頭殼方法；a：受試者效應（每位一個）；ε：誤差；(a) 為虛構數值；(b) 為 VoxelMorph（SVF），test ' + n + ' 位');
+    ], 'y：第 j 區之 Dice；r：第 j 區旁之殘留體積（cm³）；s：受試者，t：去頭殼方法；a：受試者效應（每位一個）；ε：誤差；(a) 為虛構數值；(b) 為 VoxelMorph（SVF），test ' + n + ' 位', [
+      '一般線性迴歸 y = β₀ + βr + ε；共同截距 β₀ 改為每位受試者一個截距 a',
+      '最小平方法之斜率 Σ(r − 平均)(y − 平均)／Σ(r − 平均)²；平均改為各受試者自身之平均',
+      '各區分子、分母分別加總 ＝ 各區 β 以 D 加權平均（殘留變化大之區權重較大）',
+    ]);
 }
 // 老師（11/25 口頭，12-02 轉述）：研究更好的方法改善 11/25 p10、p11（連線圖＋數人數）→ ASD/v3_surface_slopes.py（1209_surface_slopes.json、1209_surface_tools_L／R.png）
 // 同 p10、p11 之版面（每區一格），131 條連線改成三種方法各一點＋受試者內 95% CI＋受試者內斜率 β（只扣受試者效應）

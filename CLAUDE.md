@@ -31,7 +31,7 @@ TODO：還沒定（推測的版本與研究問題在 `thesis/01_research_core.md
 - `thesis/05_glossary.md`：術語中英對照、操作型定義、資料版本（「v3」有兩個意思）、程式綽號
 - `thesis/06_style_guide.md`：論文、簡報、圖、數學記號、筆記的寫法規則
 - `thesis/literature/`：`_synthesis.md`（文獻地圖）＋單篇筆記 `作者年份_關鍵字.md`
-- `thesis/methods/`：`data.md`、`environment.md`（機器、操作單、踩過的坑）、`code_map.md`（程式在哪）、`training.md`、`architecture.md`、`evaluation.md`、`statistics.md`、`reproduction.md`
+- `thesis/methods/`：`data.md`、`environment.md`（機器、操作單、踩過的坑）、`code_map.md`（程式在哪）、`training.md`、`architecture.md`、`evaluation.md`、`statistics.md`、`residue_methods.md`（去頭殼殘留分析方法總覽：狀態、可發揮處）、`reproduction.md`
 - `thesis/results/`：`v3.md`（主結果）、`mixed_v2.md`（舊資料總表）、`reproduction.md`、`ixi_early.md`
 - `thesis/drafts/`：論文草稿（英文＋中文對照；**不進 git**）
 - `thesis/sessions/`：每次交接的文件 `YYYY-MM-DD-HHMM.md`
