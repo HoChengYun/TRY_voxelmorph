@@ -7,6 +7,11 @@
 > - 統計教學 ＝ `文獻/統計教學.md`
 > - 白話版 ＝ `thesis/tasks/20261206-residue-metrics/指標講解_白話版.md`（A、B 兩人的例子，七步）
 > - 指標講解 ＝ 同資料夾 `指標講解.md`（熟統計的版本、真實數字並排）
+>
+> 每張卡片的「**圖**」是做過的相關圖，點了直接開（12-06 加）：
+> - `models\` 底下的圖**不進 git**，只有這台筆電打得開；`deck_charts\` 是簡報用圖，`skullstrip_check\` 是分析程式直接輸出的圖
+> - pN ＝ 12/9 簡報第 N 頁；「11/25」「11/11」是那次簡報用過的圖；論文候選圖的編號（M03、S04…）見 `thesis_fig/candidates/README.md`
+> - 已經不用的圖集中在 G 底下的〈退場方法的圖〉
 
 ---
 
@@ -71,6 +76,12 @@
 - **關鍵數字**：L superior parietal 人跟人的 SD 0.053，同一人換工具只有 0.016
 - **還能發揮**：論文用一段交代「為什麼要建 v3」，舉 mixed_v2 時期人跟人比被起點效應、腦體積干擾的例子（見 G）
 - **忘記時看**：統計教學 §0
+- **圖**：
+  - [1209_stat_within.png](../../models/deck_charts/1209_stat_within.png)：p2，人跟人的差 vs 同一人換工具的差
+  - [1111_p1_design.png](../../models/deck_charts/1111_p1_design.png)：11/11，三組的實驗設計
+  - [1111_p1_pipeline.png](../../models/deck_charts/1111_p1_pipeline.png)：11/11，三種去頭殼的逐步處理（論文候選 M01）
+  - [1111_p1_masks.png](../../models/deck_charts/1111_p1_masks.png)：11/11、11/25，三種遮罩疊在同一張 orig.mgz（M02）
+  - [1111_p1_labels.png](../../models/deck_charts/1111_p1_labels.png)：11/11，FreeSurfer 標籤檔
 
 ### A2　殘留定義與每區殘留量
 
@@ -78,6 +89,14 @@
 - **關鍵數字**：殘留中位數 FreeSurfer 440、SynthStrip 354、tigerbx 197 cm³；tigerbx 131 位都最少。表面 32 區每區平均 9.5／7.4／4.3 cm³
 - **限制**：腦溝寬於 10 mm 時，溝裡的 CSF 在球外，會被算成殘留（混到萎縮）→ 所以只用「同一人換工具」比（`statistics.md`〈解讀時要注意〉）
 - **程式**：`ASD/v3_parcel_residue.py` → `models\skullstrip_check\v3_parcels\<工具>.csv`
+- **圖**：
+  - [1125_v3_residue_demo.png](../../models/deck_charts/1125_v3_residue_demo.png)：11/25，殘留怎麼算（補成球 → 球外 → 歸給最近的分區；M03）
+  - [1209_review_res_box.png](../../models/deck_charts/1209_review_res_box.png)：p3 左圖，三種工具的殘留體積
+  - [1125_v3_mask_box.png](../../models/deck_charts/1125_v3_mask_box.png)：11/25，每位受試者的殘留與切除體積（S01）
+  - [1125_v3_map_res.png](../../models/deck_charts/1125_v3_map_res.png)：11/25，各分區旁的平均殘留（腦表面圖）
+  - [1125_v3_map_diff.png](../../models/deck_charts/1125_v3_map_diff.png)：11/25，各分區旁的殘留差（FreeSurfer − SynthStrip）（S08）
+  - [1125_v3_dk_atlas.png](../../models/deck_charts/1125_v3_dk_atlas.png)：11/25，DK 34 區編號與位置（M04）
+  - [1125_v3_parcel_names.png](../../models/deck_charts/1125_v3_parcel_names.png)：11/25 做的分區名稱對照（只標 15 區，後來改用上一張）
 
 ### A3　被遮罩切掉的有標腦
 
@@ -86,6 +105,9 @@
 - **用途**：回答「會不會是工具把腦切掉，不是殘留」：量比殘留小幾百倍，而且切最多的 tigerbx Dice 反而最高
 - **還能發揮**：目前只有中位數。被問到時可以補「每區切掉多少 vs 該區 Dice」，尤其 4.1 那些「FreeSurfer 殘留多、Dice 卻高」的區（猜測是 SynthStrip 切較多，沒查證）
 - **輸出**：`models\skullstrip_check\v3_parcels\<工具>_mask.csv`
+- **圖**：
+  - [1125_v3_mask_box.png](../../models/deck_charts/1125_v3_mask_box.png)：11/25，右半是切除體積（y 軸對數刻度）
+  - [1125_v3_map_cut.png](../../models/deck_charts/1125_v3_map_cut.png)：各分區被切掉多少（腦表面圖，131 位平均）；11/25 程式有畫，簡報沒放
 
 ### A4　ANTs SyN 對照
 
@@ -93,6 +115,9 @@
 - **為什麼重要**：ANTs 沒有訓練，三種工具之間只差輸入影像。沒有它就沒辦法回答 (c)
 - **關鍵數字**：30 結構 Dice 比 VoxelMorph 低約 0.006（因為深層灰質較低；表面區反而略高）
 - **程式**：`ASD/ants_syn_baseline.py`、`ASD/v3_ants_residue.py`
+- **圖**：
+  - [1209_review_dice_box.png](../../models/deck_charts/1209_review_dice_box.png)：p3 右圖，affine、VoxelMorph、ANTs 三組的 Dice
+  - ANTs 版的 BA 圖、各腦區、表面分區見 B2、B4、C1、D1
 
 ---
 
@@ -105,6 +130,9 @@
 - **限制**：p 大不代表一樣（要 B7）；p 小不代表影響大（差最多 0.001）
 - **還能發揮**：三對兩兩比較跟我們淘汰 Spearman 的理由一樣（三對不獨立）→ 見 B6
 - **忘記時看**：統計教學 §1
+- **圖**：沒有專用的圖，p 值寫在 p3～p7 的表格和圖上。12-02 拿掉的統計方法頁：
+  - [1209_stat_wilcoxon.png](../../models/deck_charts/1209_stat_wilcoxon.png)：配對 Wilcoxon 的示意
+  - [p03_統計方法二_配對Wilcoxon與p值.png](../../ASD/slides_src/2026-12-09_meeting/備用_已拿掉之頁/p03_統計方法二_配對Wilcoxon與p值.png)：整頁的樣子
 
 ### B2　Bland–Altman 圖（30 結構）
 
@@ -114,24 +142,37 @@
   - 「配準縮小了工具之間的差」本身就是一個可以寫的發現
   - 圖上看不出差會不會隨 Dice 高低改變，但沒有檢定（可補「差對平均」的迴歸）
 - **程式**：`ASD/v3_ba_deep.py`；簡報版 `make_ba.py`
+- **圖**：
+  - [1209_ba_dice30.png](../../models/deck_charts/1209_ba_dice30.png)：p4，VoxelMorph
+  - [1209_ba_dice30_ants.png](../../models/deck_charts/1209_ba_dice30_ants.png)：p5，ANTs
+  - [v3_ba_dice30.png](../../models/skullstrip_check/v3_ba/v3_ba_dice30.png)：11-27 分析版（S03；怎麼看見同資料夾 [README.md](../../models/skullstrip_check/v3_ba/README.md)）
+  - [v3_ants_ba_dice30.png](../../models/skullstrip_check/v3_ants/v3_ants_ba_dice30.png)：ANTs 分析版
 
 ### B3　受試者內 95% CI（Cousineau–Morey）
 
 - **做法**：每人扣掉自己三種工具的平均、加回總平均，再算一般的 t 信賴區間，乘 √(k/(k−1)) 補回變異
 - **用途**：讓圖上看得出三種工具的差（誤差線從 ±0.010 縮到 ±0.003）；**只是畫圖，不是檢定**，也不能跨區比
 - **忘記時看**：統計教學 §3.3
+- **圖**：
+  - [1209_stat_within.png](../../models/deck_charts/1209_stat_within.png)：p2，左 (a) 是一般 95% CI，右 (b) 是受試者內 95% CI
+  - p11～p14 每格十字的直線就是這個 CI（圖見 D1）
 
 ### B4　各腦區平均 Dice 並列
 
 - **關鍵數字**：表面 32 區 tigerbx Dice 最高的區 VoxelMorph 28/32、ANTs 31/32
 - **限制**：「28/32 區最高」本質上是數區數；推論交給 D1
 - **輸出**：`make_region_dice.py`（`1209_region_dice.json`）；皮質 68 區全部的版本 `1209_region_dice_all68.png`（備用）
+- **圖**：
+  - [1209_region_dice.png](../../models/deck_charts/1209_region_dice.png)：p8，VoxelMorph，表面 32 區＋深層灰質，附各區殘留（S04）
+  - [1209_region_dice_ants.png](../../models/deck_charts/1209_region_dice_ants.png)：p9，ANTs
+  - [1209_region_dice_all68.png](../../models/deck_charts/1209_region_dice_all68.png)：皮質 68 區全部（備用，S05）
 
 ### B5　每區平均差的森林圖
 
 - **做法**：每區一條線，畫平均差和 95% CI（11-27 做的）
 - **還能發揮**：比 B4 多了 CI，可以放附錄取代「數區數」
 - **輸出**：`models\skullstrip_check\v3_ba\v3_forest_regions.png`（說明在同資料夾 `README.md`）
+- **圖**：[v3_forest_regions.png](../../models/skullstrip_check/v3_ba/v3_forest_regions.png)
 
 ### B6　Friedman＋兩兩校正（未做）
 
@@ -164,11 +205,19 @@
 - **能講**：殘留在哪，影響就在哪；深層灰質旁幾乎沒殘留，是天然的對照組
 - **尺度**：0.006 vs 架構修改約 0.01、重練雜訊約 0.0006
 - **還能發揮**：深層灰質的「方向不一的小差」（例如 ANTs 兩側 amygdala 約 0.005）可以當「工具差異中跟殘留無關的部分」的大小參考
+- **圖**：
+  - [1209_ba_groups.png](../../models/deck_charts/1209_ba_groups.png)：p6，VoxelMorph，三群各一排，顏色＝殘留差
+  - [1209_ba_groups_ants.png](../../models/deck_charts/1209_ba_groups_ants.png)：p7，ANTs
+  - [v3_ba_groups.png](../../models/skullstrip_check/v3_ba/v3_ba_groups.png)：11-27 分析版（S11）
+  - [v3_ants_ba_groups.png](../../models/skullstrip_check/v3_ants/v3_ants_ba_groups.png)：ANTs 分析版
+  - [v3_ants_groups.png](../../models/skullstrip_check/v3_ants/v3_ants_groups.png)：VoxelMorph vs ANTs，三群的 Dice 差（S10）
+  - 表面 32 區是哪些區：[1125_v3_surface_sel_L.png](../../models/deck_charts/1125_v3_surface_sel_L.png)、[1125_v3_surface_sel_R.png](../../models/deck_charts/1125_v3_surface_sel_R.png)（11/25，藍色是選定的區；M05）
 
 ### C2　皮質 68 區平均 Dice
 
 - **關鍵數字**：VoxelMorph tigerbx 0.6476 高於另兩者；ANTs 0.6508 vs 0.6432、0.6438
 - **用途**：p3 表格的補充。68 區逐區的兩兩 Spearman 已退場（見 G）
+- **圖**：[1209_region_dice_all68.png](../../models/deck_charts/1209_region_dice_all68.png)（備用，S05）
 
 ---
 
@@ -193,6 +242,12 @@
   - 正文名稱還沒定（候選：「受試者內斜率（受試者固定效應迴歸）」，註明等於 rmcorr 斜率）
 - **程式**：`ASD/v3_surface_slopes.py` → `models\skullstrip_check\v3_surface_slopes\slopes.csv`、`slopes_ants.csv`
 - **忘記時看**：白話版第 1、2 步；統計教學 §3.1、§3.2、§3.5
+- **圖**：
+  - [1209_stat_beta.png](../../models/deck_charts/1209_stat_beta.png)：p10，左圖是 A、B 兩人的虛構例子，右圖是 32 區合併 β 的 2,000 次重抽
+  - [1209_surface_tools_L.png](../../models/deck_charts/1209_surface_tools_L.png)、[1209_surface_tools_R.png](../../models/deck_charts/1209_surface_tools_R.png)：p11、p12，VoxelMorph，每區一格（x＝殘留、y＝Dice，十字＝受試者內 CI），格內寫 β
+  - [1209_surface_tools_L_ants.png](../../models/deck_charts/1209_surface_tools_L_ants.png)、[1209_surface_tools_R_ants.png](../../models/deck_charts/1209_surface_tools_R_ants.png)：p13、p14，ANTs
+  - [1209_surface_slopes.png](../../models/deck_charts/1209_surface_slopes.png)：每區 β 的森林圖（12-02 你說「看不出來各個方法差異」，改用上面的格子圖，沒放簡報）
+  - 公式圖：[1209_eq_fe_model.png](../../models/deck_charts/1209_eq_fe_model.png)、[1209_eq_fe_beta.png](../../models/deck_charts/1209_eq_fe_beta.png)、[1209_eq_fe_pool.png](../../models/deck_charts/1209_eq_fe_pool.png)（p10 的式子）
 
 ### D2　嚴格 β（再扣工具效應）
 
@@ -202,12 +257,16 @@
 - **決定**：放附錄當穩健性檢查（`03`，2026-12-06；子任務原本建議正文並列，沒採用）
 - **限制**：只扣掉「對每個人都一樣」的工具差異；因人而異、又剛好跟殘留一起變的差異（例如各自的 affine）扣不掉 → F1
 - **忘記時看**：白話版第 4 步；統計教學 §3.6
+- **圖**（12-03 只放嚴格 β 入選區的版本，12-04 改回寬鬆版後拿掉）：
+  - [1209_surface_tools_L_sel.png](../../models/deck_charts/1209_surface_tools_L_sel.png)、[1209_surface_tools_R_sel.png](../../models/deck_charts/1209_surface_tools_R_sel.png)：入選區的格子圖，每格多一行嚴格 β
+  - 整頁的樣子：[12-04拿掉_p07_左半腦_入選10區_嚴格β.png](../../ASD/slides_src/2026-12-09_meeting/備用_已拿掉之頁/12-04拿掉_p07_左半腦_入選10區_嚴格β.png)、[12-04拿掉_p08_右半腦_入選8區_嚴格β.png](../../ASD/slides_src/2026-12-09_meeting/備用_已拿掉之頁/12-04拿掉_p08_右半腦_入選8區_嚴格β.png)
 
 ### D3　以受試者為單位重抽
 
 - **做法**：從 131 人中可重複地抽 131 人，重算 β，做 2,000 次（seed 0），取第 2.5、97.5 百分位
 - **為什麼不用套件的公式**：同一人的 32 區、3 種工具綁在一起，而且每個人的斜率不同。套件假設獨立，合併時 CI 太窄：合併 r 的 CI，rmcorr 套件的公式只有重抽的約 1/2.2 寬；合併 β 的 CI，只有隨機截距的 LMM 約 1/3 寬。單一區時差得不多（β 的 CI 中位數差 1.2～1.4 倍），沒有任何一區因此改變顯著與否
 - **忘記時看**：白話版第 6 步；統計教學 §3.4
+- **圖**：[1209_stat_beta.png](../../models/deck_charts/1209_stat_beta.png) 右圖（p10，2,000 次重抽的 β 分布）
 
 ### D4　重複量數相關 r_rm
 
@@ -234,6 +293,9 @@
 - **關鍵數字**：真實資料表面 32 區裡，VoxelMorph 有 16 區、ANTs 有 5 區，畫出來的方向跟寬鬆 β 相反
 - **還能發揮**：p10 左圖的 +0.004 是虛構的；可以換成真實的 R caudal middle frontal（VoxelMorph 寬鬆 β −0.0040，合併迴歸 +0.0049），更有說服力（子任務建議，要你決定）
 - **忘記時看**：白話版第 1 步；指標講解 §3.7
+- **圖**：
+  - [1209_stat_beta.png](../../models/deck_charts/1209_stat_beta.png) 左圖（p10，虛構的 A、B）
+  - [1125_v3_scatter_backup.png](../../models/deck_charts/1125_v3_scatter_backup.png)：11/25 備用圖，真實資料直接畫線（每人兩點、不扣人），可以參考
 
 ### D7　32 區合併的權重選擇
 
@@ -260,6 +322,10 @@
 - **可能的原因**（都是推測、沒驗證）：
   - VoxelMorph 用含殘留的資料訓練，學會部分忽略殘留
   - ANTs 對每對影像直接最佳化相似度，殘留也被拿去對齊
+- **圖**：
+  - [v3_ants_groups.png](../../models/skullstrip_check/v3_ants/v3_ants_groups.png)：兩種方法三群區域的 Dice 差並排（S10）
+  - [v3_ants_region_r.png](../../models/skullstrip_check/v3_ants/v3_ants_region_r.png)：68 區「殘留差 vs Dice 差」的 r，VoxelMorph 對 ANTs（S09；用的是已退場的兩兩 Spearman）
+  - 兩種方法的圖對照著看：p4／p5、p6／p7、p8／p9、p11／p13、p12／p14
 
 ### E2　β 差的 CI（未做）
 
@@ -312,6 +378,42 @@
 | 交叉評估 | 手冊 §20.10 | 兩套標籤不同，回答的是泛化，不是殘留 |
 
 另外：侵蝕模擬是**否決**，不是退場（見 F1 的注意）。
+
+### 退場方法的圖
+
+被問到「以前那張圖呢」時用；**不要放回正文**。
+
+**數人數、兩兩比較（11/25）**
+- [1125_v3_dumbbell_tool.png](../../models/deck_charts/1125_v3_dumbbell_tool.png)：表面分區各方法的平均 Dice，以及殘留最多、Dice 最高的人數（11/25 正式頁）
+- [1125_v3_dumbbell_surface.png](../../models/deck_charts/1125_v3_dumbbell_surface.png)、[1125_v3_dumbbell.png](../../models/deck_charts/1125_v3_dumbbell.png)：同類的連線圖（後者是依相關檢定挑 12 區的舊版，備用）
+- [1125_v3_pair_big.png](../../models/deck_charts/1125_v3_pair_big.png)：每位受試者兩種方法的殘留與 Dice（灰線連同一人；11/25 p7、p8）
+- [1125_v3_pair_surface_L.png](../../models/deck_charts/1125_v3_pair_surface_L.png)、[1125_v3_pair_surface_R.png](../../models/deck_charts/1125_v3_pair_surface_R.png)：左右表面分區，同上的連線散佈
+- [1125_v3_pair_grid.png](../../models/deck_charts/1125_v3_pair_grid.png)：依相關檢定挑的 12 區（備用）
+- [1125_v3_cross_small.png](../../models/deck_charts/1125_v3_cross_small.png)、[1125_v3_cross_example.png](../../models/deck_charts/1125_v3_cross_example.png)：兩兩比較的折線圖、單區例子（備用）
+- [1125_v3_map_cross.png](../../models/deck_charts/1125_v3_map_cross.png)：68 區「殘留差 vs Dice 差」Spearman r 的腦表面圖（外框＝q < 0.05）
+
+**Spearman＋Theil–Sen、FDR 挑區（12/9 初版，12-03、12-04 拿掉）**
+- [1209_effect_forest.png](../../models/deck_charts/1209_effect_forest.png)：入選 11 區的 Spearman r 與 Theil–Sen 斜率（S06）
+- [1209_effect_scatter.png](../../models/deck_charts/1209_effect_scatter.png)：同上，逐位受試者散佈（S07）
+- [1209_region_dice_sel.png](../../models/deck_charts/1209_region_dice_sel.png)：只放嚴格 β 入選 18 區的各腦區 Dice
+- [1209_stat_fdr.png](../../models/deck_charts/1209_stat_fdr.png)、[1209_stat_robust.png](../../models/deck_charts/1209_stat_robust.png)：統計方法頁「多重比較 FDR」「穩健方法」的示意
+- `備用_已拿掉之頁/` 整頁截圖：
+  - [12-03拿掉_p09_殘留影響明顯之11區_兩兩比較.png](../../ASD/slides_src/2026-12-09_meeting/備用_已拿掉之頁/12-03拿掉_p09_殘留影響明顯之11區_兩兩比較.png)
+  - [12-03拿掉_p10_逐位受試者_兩兩比較.png](../../ASD/slides_src/2026-12-09_meeting/備用_已拿掉之頁/12-03拿掉_p10_逐位受試者_兩兩比較.png)
+  - [12-04拿掉_p06_各腦區Dice_入選18區.png](../../ASD/slides_src/2026-12-09_meeting/備用_已拿掉之頁/12-04拿掉_p06_各腦區Dice_入選18區.png)
+  - [p06_統計方法三_受試者內斜率.png](../../ASD/slides_src/2026-12-09_meeting/備用_已拿掉之頁/p06_統計方法三_受試者內斜率.png)：舊版的 β 方法頁
+  - [p07_表面分區_左半腦16區.png](../../ASD/slides_src/2026-12-09_meeting/備用_已拿掉之頁/p07_表面分區_左半腦16區.png)、[p08_表面分區_右半腦16區.png](../../ASD/slides_src/2026-12-09_meeting/備用_已拿掉之頁/p08_表面分區_右半腦16區.png)：表面分區頁的舊版
+  - [p09_統計方法四_多重比較FDR.png](../../ASD/slides_src/2026-12-09_meeting/備用_已拿掉之頁/p09_統計方法四_多重比較FDR.png)、[p10_統計方法五_穩健方法.png](../../ASD/slides_src/2026-12-09_meeting/備用_已拿掉之頁/p10_統計方法五_穩健方法.png)
+  - [p02_統計方法一_受試者內比較.png](../../ASD/slides_src/2026-12-09_meeting/備用_已拿掉之頁/p02_統計方法一_受試者內比較.png)：受試者內比較頁的舊版
+
+**mixed_v2 時期（9～10 月，手冊 §21、§24）**
+- 殘留厚度、六位對照：[top_compare.png](../../models/skullstrip_check/top_compare.png)（頭頂）、[back_compare.png](../../models/skullstrip_check/back_compare.png)（後腦杓）、[base_compare.png](../../models/skullstrip_check/base_compare.png)（顱底）；只算皮質的版本 [top_compare_cortex.png](../../models/skullstrip_check/top_compare_cortex.png)、[back_compare_cortex.png](../../models/skullstrip_check/back_compare_cortex.png)、[base_compare_cortex.png](../../models/skullstrip_check/base_compare_cortex.png)
+- [how_it_works.png](../../models/skullstrip_check/how_it_works.png)：當時的殘留量法示意（`check_skullstrip.py --show how`）
+- 只平均殘留旁結構的 Dice：[label_dice.png](../../models/skullstrip_check/label_dice.png)（test 50 位）、[label_dice_pooled.png](../../models/skullstrip_check/label_dice_pooled.png)（170 位合併）
+- [local_dice.png](../../models/skullstrip_check/local_dice.png)：第一版「切空間」，只算 atlas 最上、最下、最後 25 mm
+- 頭頂的紅色是什麼：[top_residue_example.png](../../models/skullstrip_check/top_residue_example.png)、[top_residue_profile.png](../../models/skullstrip_check/top_residue_profile.png)（亮度剖面）、[top_residue_zoom.png](../../models/skullstrip_check/top_residue_zoom.png)（放大）
+- 殘留體積算法的例子（sub-0043；r3／r5／r8 三種設定，數字在同資料夾 `residue_volume_r*.csv`）：[residue_volume_sub-0043.png](../../models/skullstrip_check/residue_volume_sub-0043.png)、[_r3](../../models/skullstrip_check/residue_volume_sub-0043_r3.png)、[_r5](../../models/skullstrip_check/residue_volume_sub-0043_r5.png)、[_r8](../../models/skullstrip_check/residue_volume_sub-0043_r8.png)
+- 已同意放進 repo 的切片圖：[skullstrip_how.png](../../ASD/img/skullstrip_how.png)、[skullstrip_examples.png](../../ASD/img/skullstrip_examples.png)、[skullstrip_effect.png](../../ASD/img/skullstrip_effect.png)
 
 ---
 
