@@ -147,3 +147,8 @@
 - 理由：使用者：「我還想加入固定 SEED」；做法是 Claude 提的：不同架構同一個 seed 抽到同一串受試者，`--resume` 後順序不變
 - 放棄的選項：共用 torch／numpy 的全域亂數（不同架構初始化用掉的亂數不同，受試者順序會錯開）；開 `torch.use_deterministic_algorithms`（grid_sample 3D 的反向傳播在 CUDA 上沒有固定版本，會直接報錯）
 - 來源：自己（本次對話，2026-12-09）
+
+## 2026-12-09｜AI 停掉串 3 顆（練到第 17 輪），改練由粗到細＋correlation（v3_freesurfer_pyramid_corr，seed 42）；串 3 顆下次從頭練
+- 理由：使用者：「我想要先停掉AI 電腦上的訓練，換成我們現在pyramid＋C」「下次練CASCADE *3就從頭來練」；串 3 顆的 .pt 使用者自己刪了
+- 放棄的選項：串 3 顆練完（約 87 小時）再練 pyramid＋C；保留第 17 輪的 .pt 之後接著練
+- 來源：自己（本次對話，2026-12-09）

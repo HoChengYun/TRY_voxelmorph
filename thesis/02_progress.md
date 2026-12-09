@@ -11,7 +11,7 @@
 
 ## 進行中的工作
 - 5060ti 排程 `chengyun_crcn_eval`：`v3_freesurfer_cascade_rcn` 掃 val → 自動挑最高那輪跑 test --surface；跑完要刪排程（先問）
-- AI 排程 `chengyun_v3c3_train`：串 3 顆 `v3_freesurfer_cascade3_rcn` 12-09 14:12 從頭練，約 87 小時，預計 12-13 凌晨完；練完刪排程、掃 val、跑 test（先問）
+- AI 排程 `chengyun_v3pcorr_train`：由粗到細＋correlation `v3_freesurfer_pyramid_corr`（seed 42）12-09 17:04 開跑，每步約 2.0 秒，預計 12-10 21 點左右練完；練完刪排程、掃 val、跑 test（先問）。串 3 顆 12-09 17:02 停掉、排程已刪，下次從頭練（`03`）
 - 12/10 開會後：照 `thesis/methods/environment.md`〈抓老師紅字〉抓紅字，追加到 `thesis/04_advisor_feedback.md`；之後 deck.pptx 不能再用 build.js 覆蓋
 - `thesis/01_research_core.md`、`06_style_guide.md` 的 TODO 待你補（題目、假設、貢獻、引用格式、學校格式）
 

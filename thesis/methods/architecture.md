@@ -43,7 +43,7 @@
 | cascade | `v3_freesurfer_cascade_rcn` | `--arch cascade --n-cascades 2 --stage vxm --rcn` | 12-09 14:24 起在 5060ti 掃 val、自動跑 test（排程 `chengyun_crcn_eval`） |
 | 合併版 | `v3_freesurfer_cascade_pyramid_rcn` | `--arch cascade --n-cascades 2 --stage pyramid --rcn` | ✅ test 0.8237 |
 
-另外：串 3 顆 `v3_freesurfer_cascade3_rcn`（`--n-cascades 3 --stage vxm --rcn`，參數 904,233）12-03 在 Colab 開跑、12-04 延期；12-09 改在 AI 從頭練（排程 `chengyun_v3c3_train`，預計 12-13 凌晨完；`03` 2026-12-09）。
+另外：串 3 顆 `v3_freesurfer_cascade3_rcn`（`--n-cascades 3 --stage vxm --rcn`，參數 904,233）12-03 在 Colab 開跑、12-04 延期；12-09 14:12 改在 AI 從頭練，同日 17:02 練到第 17 輪時停掉、讓 AI 改練由粗到細＋correlation（`03` 2026-12-09）；.pt 你已刪，log 改名成 `log\v3_freesurfer_cascade3_rcn*_AIstop1209b.txt`（只在 AI）。下次從頭練。
 
 ## 第五種設計：correlation 層（2026-12-09 加，還沒訓練）
 
@@ -52,7 +52,9 @@
 - 開關：`--corr-radius 1`（`ASD/arch.py` 的 `corr_radius`；由粗到細與 `--stage pyramid` 都能用）；預設 0 ＝ 舊行為
 - 參數：由粗到細 408,127 → 404,671；合併版 816,254 → 809,342
 - 驗證：`ASD/verify_corr_seed.py`（12-09 全部通過；見下方〈驗證程式〉）
-- 還沒量全尺寸的顯存與每步時間；還沒決定要練哪幾顆、在哪台練
+- **訓練中**：`v3_freesurfer_pyramid_corr`（`--arch pyramid --corr-radius 1 --seed 42`，其他同 8-A 的 pyramid、500 輪），AI 排程 `chengyun_v3pcorr_train`（`D:\chengyun\night\pcorr_train.cmd`），12-09 17:04 開跑；TITAN RTX 每步約 2.0 秒 → 約 28 小時，預計 12-10 21 點左右練完；顯存約 13 GB（nvidia-smi 總共 16.4 GB，含其他程式）。練完要刪排程、掃 val、跑 test（先問）
+- 跟 pyramid（0.8238）比要注意：pyramid 沒固定 seed、在 Colab L4（TF32）練，這顆在 TITAN RTX；差 0.001 上下不能算成 C 的效果
+- 合併版＋C 還沒排
 
 ## 固定 seed（2026-12-09 加）
 
