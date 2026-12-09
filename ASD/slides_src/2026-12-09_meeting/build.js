@@ -1,4 +1,4 @@
-// 12/9 meeting 簡報（2026-12-02 開始）。預定內容（使用者 12-02）：
+﻿// 12/9 meeting 簡報（2026-12-02 開始）。預定內容（使用者 12-02）：
 //   11/25 會議之紅字（p1 Bland–Altman、p7 傳統方法 ANTs SyN、p12 深層灰質）＋ v3 合併版之結果＋ 10/29 會議 p15 參數量
 //   目前 11 頁：統計方法（受試者內比較）1 頁、Part 1 複習 11/25 第 7 頁 1 頁（12-02 使用者：老師可能沒看清楚）、Bland–Altman 圖 2 頁（p1、p12）、各腦區 Dice（p12）1 頁、
 //   統計方法（受試者內斜率 β）1 頁、表面分區（改良 11/25 p10、p11）2 頁、Part 3 參數量 2 頁；
@@ -674,7 +674,7 @@ if (SHOW_ARCH_NEXT) {
   {
     const d = T.dice_mean, h = T.hd95_mean, sj = T.sdlogj, fo = T.jneg_fg_pct;
     const s = base(EB4, '合併與 coarse-to-fine 單獨：Dice 無顯著差異，其餘三項指標合併較大');
-    fitImage(s, CH('1209_arch_pyr_comb.png'), M, 1.45, CW, 3.95, 'coarse-to-fine 單獨與合併之 Dice、HD95、SDlogJ、folding（test 每位受試者）');
+    fitImage(s, CH('1209_arch_2x2_box.png'), M, 1.45, CW, 3.95, '架構 2 × 2 四個模型之 Dice、HD95、SDlogJ、folding（test 每位受試者）');
     bullets(s, [
       'Dice：' + f4(d.pyr_mean) + ' vs ' + f4(d.comb_mean) + '（' + pval(d.p) + '），無顯著差異',
       'HD95 ' + f2(h.pyr_mean) + ' vs ' + f2(h.comb_mean) + ' mm；SDlogJ ' + sj.pyr_mean.toFixed(3) + ' vs ' + sj.comb_mean.toFixed(3)
@@ -682,7 +682,7 @@ if (SHOW_ARCH_NEXT) {
       '參數量 ' + pM(PA.pyr) + ' vs ' + pM(PA.comb) + '（2 倍）',
       'mixed_v2（test ' + PR.n + ' 位）合併 ' + f4(MD.comb.dice) + ' 高於 coarse-to-fine ' + f4(MD.pyr.dice) + '；兩份資料之結果不一致，原因未明',
     ], { x: M, y: 5.5, w: CW, h: 1.4, fontSize: 14, paraSpaceAfter: 3 });
-    txt(s, '左右依序為 coarse-to-fine 單獨、合併；FreeSurfer 組，test ' + n + ' 位；細線：每位受試者；◆：平均；配對 Wilcoxon；epoch 取 val 最高者', FOOT);
+    txt(s, 'FreeSurfer 組，test ' + n + ' 位；細線：coarse-to-fine 與合併之每位受試者；◆：平均；p：配對 Wilcoxon（coarse-to-fine vs 合併）；epoch 取 val 最高者', FOOT);
     if (T.dice_mean.p < 0.05 || T.hd95_mean.p >= 0.001 || T.sdlogj.p >= 0.001 || T.jneg_fg_pct.p >= 0.001) throw new Error('Part 4 第一頁的寫法跟 p 值對不上');
   }
   {
