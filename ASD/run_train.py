@@ -289,9 +289,30 @@ for _stream in (sys.stdout, sys.stderr):
         _stream.reconfigure(encoding='utf-8', errors='replace')
     except Exception:
         pass
-with open(CMD_FILE, 'w', encoding='utf-8') as f:
-    f.write('# %s 訓練指令記錄\n' % args.exp_name)
-    f.write('# 執行時間: %s\n' % datetime.now().strftime('%Y-%m-%d %H:%M:%S'))
+# 2026-12-09 改：以前 log、指令記錄都用 'w' 開，--resume 會把前面幾輪的 log 洗掉（專案慣例是先手動改名備份）。
+#   接著練（initial_epoch > 0）：兩個檔都接在後面寫，log 先寫一行「# [時間] 從第 N 輪接著練」
+#   從頭開始：已經有舊檔就先改名成 <原檔名>_backup_<時間>.txt，不覆蓋
+#   舊的 log 如果是 UTF-16（早期用 PowerShell Tee 存的），接上去會混編碼 → 也改走備份
+NOW = datetime.now()
+
+
+def _utf16(path):
+    with open(path, 'rb') as fb:
+        return fb.read(2) in (b'\xff\xfe', b'\xfe\xff')
+
+
+APPEND = initial_epoch > 0
+for _p in (LOG_FILE, CMD_FILE):
+    if os.path.exists(_p) and (not APPEND or _utf16(_p)):
+        _bak = '%s_backup_%s.txt' % (os.path.splitext(_p)[0], NOW.strftime('%Y%m%d-%H%M%S'))
+        os.rename(_p, _bak)
+        print('      [i] 舊的 %s 改名成 %s' % (os.path.basename(_p), os.path.basename(_bak)))
+
+with open(CMD_FILE, 'a', encoding='utf-8') as f:
+    if f.tell() > 0:
+        f.write('\n')
+    f.write('# %s 訓練指令記錄（%s）\n' % (args.exp_name, '從第 %d 輪接著練' % initial_epoch if APPEND else '從頭開始'))
+    f.write('# 執行時間: %s\n' % NOW.strftime('%Y-%m-%d %H:%M:%S'))
     f.write('# 機器: %s\n' % platform.node())
     # 🔴 這行以前寫死「train 150」，事後查不出當初到底跑了幾顆。改成執行時實數。
     n_tr = len(glob.glob(os.path.join(DATA, '*.npz')))
@@ -309,7 +330,11 @@ print()
 
 t0 = time.time()
 env = dict(os.environ, PYTHONIOENCODING='utf-8', PYTHONUNBUFFERED='1')
-with open(LOG_FILE, 'w', encoding='utf-8') as log:
+with open(LOG_FILE, 'a', encoding='utf-8') as log:
+    if APPEND:
+        log.write('\n# [%s] --resume：從第 %d 輪接著練（%04d.pt）；第 %d 輪會重做，前面那次沒做完的那幾步作廢\n'
+                  % (NOW.strftime('%Y-%m-%d %H:%M:%S'), initial_epoch, initial_epoch, initial_epoch + 1))
+        log.flush()
     proc = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, text=True,
                             encoding='utf-8', errors='replace', bufsize=1)

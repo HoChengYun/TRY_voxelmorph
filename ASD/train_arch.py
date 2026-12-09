@@ -157,6 +157,37 @@ model.to(device)
 model.train()
 optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
 
+# ── Adam 的狀態（2026-12-09 加）─────────────────────────────────────
+# 以前 .pt 只有權重，接著練時 Adam 的動量歸零重新累積。現在每輪開頭存 NNNN.pt 時，另存 optim/NNNN.optim
+# （Adam 的 state_dict：兩個動量、步數），接著練時讀同編號那份。
+# 放子資料夾、不用 .pt 副檔名：test_dice.py、run_train.py、colab_train.py 都抓 model-dir 底下的 *.pt。
+# 只留本輪和前一輪兩份（最新那顆 .pt 存壞了，colab_train.py 會退一顆，那一顆也要有）。
+OPT_DIR = os.path.join(args.model_dir, 'optim')
+
+
+def save_optim(epoch):
+    os.makedirs(OPT_DIR, exist_ok=True)
+    path = os.path.join(OPT_DIR, '%04d.optim' % epoch)
+    torch.save(optimizer.state_dict(), path + '.tmp')
+    os.replace(path + '.tmp', path)                     # 先寫暫存檔再改名：斷線不會留下寫一半的檔
+    keep = {'%04d.optim' % epoch, '%04d.optim' % (epoch - 1)}
+    for old in glob.glob(os.path.join(OPT_DIR, '*.optim')):
+        if os.path.basename(old) not in keep:
+            os.remove(old)
+
+
+if args.load_model:
+    stem = os.path.splitext(os.path.basename(args.load_model))[0]
+    opt_path = os.path.join(os.path.dirname(os.path.abspath(args.load_model)), 'optim', stem + '.optim')
+    if os.path.exists(opt_path):
+        optimizer.load_state_dict(torch.load(opt_path, map_location='cpu'))   # 動量由 PyTorch 搬到參數所在的 GPU；step 照預設留在 CPU
+        for g in optimizer.param_groups:                # 學習率照這次的參數（state_dict 裡存的是當時的）
+            g['lr'] = args.lr
+        n_step = max((int(s['step']) for s in optimizer.state.values()), default=0)
+        print('優化器：讀回 %s（Adam 已走 %d 步）' % (os.path.relpath(opt_path), n_step), flush=True)
+    else:
+        print('優化器：找不到 %s，Adam 重新開始（動量歸零）' % os.path.relpath(opt_path), flush=True)
+
 if args.image_loss == 'ncc':
     image_loss = vxm.losses.NCC().loss
 elif args.image_loss == 'mse':
@@ -204,6 +235,7 @@ print('架構：%s，共 %d 個參數；影像項 %s，λ = %g（每一%s都罰�
 done_steps = 0
 for epoch in range(args.initial_epoch, args.epochs):
     model.save(os.path.join(args.model_dir, '%04d.pt' % epoch))
+    save_optim(epoch)
     for step in range(args.steps_per_epoch):
         t0 = time.time()
         source = torch.from_numpy(sample())[:, None].to(device)
@@ -232,9 +264,11 @@ for epoch in range(args.initial_epoch, args.epochs):
         done_steps += 1
         if args.max_steps and done_steps >= args.max_steps:
             model.save(os.path.join(args.model_dir, '%04d.pt' % (epoch + 1)))
+            save_optim(epoch + 1)
             print('--max-steps %d 到了，停止（測試用）。顯存峰值：實際用到 %.2f GB、PyTorch 預留 %.2f GB'
                   % (args.max_steps, torch.cuda.max_memory_allocated() / 1024 ** 3,
                      torch.cuda.max_memory_reserved() / 1024 ** 3), flush=True)
             raise SystemExit(0)
 
 model.save(os.path.join(args.model_dir, '%04d.pt' % args.epochs))
+save_optim(args.epochs)
