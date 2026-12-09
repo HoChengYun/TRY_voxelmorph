@@ -67,9 +67,14 @@ def read_text(path):
 
 
 def per_epoch(path):
-    acc = {}
+    # 2026-12-09：接著練時 log 接在後面寫（run_train.py、colab_train.py），重做的那一輪會出現兩段
+    # （斷掉前做了一半＋重做的完整一輪）。同一輪的步數又從頭數起，就丟掉前一段，只留最後一段。
+    acc, last_step = {}, {}
     for m in LINE.finditer(read_text(path)):
-        ep = int(m.group(1))
+        ep, st = int(m.group(1)), int(m.group(2))
+        if st <= last_step.get(ep, 0):
+            acc[ep] = []
+        last_step[ep] = st
         seg = float(m.group(7)) if m.group(7) is not None else np.nan      # 沒有標籤項的 log 補 nan
         acc.setdefault(ep, []).append([float(m.group(4)), float(m.group(5)), float(m.group(6)), seg])
     if not acc:
