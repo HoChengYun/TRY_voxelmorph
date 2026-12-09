@@ -10,6 +10,9 @@
 //   12-04 晚使用者：加 ANTs SyN（11/25 紅字 p7）→ 複習頁之表格與 Dice 圖加 ANTs；Bland–Altman 2 頁、各腦區 Dice、表面分區左右 2 頁各接一頁 ANTs 版
 //   （SHOW_ANTS；數字＝make_review_dice.py、make_ba.py、make_region_dice.py、ASD/v3_surface_slopes.py 之 ants 鍵）→ 共 16 頁；
 //   其餘等結果（v3 合併版）再加。
+//   12-09 使用者：「去說架構線遇到的問題，以及接著往其他方向去豐富我們合併版的模型」→ 最後加 Part 4 共 3 頁（SHOW_ARCH_NEXT；前 17 頁不動）：
+//   coarse-to-fine 單獨 vs 合併各指標、val 曲線、correlation 層（數字＝make_arch_issues.py；圖＝thesis_fig/arch/fig_corr.tex；式＝make_eq.py corr）。
+//   使用者：候選模組先只講 correlation 層；H1「就把各項數據好好說」
 // 版面、配色、寫法沿用 2026-11-25_meeting。數字＝make_params.py（1209_params.json），不手打。
 // 給老師之簡報：正式學術用語、每條約一行、不放 ΔDice、Dice 只用論文 30 結構。
 const path = require('path');
@@ -39,6 +42,8 @@ const SHOW_STAT_BETA = true;
 // 12-04 晚使用者：傳統方法 ANTs SyN 之版本（複習頁加欄、5 頁 ANTs 版接在各 VoxelMorph 頁之後）。false＝回到 11 頁版（複習頁也回到原樣）
 // 只做了不挑區之版本（SHOW_SELECTION = false）；SHOW_SELECTION = true 時 ANTs 頁不放
 const SHOW_ANTS = true;
+// 12-09 使用者：Part 4 架構線之問題與下一步（3 頁，放在最後）；false ＝ 回到 17 頁版
+const SHOW_ARCH_NEXT = true;
 
 const C = { INK: '141A1D', PAPER: 'FFFFFF', RULE: 'D9D9D2', MUTED: '5F6A6B', HI: 'F7E9E7' };
 const F = { SANS: 'Microsoft JhengHei', MONO: 'Consolas', SERIF: 'Times New Roman' };
@@ -102,6 +107,7 @@ if (SHOW_STATS || SHOW_STAT_WITHIN) EQ_ORDER.push('ws_norm', 'ws_ci');
 if (SHOW_STATS) EQ_ORDER.push('wx_w', 'wx_p');
 if (SHOW_STATS || SHOW_STAT_BETA) EQ_ORDER.push('fe_model', 'fe_beta', 'fe_pool');
 if (SHOW_STATS) EQ_ORDER.push('bh', 'q', 'spearman', 'theilsen');
+if (SHOW_ARCH_NEXT) EQ_ORDER.push('corr');      // Part 4 在最後，編號接在統計方法之後
 const EQNO = Object.fromEntries(EQ_ORDER.map((k, i) => [k, i + 1]));
 if (SHOW_STATS && (EQNO.ws_ci !== 2 || EQNO.bh !== 8)) throw new Error('圖上寫的式編號（2、8）跟 EQNO 對不上');
 let EQN = 0;
@@ -163,8 +169,9 @@ const SURF_PAGES = [];
   SLIDES.push({ s, title: '12/9 會議' });
   txt(s, 'VoxelMorph × ASD', { x: M, y: 2.2, w: 12, h: 0.4, fontSize: 16, bold: true, color: C.MUTED, charSpacing: 2 });
   txt(s, '去頭殼殘留之影響（傳統方法）；合併架構於 v3 資料', { x: M, y: 2.7, w: 12, h: 0.9, fontSize: 34, bold: true });
-  txt(s, 'Part 1　11/25 會議之回覆：各腦區 Dice（含深層灰質）、Bland–Altman 圖、傳統方法（ANTs SyN）\nPart 2　合併架構於 v3 資料\nPart 3　各模型之參數量（10/29 會議 p15）',
-    { x: M, y: 3.9, w: 12, h: 1.4, fontSize: 16, color: C.INK, paraSpaceAfter: 6 });
+  txt(s, 'Part 1　11/25 會議之回覆：各腦區 Dice（含深層灰質）、Bland–Altman 圖、傳統方法（ANTs SyN）\nPart 2　合併架構於 v3 資料\nPart 3　各模型之參數量（10/29 會議 p15）'
+    + (SHOW_ARCH_NEXT ? '\nPart 4　架構線之問題與下一步' : ''),
+    { x: M, y: 3.9, w: 12, h: SHOW_ARCH_NEXT ? 1.85 : 1.4, fontSize: 16, color: C.INK, paraSpaceAfter: 6 });
   txt(s, DATE, { x: M, y: 6.6, w: 4, h: 0.3, fontFace: F.MONO, fontSize: 12, color: C.MUTED });
 }
 
@@ -654,6 +661,52 @@ const fFold = (v) => (v === 0 ? '0' : v < 1 ? v.toFixed(1) : Math.round(v).toLoc
       + v('tm') + '）；RCN 原作程式（' + fP(MD.rcn_orig.params) + '）' + f4(MD.rcn_orig.dice),
   ], { x: M, y: 5.6, w: CW, h: 1.2, fontSize: 14, paraSpaceAfter: 6 });
   txt(s, 'test ' + PR.n + ' 位；配對 Wilcoxon 檢定；▼：超出縱軸範圍；Affine ' + f4(PR.affine.dice) + '；半監督模型未列入（標籤項即為評估之 30 個結構）', FOOT);
+}
+
+// ═════════════════════════════════════════════ Part 4　架構線之問題與下一步（12-09；SHOW_ARCH_NEXT）
+// 數字＝make_arch_issues.py（1209_arch_issues.json）；問題整理＝thesis/methods/arch_methods.md H1、H8；correlation＝同檔 I1
+// 只寫事實，不下「能不能相加」的解讀（03，2026-12-06）；選擇規則（A5）套到 2 × 2 是推論 → 只放講稿備忘
+if (SHOW_ARCH_NEXT) {
+  const EB4 = 'Part 4　架構線之問題與下一步';
+  const AI = JSON.parse(fs.readFileSync(CH('1209_arch_issues.json'), 'utf8'));
+  const T = AI.test, VL = AI.val, PA = AI.params, n = AI.n;
+  const pM = (p) => (p / 1e6).toFixed(2) + ' M';
+  {
+    const d = T.dice_mean, h = T.hd95_mean, sj = T.sdlogj, fo = T.jneg_fg_pct;
+    const s = base(EB4, '合併與 coarse-to-fine 單獨：Dice 無顯著差異，其餘三項指標合併較大');
+    fitImage(s, CH('1209_arch_pyr_comb.png'), M, 1.45, CW, 3.95, 'coarse-to-fine 單獨與合併之 Dice、HD95、SDlogJ、folding（test 每位受試者）');
+    bullets(s, [
+      'Dice：' + f4(d.pyr_mean) + ' vs ' + f4(d.comb_mean) + '（' + pval(d.p) + '），無顯著差異',
+      'HD95 ' + f2(h.pyr_mean) + ' vs ' + f2(h.comb_mean) + ' mm；SDlogJ ' + sj.pyr_mean.toFixed(3) + ' vs ' + sj.comb_mean.toFixed(3)
+        + '；folding 每位 ' + fo.pyr_mean.toFixed(1) + ' vs ' + fo.comb_mean.toFixed(1) + ' voxel（皆 p < 0.001）',
+      '參數量 ' + pM(PA.pyr) + ' vs ' + pM(PA.comb) + '（2 倍）',
+      'mixed_v2（test ' + PR.n + ' 位）合併 ' + f4(MD.comb.dice) + ' 高於 coarse-to-fine ' + f4(MD.pyr.dice) + '；兩份資料之結果不一致，原因未明',
+    ], { x: M, y: 5.5, w: CW, h: 1.4, fontSize: 14, paraSpaceAfter: 3 });
+    txt(s, '左右依序為 coarse-to-fine 單獨、合併；FreeSurfer 組，test ' + n + ' 位；細線：每位受試者；◆：平均；配對 Wilcoxon；epoch 取 val 最高者', FOOT);
+    if (T.dice_mean.p < 0.05 || T.hd95_mean.p >= 0.001 || T.sdlogj.p >= 0.001 || T.jneg_fg_pct.p >= 0.001) throw new Error('Part 4 第一頁的寫法跟 p 值對不上');
+  }
+  {
+    const b = VL.base, py = VL.pyr, cb = VL.comb;
+    const s = base(EB4, 'Val 曲線：合併與 coarse-to-fine 自約第 100 輪起交錯，最高值相差 ' + up4(Math.abs(cb.best_dice - py.best_dice)));
+    fitImage(s, CH('1209_arch_valcurve.png'), M, 1.45, CW, 4.2, '原版、coarse-to-fine、合併之 val Dice 對 epoch');
+    bullets(s, [
+      'Val 最高：合併第 ' + cb.best_epoch + ' 輪 ' + f4(cb.best_dice) + '；coarse-to-fine 第 ' + py.best_epoch + ' 輪 ' + f4(py.best_dice)
+        + '；原版第 ' + b.best_epoch + ' 輪 ' + f4(b.best_dice),
+      '相鄰兩次 val 之起伏約 0.002，與兩者之差同一量級',
+    ], { x: M, y: 5.8, w: CW, h: 1.0, fontSize: 14, paraSpaceAfter: 4 });
+    txt(s, 'FreeSurfer 組 val；每 5 輪評估一次；30 個結構；test 一律用 val 最高之 epoch', FOOT);
+  }
+  {
+    const s = base(EB4, '下一步：加入 correlation 層（DWP 期刊版），先 coarse-to-fine、再合併');
+    fitImage(s, path.join(ROOT, 'thesis_fig', 'arch', 'out', 'fig_corr.png'), M, 1.4, CW, 3.0, 'coarse-to-fine 解碼器一層加入 correlation 層');
+    eqRow(s, ['corr'], 4.45, 0.75, null);
+    bullets(s, [
+      '搬過之移動影像特徵與固定影像特徵於 3×3×3 鄰域逐點內積，得 27 通道，取代搬過之移動影像特徵送入解碼器',
+      '加於 1/2～1/16 四層（同原作程式）；參數量 coarse-to-fine ' + pM(PA.pyr) + ' → ' + pM(PA.pyr_corr) + '，合併 ' + pM(PA.comb) + ' → ' + pM(PA.comb_corr),
+      'Coarse-to-fine＋correlation 訓練中（預計 12/10 晚間完成）；合併＋correlation 尚未開始',
+    ], { x: M, y: 5.35, w: CW, h: 1.5, fontSize: 14, paraSpaceAfter: 4 });
+    txt(s, 'c：通道數；d：鄰域位移；邊界補 0；實作依原作程式 rethink-reg（WinCorrTorch、r = 1）；文獻出處待查證', FOOT);
+  }
 }
 
 // ═════════════════════════════════════════════ 附錄：全部區域（12-03 使用者：正文只放效果明顯之區，全部區域放最後）＝原本的各腦區 Dice、表面分區左右

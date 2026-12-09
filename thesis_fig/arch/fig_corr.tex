@@ -1,0 +1,76 @@
+﻿% 圖：coarse-to-fine 解碼器的一層 D_l 加 correlation 層（DWP 期刊版之 C；2026-12-09）
+% 改自 fig_dwp.tex (b)：搬過的移動特徵 F_m^l∘Φ̃_{l+1} 不再直接進 concat，改成跟 F_f^l 算局部 correlation C_l（(2r+1)³ = 27 通道，r = 1）
+% 只在 l = 1～4（1/2～1/16）；l = 0（原尺寸）不變。程式 ASD/arch.py window_corr()、VxmPyramid(corr_radius=1)
+% 原作：rethink-reg models/networks/correlation.py（WinCorrTorch）、vxm_pwc.py（WarpCorrPyramidalDecoder）
+\documentclass[tikz,border=3pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}
+\node[panel, minimum width=12.3cm, minimum height=5.35cm, anchor=north west] (pb) at (-0.95,2.5) {};
+\node[lbl, anchor=north west, text=cDecD] at (-0.85,2.43) {$D_l\ (l=1,\dots,4)$};
+
+% 輸入
+\pic at (0.25,1.55)  {cube={0.40}{0.40}{0.07}{cDec!55!orange}};
+\pic at (0.25,0.75)  {cube={0.40}{0.40}{0.18}{cMov}};
+\pic at (0.25,-0.05) {cube={0.40}{0.40}{0.18}{cFix}};
+\pic at (0.25,-1.15) {cube={0.40}{0.40}{0.18}{cDec}};
+\node[lbl, anchor=east] at (-0.03,1.55)  {$\Phi_{l+1}$};
+\node[lbl, anchor=east] at (-0.03,0.75)  {$F_m^{l}$};
+\node[lbl, anchor=east] at (-0.03,-0.05) {$F_f^{l}$};
+\node[lbl, anchor=east] at (-0.03,-1.15) {$h_{l+1}$};
+
+% 放大兩倍
+\node[box, draw=black!70, fill=white, minimum width=6mm, minimum height=5mm] (uP) at (1.35,1.55) {$\mathcal{U}$};
+\node[box, draw=black!70, fill=white, minimum width=6mm, minimum height=5mm] (uH) at (1.35,-1.15) {$\mathcal{U}$};
+\draw[ar] (0.5,1.55) -- (uP.west);
+\draw[ar] (0.55,-1.15) -- (uH.west);
+
+% 先搬 m 的特徵
+\node[op] (wl) at (1.95,0.75) {$\mathcal{W}$};
+\draw[ar] (0.55,0.75) -- (wl.west);
+\coordinate (jP) at (1.95,1.55);
+\draw[ln] (uP.east) -- (jP);
+\draw[ar] (jP) -- (wl.north);
+\node[dot] at (jP) {};
+\node[lbl, anchor=south] at (6.2,1.55) {$\tilde{\Phi}_{l+1}$};
+
+% correlation（新增，紫框）
+\node[rectangle, rounded corners=1.6pt, draw=cMark, fill=cMark!10, line width=0.8pt,
+      minimum width=13mm, minimum height=12.5mm, inner sep=1pt, align=center] (corr) at (3.95,0.35)
+      {$\mathrm{Corr}$\\[-1pt]{\scriptsize $3{\times}3{\times}3$}};
+\draw[ar] (wl.east) -- (wl.east -| corr.west) node[lbl, above, pos=0.5] {\scriptsize $F_m^{l}\!\circ\tilde{\Phi}_{l+1}$};
+\coordinate (jF) at (2.95,-0.05);
+\draw[ln] (0.55,-0.05) -- (jF);
+\draw[ar] (jF) -- (jF -| corr.west);
+\node[dot] at (jF) {};
+
+% 疊起來：[C_l, F_f^l, h_{l+1}]
+\node[rectangle, rounded corners=1.2pt, draw=black!70, fill=white, line width=0.55pt,
+      minimum width=3.4mm, minimum height=21mm, inner sep=0pt] (cat) at (5.45,-0.4) {};
+\node[rotate=90, font=\scriptsize] at (cat) {concat};
+\draw[ar] (corr.east) -- (corr.east -| cat.west) node[lbl, above, pos=0.45, text=cMark] {$C_l$};
+\node[note, text=cMark, anchor=north] at ($(corr.east)!0.5!(corr.east -| cat.west) + (0,-0.04)$) {\scriptsize 27 ch};
+\draw[arl] (jF) |- (2.95,-0.65) -- (2.95,-0.65 -| cat.west);
+\draw[ar] (uH.east) -- (uH.east -| cat.west);
+
+% 卷積 → h_l；卷積 → v_l；積分 → φ_l；合成 → Φ_l（同 fig_dwp）
+\node[dec, minimum width=9mm, minimum height=5mm] (c1) at (6.55,-0.4) {Conv};
+\node[dec, minimum width=9mm, minimum height=5mm] (c2) at (8.0,-0.4) {Conv};
+\node[box, draw=black!70, fill=white, minimum width=8mm, minimum height=5mm] (ex) at (9.3,-0.4) {$\exp$};
+\node[op] (co) at (10.45,-0.4) {$\circ$};
+\draw[ar] (cat.east |- c1) -- (c1.west);
+\coordinate (jh) at (7.28,-0.4);
+\draw[ln] (c1.east) -- (jh);
+\draw[ar] (jh) -- (c2.west);
+\node[dot] at (jh) {};
+\draw[ar] (c2.east) -- node[lbl, above] {$v_l$} (ex.west);
+\draw[ar] (ex.east) -- node[lbl, above] {$\varphi_l$} (co.west);
+\draw[arl] (jP) -| (co.north);
+\draw[ar] (co.east) -- (11.15,-0.4) node[lbl, anchor=west] {$\Phi_l$};
+\draw[arl] (jh) |- (11.15,-1.75) node[lbl, anchor=west] {$h_l$};
+
+% 原本的做法（灰字）
+\node[note, anchor=south west, align=left] at (-0.85,-2.78)
+  {Without correlation: $[\,F_m^{l}\!\circ\tilde{\Phi}_{l+1},\ F_f^{l},\ \mathcal{U}(h_{l+1})\,]$ is concatenated directly.\\ $l=0$ (full resolution) is unchanged.};
+\end{tikzpicture}
+\end{document}

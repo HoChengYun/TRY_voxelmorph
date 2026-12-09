@@ -46,6 +46,9 @@ EQ = {
     # 穩健方法
     'spearman': r"\rho=\mathrm{corr}\big(\mathrm{rank}(\Delta r_i),\ \mathrm{rank}(\Delta y_i)\big)",
     'theilsen': r"\hat{b}=\mathop{\mathrm{median}}\limits_{i<j}\ \frac{\Delta y_j-\Delta y_i}{\Delta r_j-\Delta r_i}",
+    # Part 4：correlation 層（12-09；ASD/arch.py window_corr，照 rethink-reg WinCorrTorch：除以 √c、不正規化、邊界補 0）
+    'corr': r"C_l(x,\mathbf{d})=\frac{1}{\sqrt{c}}\sum_{k=1}^{c}F^{l}_{f,k}(x)\,\big(F^{l}_{m,k}\circ\tilde{\Phi}_{l+1}\big)(x+\mathbf{d}),"
+            r"\qquad \mathbf{d}\in\{-1,0,1\}^{3}",
 }
 
 
