@@ -31,7 +31,7 @@ RUNS = {   # 鍵 → (實驗名, test 用的 epoch＝val 最高那輪, 圖上名
     'pyr': ('v3_freesurfer_pyramid', 380, 'Coarse-to-fine', '#00897B'),
     'comb': ('v3_freesurfer_cascade_pyramid_rcn', 255, '合併', '#B03A2E'),
     # cascade 單獨（8-B）：5060ti 還在評估；CSV 拿回來後把 None 改成 val 最高那輪（同 make_arch2x2.py）重跑
-    'casc': ('v3_freesurfer_cascade_rcn', None, 'Cascade', '#B8741A'),
+    'casc': ('v3_freesurfer_cascade_rcn', 480, 'Cascade', '#B8741A'),
 }
 ORDER = ['base', 'casc', 'pyr', 'comb']          # 2 × 2 的順序（同第 15 頁的表）
 SHORT = {'base': '原版', 'casc': 'Cascade', 'pyr': 'Coarse-\nto-fine', 'comb': '合併'}

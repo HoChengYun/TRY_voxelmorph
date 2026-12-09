@@ -27,7 +27,7 @@ FG_VOX = 1867705            # MNI152 atlas 非背景 voxel 數（jneg_fg_pct 之
 CELLS = {
     'base': ('v3_freesurfer_exp6', 430, 'vxm_svf'),
     'pyr': ('v3_freesurfer_pyramid', 380, 'pyr'),
-    'casc': ('v3_freesurfer_cascade_rcn', None, 'casc'),
+    'casc': ('v3_freesurfer_cascade_rcn', 480, 'casc'),
     'comb': ('v3_freesurfer_cascade_pyramid_rcn', 255, 'comb'),
 }
 PAIRS = [('pyr', 'base'), ('comb', 'base'), ('comb', 'pyr'), ('casc', 'base'), ('comb', 'casc')]
