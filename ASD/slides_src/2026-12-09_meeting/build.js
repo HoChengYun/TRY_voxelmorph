@@ -622,13 +622,15 @@ const EB2 = 'Part 2　合併架構於 v3 資料';
 
 // ═════════════════════════════════════════════ Part 3　參數量（10/29 會議 p15：「加上 parameter 的大小」）
 const EB3 = 'Part 3　各模型之參數量';
+const OLD_DATA = '舊資料 mixed_v2，不含 IXI';      // mixed_v2＝ASD、DGM、VNT＋外部 234 位，共 520 位（thesis/methods/data.md）
 const MD = PR.models, VS = PR.comb_vs;
 const REF = MD.vxm_svf.params;                                  // 倍數以 VoxelMorph 為 1
 const fP = (p) => (p >= 1e7 ? (p / 1e6).toFixed(1) : (p / 1e6).toFixed(2)) + ' M';
 const fX = (p) => { const r = p / REF; return r < 1.05 ? '' : '（' + (r < 10 ? r.toFixed(1) : r.toFixed(0)) + '×）'; };
 const fFold = (v) => (v === 0 ? '0' : v < 1 ? v.toFixed(1) : Math.round(v).toLocaleString('en-US'));
 {
-  const s = base(EB3, '多項指標與參數量（test ' + PR.n + ' 位）');
+  // 12-09 使用者：第 16、17 頁是舊資料，標題要寫出來（免得跟第 15 頁的 v3 搞混）
+  const s = base(EB3, '多項指標與參數量（' + OLD_DATA + '，test ' + PR.n + ' 位）');
   const hi = (k) => k === 'comb';
   const cell = (k, text) => (hi(k) ? { text, options: { bold: true, fill: { color: C.HI } } } : text);
   const row = (k) => { const o = MD[k]; return [cell(k, o.name), cell(k, f4(o.dice)), cell(k, f2(o.hd95)), cell(k, fFold(o.fold_vox)),
@@ -650,8 +652,8 @@ const fFold = (v) => (v === 0 ? '0' : v < 1 ? v.toFixed(1) : Math.round(v).toLoc
 }
 {
   const best = Object.keys(MD).filter((k) => MD[k].group !== 'semi').every((k) => MD[k].dice <= MD.comb.dice);
-  const s = base(EB3, best ? '參數量與 Dice：合併模型以 ' + fP(MD.comb.params) + ' 參數達最高之 Dice'
-    : '參數量與 Dice');
+  const s = base(EB3, (best ? '參數量與 Dice：合併模型以 ' + fP(MD.comb.params) + ' 參數達最高之 Dice'
+    : '參數量與 Dice') + '（舊資料 mixed_v2）');      // 寫全 OLD_DATA 會折成兩行、壓到圖例；「不含 IXI」寫在第 16 頁
   fitImage(s, CH('1209_params_scatter.png'), M, 1.4, CW, 4.15, '各模型之參數量（對數刻度）與 Dice');
   const v = (k) => VS[k].n_higher + '/' + PR.n + ' 位，' + pval(VS[k].p);
   bullets(s, [
