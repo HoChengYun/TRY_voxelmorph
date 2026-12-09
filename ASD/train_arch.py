@@ -32,6 +32,18 @@ log：  loss: 總計  (影像項, 平滑項)   —— 平滑項是 n 顆加起�
           這個選項不存進 .pt 的 config，--resume 時要自己帶一樣的參數。
 存出來的 .pt 帶 config['arch']，test_dice.py 等腳本透過 ASD/arch.py 的 load_model() 讀。
 
+2026-12-09 加（thesis/methods/arch_methods.md I1；不給＝以前的行為）
+    --corr-radius r（由粗到細，--arch pyramid 或 --stage pyramid）：DWP 期刊版的 correlation 層（DWCP），
+          1/2～1/16 四層用 (2r+1)³ 個 correlation 通道取代搬過的移動特徵；原作腦部設定 r = 1。細節見 arch.py 檔頭。
+          存進 .pt 的 config，--resume 時要帶一樣的值（會檢查）。
+    --seed s：固定初始權重（torch.manual_seed）與抽受試者的順序。
+          抽受試者用獨立的亂數產生器，每一輪用 (s, 第幾輪) 重新產生：
+            - 不同架構用同一個 s，抽到的受試者順序相同（初始化用掉多少亂數不影響）
+            - --resume 從第 N 輪接著練，第 N 輪起抽到的順序跟沒中斷時相同（不用存亂數狀態）
+          ⚠️ 不會逐位元重現：grid_sample 在 GPU 的反向傳播用 atomicAdd、加總順序不固定（手冊 §31.16 盤點表「隨機起點」那列），
+          TF32 也會造成差異；同一個 s 只保證起點和資料順序相同。
+          不存進 .pt 的 config（不是模型設定）；寫在 log 第一行，指令記錄在 log/<實驗名>_script.txt。
+
 用法（一般透過 ASD/run_train.py --arch cascade 呼叫，不直接跑）：
     python ASD\\train_arch.py data\\mixed_preprocessed_v2\\train --atlas IXI\\atlas_mni152_09c_v3.npz ^
         --model-dir models\\mix_cascade --epochs 250 --gpu 0 --image-loss ncc --lambda 1.0 ^
@@ -88,6 +100,10 @@ parser.add_argument('--rcn', action='store_true', help='照 RCN 原作程式：�
 parser.add_argument('--dwp', action='store_true', help='照 DWP 原作程式：合成時 δ detach、粗的層也算相似度（只給由粗到細）')
 parser.add_argument('--dwp-ms-stage', default='last', choices=['last', 'first'],
                     help='--dwp 的子層 loss 算哪一顆（只給 --arch cascade --stage pyramid）：last = 最後一顆（預設，以前都是這樣）、first = 第 1 顆')
+parser.add_argument('--corr-radius', type=int, default=0,
+                    help='由粗到細加 correlation 層（DWCP），鄰域半徑；0 = 不加（預設，以前都是這樣）；原作腦部用 1')
+parser.add_argument('--seed', type=int, default=None,
+                    help='固定初始權重與抽受試者的順序；不給 = 不固定（預設，以前都是這樣）')
 args = parser.parse_args()
 
 PYR = args.arch == 'pyramid' or (args.arch == 'cascade' and args.stage == 'pyramid')
@@ -95,6 +111,7 @@ assert not args.rcn or args.arch == 'cascade', '--rcn 只給 --arch cascade 用'
 assert not args.dwp or PYR, '--dwp 只給由粗到細（--arch pyramid 或 --stage pyramid）用'
 assert args.dwp_ms_stage == 'last' or (args.dwp and args.arch == 'cascade' and args.stage == 'pyramid'), \
     '--dwp-ms-stage first 只給 --arch cascade --stage pyramid --dwp 用'
+assert args.corr_radius >= 0 and (args.corr_radius == 0 or PYR), '--corr-radius 只給由粗到細（--arch pyramid 或 --stage pyramid）用'
 FLOW_MULT = 1.0 / args.n_cascades if args.rcn else 1.0
 DWP_SCALES = (16, 8, 4)          # DWP 的子層：1/16、1/8、1/4；權重 = 1/scale
 
@@ -117,10 +134,12 @@ else:
     inshape = full_shape
 
 
-def sample():
-    """跟 vxm.generators.volgen 一樣：每步從全部訓練資料裡隨機抽（可重複）。"""
+def sample(rng=None):
+    """跟 vxm.generators.volgen 一樣：每步從全部訓練資料裡隨機抽（可重複）。
+    rng：--seed 時每一輪的獨立亂數產生器（見檔頭）；None = 用 np.random（以前的行為）。"""
     vols = []
-    for i in np.random.randint(len(files), size=args.batch_size):
+    idx = rng.integers(len(files), size=args.batch_size) if rng is not None else np.random.randint(len(files), size=args.batch_size)
+    for i in idx:
         with np.load(files[i]) as z:
             vols.append(cut(z['vol'].astype(np.float32)))
     return np.stack(vols)
@@ -131,6 +150,8 @@ os.environ['CUDA_VISIBLE_DEVICES'] = args.gpu
 device = 'cuda'
 torch.backends.cudnn.deterministic = not args.cudnn_nondet
 os.makedirs(args.model_dir, exist_ok=True)
+if args.seed is not None:
+    torch.manual_seed(args.seed)                    # 初始權重（建模型之前設；CPU 與所有 GPU 都設）
 
 enc_nf = args.enc if args.enc else [16, 32, 32, 32]
 dec_nf = args.dec if args.dec else [32, 32, 32, 32, 32, 16, 16]
@@ -143,13 +164,17 @@ if args.load_model:
     assert (c.get('flow_mult', 1.0) == FLOW_MULT and bool(c.get('border', False)) == args.rcn
             and bool(c.get('detach_compose', False)) == args.dwp), \
         '--load-model 的 --rcn／--dwp 跟這次不一樣（不能混著接）：%s' % c
+    assert c.get('corr_radius', 0) == args.corr_radius, \
+        '--load-model 的 --corr-radius 是 %s，這次給 %d（不能混著接）' % (c.get('corr_radius', 0), args.corr_radius)
 elif args.arch == 'cascade':
     model = VxmCascade(inshape, nb_unet_features=[enc_nf, dec_nf], int_steps=args.int_steps,
                        int_downsize=args.int_downsize, n_cascades=args.n_cascades, stage=args.stage,
-                       flow_mult=FLOW_MULT, border=args.rcn, detach_compose=args.dwp)
+                       flow_mult=FLOW_MULT, border=args.rcn, detach_compose=args.dwp,
+                       **({'corr_radius': args.corr_radius} if args.corr_radius else {}))
 else:
     model = VxmPyramid(inshape, nb_unet_features=[enc_nf, dec_nf], int_steps=args.int_steps,
-                       int_downsize=args.int_downsize, detach_compose=args.dwp)
+                       int_downsize=args.int_downsize, detach_compose=args.dwp,
+                       **({'corr_radius': args.corr_radius} if args.corr_radius else {}))
 if args.grad_checkpoint:
     assert args.arch == 'cascade', '--grad-checkpoint 目前只給串接用'
     model.grad_ckpt = True
@@ -224,6 +249,11 @@ if args.rcn:
 if args.dwp:
     desc += '；照 DWP 原作：合成時 δ detach、子層 1/16、1/8、1/4 也算影像項＋平滑項（權重 1/16、1/8、1/4%s）' % (
         ('，只算第 1 顆（--dwp-ms-stage first）' if args.dwp_ms_stage == 'first' else '，只算最後一顆') if args.arch == 'cascade' else '')
+if args.corr_radius:
+    desc += '；correlation 層（DWCP）：半徑 %d、%d 個通道，取代 1/2～1/16 四層搬過的移動特徵' % (
+        args.corr_radius, (2 * args.corr_radius + 1) ** 3)
+print('seed：%s' % (('%d（初始權重、抽受試者的順序；每一輪用 (seed, 第幾輪) 重新產生）' % args.seed)
+                    if args.seed is not None else '不固定'), flush=True)
 print('架構：%s，共 %d 個參數；影像項 %s，λ = %g（每一%s都罰）；int_steps %d、int_downsize %d；'
       '%d 位訓練資料；影像 %s%s'
       % (desc + ('，省顯存模式（--grad-checkpoint）' if args.grad_checkpoint else ''), n_par, args.image_loss, args.weight,
@@ -236,9 +266,10 @@ done_steps = 0
 for epoch in range(args.initial_epoch, args.epochs):
     model.save(os.path.join(args.model_dir, '%04d.pt' % epoch))
     save_optim(epoch)
+    rng = np.random.default_rng([args.seed, epoch]) if args.seed is not None else None   # 見檔頭 --seed
     for step in range(args.steps_per_epoch):
         t0 = time.time()
-        source = torch.from_numpy(sample())[:, None].to(device)
+        source = torch.from_numpy(sample(rng))[:, None].to(device)
         if args.dwp:
             kw = {'levels_stage': 0} if args.dwp_ms_stage == 'first' else {}       # 預設不傳 = 最後一顆（同以前）
             moved, pres, (src_in, Us, warps) = model(source, atlas_t, return_levels=True, **kw)

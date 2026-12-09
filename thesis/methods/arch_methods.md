@@ -14,7 +14,7 @@
 > - 目前**所有架構的圖都是 mixed_v2（test 51 位）**，v3 的架構圖還沒畫
 
 **兩份資料要分清楚**：
-- **v3**（主資料，test 131 位）：論文主結果。2 × 2 只完成 2 格
+- **v3**（主資料，test 131 位）：論文主結果。2 × 2 完成 3 格；cascade 單獨（8-B）12-09 起在 5060ti 掃 val、跑 test
 - **mixed_v2**（舊資料，test 51 位）：設計與消融都在這裡做完；2026-12-02 決定主資料換成 v3，舊資料的結果要不要放、放哪還沒全部決定（`01_research_core.md`〈範圍〉）
 
 ---
@@ -53,11 +53,11 @@
 | A4 | 挑 epoch：val 最高那輪、test 只跑一次 | 公平比較 | 正文（方法） | 兩份都有 |
 | A5 | 合併版挑選規則（事先定） | 合併版用哪個設定 | 正文的說明 | mixed_v2 |
 | B1 | 第 0 步：同一顆模型連跑兩三次 | (a) 試水溫 | 待定 | mixed_v2 |
-| B2 | cascade（串兩顆，RCN 式） | (a) | v3 未做（沒機器） | 兩份 |
-| B3 | coarse-to-fine（由粗到細，DWP 式） | (a) | v3 進行中 | 兩份 |
+| B2 | cascade（串兩顆，RCN 式） | (a) | v3 評估中（5060ti） | 兩份 |
+| B3 | coarse-to-fine（由粗到細，DWP 式） | (a) | 正文；v3 完成 | 兩份 |
 | B4 | 合併版（串兩顆、每顆由粗到細） | (a)(b) | 正文 | 兩份 |
 | B5 | 照原作補的細節 ①～④ | 跟原作對照 | 附錄／一句話 | mixed_v2 |
-| B6 | 串 3 顆 | cascade 次數 | 延期 | v3 |
+| B6 | 串 3 顆 | cascade 次數 | v3 訓練中（AI） | v3 |
 | B7 | 加寬 U-Net（參數 4 倍） | (c)「改結構 vs 單純加大」 | 待定 | mixed_v2 |
 | C1 | ANTs SyN | 傳統方法對照 | 正文（殘留線已用） | 兩份 |
 | C2 | TransMorph（換大方塊） | 「換方塊 vs 配準專用設計」 | 待定 | mixed_v2 |
@@ -81,6 +81,7 @@
 | E9 | folding 在哪裡（腦區、影像邊界） | (c) | 附錄 | mixed_v2 |
 | F | 缺口與沒做的點子（9 項） | — | 未做 | — |
 | G | 已退場的做法（6 項） | — | 退場 | — |
+| H | 架構線目前的問題（12-09 整理，8 項） | — | 待討論 | — |
 
 ---
 
@@ -111,16 +112,16 @@
 ### A3　v3 的 2 × 2
 
 - **做法**：v3 FreeSurfer 組上，原版、cascade、pyramid、合併版四格，只差有沒有 cascade／pyramid；pyramid 格不開 `--dwp`，跟合併版裡的 pyramid 同一個元件（`03`，2026-12-02）
-- **狀態**（12-06）：
+- **狀態**（12-09）：
 
 | 格 | 實驗名 | 狀態 |
 |---|---|---|
 | 原版 | `v3_freesurfer_exp6` | ✅ test 0.8128 |
 | pyramid | `v3_freesurfer_pyramid` | ✅ test 0.8238（12-06） |
-| cascade | `v3_freesurfer_cascade_rcn` | 12-06 設定好上 Colab L4，試跑通過，約 56 小時（8-B） |
+| cascade | `v3_freesurfer_cascade_rcn` | 12-09 14:24 起在 5060ti 掃 val，自動挑最高那輪跑 test（排程 `chengyun_crcn_eval`，預計 12-09 23 點左右完） |
 | 合併版 | `v3_freesurfer_cascade_pyramid_rcn` | ✅ test 0.8237 |
 
-- **卡在**：cascade 那格沒練，(b) 在 v3 上答不了
+- **卡在**：cascade 那格還沒有 test 結果，(b) 在 v3 上答不了；拿到之後怎麼回答 (b) 見 H2
 - **忘記時看**：`architecture.md`〈v3 的 2 × 2〉
 
 ### A4　挑 epoch：val 最高那輪、test 只跑一次
@@ -160,7 +161,7 @@
 
 - **做法**：串兩顆完整的 VoxelMorph，各自的權重、一起訓練；第二顆修第一顆搬好的影像；相似度只看最後，每顆都罰平滑。參數 602,822（2 倍）
 - **關鍵數字**（mixed_v2）：0.8156；照 RCN 補 ①② 後 0.8166；腦內 folding 每位約 22、SDlogJ 0.56
-- **v3**：沒練（8-B 沒有機器；AI 給朋友用，筆電與 5060ti 只有 8 GB）
+- **v3**：12-09 14:24 起在 5060ti 掃 val，自動挑最高那輪跑 test（排程 `chengyun_crcn_eval`）；在哪練、哪天練完，thesis/ 裡沒有記錄（`v3.md` §2.3 只寫到 12-06 試跑）
 - **忘記時看**：原理筆記 §2；手冊 §25.2
 - **圖**：
   - [1014_arch_cascade.png](../../models/deck_charts/1014_arch_cascade.png)、[1014_arch_cascade_eq.png](../../models/deck_charts/1014_arch_cascade_eq.png)：10/14，架構圖與公式
@@ -210,10 +211,11 @@
   - [1111_detach.png](../../models/deck_charts/1111_detach.png)：11/11，detach 的示意
   - 論文架構圖：[fig_border.png](../../thesis_fig/arch/out/fig_border.png)、[fig_detach.png](../../thesis_fig/arch/out/fig_detach.png)、[fig_ms_place.png](../../thesis_fig/arch/out/fig_ms_place.png)
 
-### B6　串 3 顆（延期）
+### B6　串 3 顆
 
 - **做法**：`--n-cascades 3 --stage vxm --rcn`，參數 904,233
-- **狀態**：12-03 在 Colab 開跑、12-04 延期，改練 pyramid（你：「8-A 比較重要」）；Drive 上的 .pt 留著
+- **狀態**：12-03 在 Colab 開跑、12-04 延期，改練 pyramid（你：「8-A 比較重要」）；12-09 推翻延期，改在 AI 從頭練、不接 Colab 的 .pt（`03`，2026-12-09），排程 `chengyun_v3c3_train`，12-09 14:12 開始，預計 12-13 凌晨練完
+- **在論文的角色**：回答「串幾顆」，不在 2 × 2 裡；見 H7
 - **還能發揮**：mixed_v2 的 RCN 重現（atlas 換真人那顆）每多串一顆都上升（0.723 → 0.772 → 0.798），可以跟 B1「第 3 次反而變差」對照：訓練過的串接 vs 不訓練的連跑
 
 ### B7　加寬 U-Net（對照組：單純加大）
@@ -395,7 +397,7 @@
 
 | 編號 | 缺口 | 補了之後能講 | 成本 | 狀態 |
 |---|---|---|---|---|
-| F1 | v3 cascade 格（8-B） | v3 的 (a)(b) 完整 | Colab L4 約 56 小時、約 153 個運算單元 | 12-06 試跑通過；正式訓練開跑了沒沒確認 |
+| F1 | v3 cascade 格（8-B） | v3 的 (a)(b) 完整 | Colab L4 約 56 小時、約 153 個運算單元 | 12-09 起在 5060ti 掃 val、跑 test |
 | F2 | v3 pyramid 掃完 val、跑 test | v3 的 pyramid 格 | 筆電 | ✅ 12-06 完成（test 0.8238） |
 | F3 | v3 的可相加性（E4）＋ CI | (b) 在主資料上的答案 | 等 F1；之後只讀 CSV | 未做 |
 | F4 | v3 的重練雜訊 | 「差多少才算數」在 v3 的門檻 | 再練一顆，貴 | 沒討論過 |
@@ -405,7 +407,7 @@
 | F8 | 比較方法（TransMorph、RCN／DWP 重現、加寬）要不要在 v3 重練 | 表上的比較方法用同一份資料 | 每顆數天 | 待決定 |
 | F9 | 沒討論過的點子：NCC 窗格大小、cascade 次數 vs Dice 曲線、簡報的 train／val loss | — | 不一 | `02`〈卡住〉 |
 
-另外：RCN 重現 B3／B4 延後；串 3 顆延期（B6）。
+另外：RCN 重現 B3／B4 延後；串 3 顆在 AI 訓練中（B6）。
 
 ---
 
@@ -422,11 +424,118 @@
 
 ---
 
+## H　架構線目前的問題（2026-12-09 整理）
+
+> Claude 依本檔、`v3.md` §2、`mixed_v2.md`、`03`、`04`、`literature/_synthesis.md` 整理，**你還沒逐項確認**。依影響大小排，H1 最大。決定了就追加到 `03`，這裡改狀態。
+
+| 編號 | 問題 | 要你決定的 | 狀態 |
+|---|---|---|---|
+| H1 | 照 A5 的挑選規則會選 pyramid，不是合併版 | 合併版還是不是論文的主角 | 待討論 |
+| H2 | E4 的比例在 cascade 效果接近 0 時會失準 | (b) 改用交互作用回答？ | 待討論（等 8-B） |
+| H3 | 每格只練一次；配對 Wilcoxon 不含重練雜訊 | 要不要補 v3 重練雜訊（F4） | 沒討論過 |
+| H4 | 「Dice 高只是形變比較自由？」的反駁只有 mixed_v2 的證據 | 要不要在 v3 補 | 沒討論過 |
+| H5 | 題目、假設、貢獻空白；DWP 期刊版可能做同一件事 | 先找原文來讀 | 待查證 |
+| H6 | 比較方法（加寬、TransMorph）只有 mixed_v2 | v3 重練或當補充（F8） | 待決定 |
+| H7 | 串 3 顆在論文的角色 | 8-B 回來後重想 | 沒討論過 |
+| H8 | 合併版的好處可能是收斂比較快（猜測） | 要不要畫 val 曲線看 | 未做 |
+
+### H1　照自己的挑選規則，會選 pyramid
+
+- **事實（不用等 8-B 就成立）**：在 pyramid 上再加 cascade（＝合併版），Dice 不再提升（0.8238 → 0.8237，p = 0.37）；HD95（2.262 → 2.286）、SDlogJ（0.550 → 0.624）、腦內 folding（每位約 4 → 約 67）、參數（408,127 → 816,254）都變差（`v3.md` §2.2）
+- 套 A5 規則（Dice 差小於約 0.001 算打平 → 比 HD95 → 選最簡單的）：pyramid 勝
+- 8-B 只決定怎麼解釋（好處重疊，還是 cascade 本身沒用），改不了這件事
+- **牽動**：`01` 的題目推測版、12/9 簡報、本檔 B4 都把合併版當最後成果
+- 注意：A5 原本是為「合併版用哪個設定」定的，不是為「2 × 2 選哪格」定的；拿來套是 Claude 的推論
+
+### H2　(b) 的算法：E4 的比例會失準
+
+- 代 v3 的數字：pyramid +0.0110、合併版 +0.0109；cascade 單獨的進步記作 c，E4 比例 ＝ 0.0109 ÷（0.0110 ＋ c）
+
+| c（cascade 單獨的進步） | E4 比例 | 實際的意思 |
+|---|---|---|
+| +0.0115（跟 mixed_v2 差不多） | 約 48% | cascade 自己有用，但跟 pyramid 的好處重疊 |
+| +0.005 | 約 68% | 部分重疊 |
+| 約 0 | 約 99% | cascade 沒用，比例卻像「完全可相加」 |
+
+- 比較乾淨的看法：直接比兩個數——「cascade 單獨的效果」c，和「在 pyramid 上加 cascade 的效果」−0.0001；兩者的差就是 2 × 2 的交互作用（F5，方法的文獻出處待查證）
+- 等 8-B 拿到 c 才能算
+
+### H3　統計：131/131 量的不是「架構」的不確定性
+
+- 配對 Wilcoxon 的不確定性來自 131 個人；每種架構只練一次
+- mixed_v2 的 rep2：同設定只換隨機起點，差 0.0006，配對 Wilcoxon 也判顯著（p = 0.016；E2）
+- (a) 的差約 0.011，不受影響；(b) 要比的差在 0.001 上下，跟重練雜訊同一級，v3 沒測過重練雜訊（F4）
+- 硬體：pyramid 在 Colab L4（TF32）練，原版、合併版不是；8-B 在哪練沒有記錄（B2）
+- 報法：架構線還附「幾位較高」，殘留線已照老師 11/25 p12「不要用人數比」改掉（E1）
+
+### H4　代價 (c)：「是不是只是形變比較自由」
+
+- 合併版 SDlogJ 0.62，原版 0.50；可能被問「Dice 高，是不是只因為形變比較自由，等於把 λ 調小」
+- 手上的部分證據：mixed_v2 原版 λ 1 → 0.5，Dice 沒有再變好（A1）；v3 沒有
+
+### H5　定位與貢獻
+
+- `01` 的題目、假設、預期貢獻都是 TODO；本檔 (a)(b)(c) 的措辭你還沒確認
+- 目前宣稱的價值：同一份資料、一次只改一處，把每種設計的貢獻拆清楚（`_synthesis.md`〈缺口與本研究的定位〉）
+- `_synthesis.md`〈沒有單篇筆記的文獻（待查證）〉列了 DWP 期刊版 *Disentangling Architectural Progress in Medical Image Registration*（arXiv 2512.01913）。只看標題，可能在做同一件事；**沒有原文、沒讀過，待查證**
+
+### H6　比較方法只有 mixed_v2
+
+- 「改結構比單純加大有效」（B7 加寬）、「換大方塊不如配準專用設計」（C2 TransMorph），證據都只在 mixed_v2（test 51 位）
+- 主資料換成 v3 後，這兩個論點在 v3 上沒有證據；選項：在 v3 重練（每顆數天），或當舊資料的補充並註明（F8）
+- ANTs 在 v3 已有數字（FreeSurfer 組 0.8062），表上可直接加一列（C1）
+
+### H7　串 3 顆的角色
+
+- B6 回答「串幾顆」，不在 2 × 2 裡；F9 的「cascade 次數 vs Dice 曲線」沒討論過
+- 如果 8-B 的結果是「在 pyramid 上加 cascade 沒用」，串 3 顆在論文裡的角色要重想
+
+### H8　合併版的好處可能是收斂比較快（猜測，沒驗證）
+
+- v3：合併版 val 最高在第 255 輪（0.8231），pyramid 在第 380 輪（0.8227）
+- 猜測：合併版的好處可能是「比較早到頂」，不是「最後比較準」
+- 跟 mixed_v2 的不一致（mixed_v2 合併版 0.8200 贏 pyramid）**用訓練長度解釋不了**：mixed_v2 的 pyramid 練到 500 輪（`mix_pyramid_500`，val 挑第 335 輪）是 0.8185，仍低於合併版（val 挑第 200 輪）
+- 檢查：兩顆 v3 的 `dice_curve_val.csv` 畫在一起（只讀 CSV，幾分鐘）
+
+---
+
+## I　可以借進合併版的模組（2026-12-09 網路調查）
+
+> 背景：你想研究「怎麼把串接與由粗到細組合得好」，合併版可以加新模組。下面是 Claude 從網路整理的候選，**都只讀了摘要或由子代理讀 HTML，沒有你親自核對，全部待查證**；還沒決定要做哪一個。
+> 換方塊（Transformer、Mamba、MLP）的做法不列：跟 `03` 2026-10-06 的決定衝突（ModeT、CorrMLP 的 MLP 方塊、微調 TransMorph 都屬這類）。
+
+| 順位 | 模組 | 做法 | 誰在用 | Dice 證據 | 程式 | 改動 |
+|---|---|---|---|---|---|---|
+| I1 | correlation 層（DWP 的 C） | 每層把 warp 過的移動特徵跟固定特徵在 3×3×3 鄰域逐格比相似度，得到 27 個通道，跟原本的特徵一起送進 decoder | DWP 期刊版（DWCP）、LUMIR 2024 第 2 名 MadeForLife（correlation 分組）、第 11 名 Bailiang、CorrMLP、CRPNet、SearchMorph | DWP 期刊版有單獨消融（DWP → DWCP）：LPBA 70.8 → 71.6、OASIS 80.0 → 80.9、ADNI 75.2 → 75.5、IXI 72.4 → 73.1（%），NDV 也下降 | 原作：`rethink-reg/models/networks/correlation.py`（筆電 `D:\MyHome\MRI\orig_repos\rethink-reg\`） | 小：兩顆的每層 decoder 輸入多 27 通道 |
+| I2 | VFA 比對式輸出頭 | 每層不直接迴歸位移，改成在 3×3×3 鄰域用注意力比對，位移 ＝ 各方向的加權平均 | VFA | IXI atlas → 受試者（NCC、λ 1）：VFA 0.806、VFA-Diff 0.801、VoxelMorph 0.726、VXM-diff 0.713；不是單獨換頭的消融（同時有雙流、由粗到細） | `github.com/yihao6/vfa` | 中：換掉每層的輸出卷積 |
+| I3 | 對稱、逆一致（SITReg） | 架構本身保證兩方向互為反函數、拓樸不變 | LUMIR 2024 第 1 名 honkamj | 只有排行（DSC 0.785），沒有單獨消融；主要好處是平滑、可逆 | `github.com/honkamj/SITReg` | 大：整個架構要改，計算約 2 倍 |
+| I4 | 每層多修幾次（DWP 的 I） | 在 1/4、1/2 兩層各用同一個 decoder 修 2 次 | DWP 期刊版（DWCPI）、RDP、PIViT（在最粗層） | DWCP → DWCPI：LPBA 71.6 → 71.3、OASIS 80.9 → 81.1、ADNI 75.5 → 75.6、IXI 73.1 → 73.2；NDV 降到約 0 | `rethink-reg` | 小；跟合併版的第 2 顆角色重疊（H2、H8） |
+| I5 | 多尺度特徵融合（LYU1，第 3 名）；串接修正＋co-attention＋大卷積核＋雙邊濾波（next-gen-nn，第 5 名） | — | LUMIR 2024 | 沒有單獨消融 | 沒找到 | — |
+
+- **I1 原作程式的細節**（2026-12-09 讀 `models/networks/correlation.py`、`vxm_pwc.py`、`tasks/brainmri/configs/pwc_cfg.py`）：
+  - `WinCorrTorch`：對固定影像特徵的每一格，跟 warp 過的移動特徵在 (2r+1)³ 個鄰居位置各做一次內積（對通道加總），得到 (2r+1)³ 個通道；預設除以 √C、不先正規化成單位向量（`norm_vectors=False`）、邊界補 0（`padding='constant'`）
+  - 腦部設定 `corr_radius=[1, 1, 1, 1]`：r ＝ 1、27 個通道，四層（1/16、1/8、1/4、1/2）都加；DWP 最細只到 1/2，沒有原尺寸那層
+  - `WarpCorrPyramidalDecoder`：每層的 skip 換成 `[corr | 固定特徵]`，**warp 過的移動特徵不再直接放進去**；另一個版本 `WarpCorrCatPyramidalDecoder` 三個都放（`[corr | 固定 | 移動]`）。腦部設定 `type='VXMPlus_PWC'`，`VXMPlus_PWC` 用的是 `WarpCorrPyramidalDecoder`（不放移動特徵）
+  - 程式的預設半徑是 3，腦部設定改成 1
+- **I1 我們的實作**（2026-12-09，照原作：拿掉搬過的移動特徵，你選的）：
+  - `ASD/arch.py`：`window_corr()`；`VxmPyramid(corr_radius=r)`、`VxmCascade(stage='pyramid', corr_radius=r)`，1/2～1/16 四層的輸入從 [搬過的移動特徵, 固定特徵, 上一層] 改成 [corr, 固定特徵, 上一層]；原尺寸那層不加（DWP 最細只到 1/2）
+  - `ASD/train_arch.py`、`ASD/run_train.py`：`--corr-radius`（預設 0 ＝ 不加）
+  - 參數量：由粗到細 408,127 → 404,671；合併版 816,254 → 809,342（27 個 correlation 通道比原本的移動特徵 32 通道少，所以參數略少）
+  - 驗證 `ASD/verify_corr_seed.py` 全部通過（12-09）：舊模型逐 voxel 不變；`window_corr` 跟原作 `WinCorrTorch` 一致（mode='for' 差 0）；梯度、存讀、訓練跑得起來
+  - 還沒量：全尺寸的顯存與每步時間（筆電 8 GB 跑不動全尺寸的由粗到細訓練）；還沒訓練任何一顆
+- **同時加的 `--seed`**（`train_arch.py`、`run_train.py`；不給 ＝ 以前的行為）：固定初始權重與抽受試者的順序；抽受試者用獨立的亂數產生器、每一輪用 (seed, 第幾輪) 重新產生，所以不同架構同一個 seed 抽到同一串受試者、`--resume` 後順序不變。驗證：同 seed 兩次初始權重逐位元相同、loss 最大差 1e-6；接著練第 2 輪的 loss 跟一口氣練完的相同。**不會逐位元重現**（grid_sample 反向傳播不固定、TF32），也不能取代重練雜訊（H3、F4）
+- 另外：推論時對每個人再優化（instance optimization，LUMIR25 第 1 名用）能提升 Dice，但屬於流程，不是架構
+- 單位：上面 DWP 期刊版的 Dice 是 %，除以 100 是我們的尺度；他們用 LUMIR 訓練、受試者對受試者、λ 0.5，幅度不能直接搬
+- 沒查到：CorrMLP 全文（arXiv HTML 404、PDF 解不出字）；LUMIR 2024 第 4、6～10 名的架構；各隊是否用速度場（只有 TimH 寫了）
+- 出處：arXiv 2512.01913（DWP 期刊版，表 2、表 3）、arXiv 2505.24160（LUMIR 總結，表 I、§IV-E）、arXiv 2407.10209（VFA，表 1）
+
+---
+
 ## 還沒解釋的例外（可以發揮，也可能被老師指著問）
 
 | 例外 | 目前的猜測 | 出處 |
 |---|---|---|
-| v3 pyramid 單獨 test 0.8238，跟合併版 0.8237 打平（p = 0.37），HD95、SDlogJ、folding 都比合併版好 | 先只記事實，等 cascade 單獨（8-B）回來再研究（`03`，2026-12-06）。相關事實：mixed_v2 的 pyramid 練到 500 輪也從 0.8149 爬到 0.8185，合併版 0.8200 | `v3.md` §2.2 |
+| v3 pyramid 單獨 test 0.8238，跟合併版 0.8237 打平（p = 0.37），HD95、SDlogJ、folding 都比合併版好 | 先只記事實，等 cascade 單獨（8-B）回來再研究（`03`，2026-12-06）。相關事實：mixed_v2 的 pyramid 練到 500 輪也從 0.8149 爬到 0.8185，合併版 0.8200。整理成問題見 H1、H2、H8 | `v3.md` §2.2 |
 | v3 合併版贏原版的幅度比 mixed_v2 小（+0.0149 → +0.0109） | 原版從 0.8051 漲到 0.8128，漲得比合併版多；可能是 v3 訓練資料多（1061 vs 418）、練 500 輪 | `v3.md` §2；沒查證 |
 | 第 0 步跑第 3 次反而變差 | 模型沒學過「修正」，第 3 次是在已經對好的影像上亂動；訓練過的串接（RCN 重現）每多一顆都上升 | 手冊 §25.1；沒驗證 |
 | ③④ 放在單獨 pyramid 沒變差（0.8149 → 0.8162），放在合併版就變差 | 已解釋：④ 放錯級（B5） | 原理筆記 §5 |
@@ -442,8 +551,8 @@
 | v3 合併版補沒參與訓練的結構、影像 NCC | 只要推論 | (a) 輔助 | D6、F6 |
 | v3 第 0 步（連跑兩次） | 只要推論，幾分鐘 | (a) 對照 | B1、F6 |
 | 架構比較改報平均差＋CI（跟殘留線一致） | 只讀 CSV | 方法一致性 | E1 |
-| v3 pyramid 掃完、跑 test | 進行中 | (a)(b) | B3、F2 |
-| v3 可相加性＋重抽 CI | 等 cascade 格；之後只讀 CSV | (b) | E4、F3 |
-| 2 × 2 的交互作用檢定 | 小，等 cascade 格 | (b) | F5 |
-| v3 cascade 格 | 約 8 天，沒機器 | (a)(b) | B2、F1 |
+| v3 合併版、pyramid 的 val 曲線畫在一起 | 只讀 CSV，幾分鐘 | 合併版的好處是不是收斂比較快 | H8 |
+| 讀 DWP 期刊版（*Disentangling Architectural Progress…*） | 要先找到原文 | 定位 | H5 |
+| v3 可相加性＋重抽 CI | 等 cascade 格；之後只讀 CSV | (b) | E4、F3；算法見 H2 |
+| 2 × 2 的交互作用檢定 | 小，等 cascade 格 | (b) | F5、H2 |
 | 其他兩套去頭殼練合併版 | 約 8 天 × 2 | 跨工具一致 | F7 |

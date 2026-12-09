@@ -54,9 +54,24 @@ load_model(path, device)：看存檔裡的 config['arch'] 決定蓋哪一種網�
     detach_compose = True：models/networks/vxm_pwc.py 第 97 行 warp(prev_flow, delta_flow.detach()) + delta_flow，
                      合成時 δ 只當「去哪裡取上一層的形變」的座標、不往回傳梯度（往前算出來的形變不變）。
     DWP 的另一項「粗的層也算相似度」是 loss，在 ASD/train_arch.py --dwp；這裡只提供各層的總形變（return_levels=True）。
+
+correlation 層（2026-12-09 加；DWP 期刊版的 C ＝ DWCP，arXiv 2512.01913；thesis/methods/arch_methods.md I1）
+---------------------------------------------------------------------
+開關，預設 corr_radius = 0 ＝ 舊行為（舊的 .pt 沒有這個鍵，讀進來結果一模一樣）。
+  VxmPyramid(corr_radius=r)、VxmCascade(stage='pyramid', corr_radius=r)（傳給每一顆）
+  照 rethink-reg（github.com/BailiangJ/rethink-reg；筆電 D:\\MyHome\\MRI\\orig_repos\\rethink-reg）：
+    models/networks/correlation.py 的 WinCorrTorch（mode='for'）：固定影像特徵的每一格，跟移動影像特徵在
+        (2r+1)³ 個鄰居位置各做一次內積（對通道加總），得到 (2r+1)³ 個通道；除以 √C（scale=True）、
+        不先正規化（norm_vectors=False）、移動特徵外圍補 0（padding='constant'）；鄰居的順序同 itertools.product。
+    models/networks/vxm_pwc.py 的 WarpCorrPyramidalDecoder._build_skip：skip ＝ [corr | 固定影像特徵]，
+        **搬過的移動影像特徵不再直接放進去**（腦部設定 tasks/brainmri/configs/pwc_cfg.py：type='VXMPlus_PWC'、
+        corr_radius=[1, 1, 1, 1]）。
+  我們的對應：1/2～1/16 四層（k ≥ 1）的輸入從 [搬過的移動特徵, 固定特徵, 上一層] 改成 [corr, 固定特徵, 上一層]；
+  原尺寸那層（k = 0，特徵就是影像本身、1 個通道）不加 —— DWP 最細只到 1/2，沒有這一層。
 """
 import os
 import sys
+from itertools import product
 
 import torch
 import torch.nn as nn
@@ -107,24 +122,40 @@ class BorderTransformer(vxm.torch.layers.SpatialTransformer):
         return nnf.grid_sample(src, new_locs, align_corners=True, mode=self.mode, padding_mode='border')
 
 
+def window_corr(x, y, radius):
+    """局部 correlation（照 rethink-reg correlation.py 的 WinCorrTorch，mode='for'、norm_vectors=False、
+    scale=True、padding='constant'，見檔頭）。x：固定影像特徵，y：（搬過的）移動影像特徵，形狀都是 (B, C, D, H, W)。
+    回傳 (B, (2r+1)³, D, H, W)：第 j 個通道 ＝ Σ_c x[c, p] · y[c, p + o_j] / √C，o_j 依 itertools.product 的順序。"""
+    assert x.shape == y.shape, (x.shape, y.shape)
+    w = 2 * radius + 1
+    spatial = x.shape[2:]
+    y_pad = nnf.pad(y, [radius] * (2 * len(spatial)), mode='constant')
+    corr = torch.cat([(x * y_pad[(..., *[slice(o, o + s) for o, s in zip(off, spatial)])]).sum(dim=1, keepdim=True)
+                      for off in product(range(w), repeat=len(spatial))], dim=1)
+    return corr * (x.shape[1] ** -0.5)
+
+
 class VxmCascade(LoadableModel):
     """n 顆網路串起來，最後接成一個總位移。參數名稱跟 VxmDense 一樣，多 n_cascades 和 stage：
         stage='vxm'（預設）    每一顆是 VxmDense —— 第 1 步 mix_cascade
         stage='pyramid'        每一顆是 VxmPyramid —— 串接和由粗到細疊在一起（mix_cascade_pyramid）
-    照 RCN 原作程式（10-21，見檔頭）：flow_mult = 1/n、border = True；stage='pyramid' 時 detach_compose 傳給每一顆 VxmPyramid。"""
+    照 RCN 原作程式（10-21，見檔頭）：flow_mult = 1/n、border = True；stage='pyramid' 時 detach_compose 傳給每一顆 VxmPyramid。
+    corr_radius（12-09，見檔頭）：stage='pyramid' 時傳給每一顆 VxmPyramid；0 ＝ 不加 correlation。"""
 
     @store_config_args
     def __init__(self, inshape, nb_unet_features=None, int_steps=7, int_downsize=2, n_cascades=2,
-                 arch='cascade', stage='vxm', flow_mult=1.0, border=False, detach_compose=False):
+                 arch='cascade', stage='vxm', flow_mult=1.0, border=False, detach_compose=False, corr_radius=0):
         super().__init__()
         assert arch == 'cascade', arch
         assert n_cascades >= 1, n_cascades
         assert stage in ('vxm', 'pyramid'), stage
         assert stage == 'pyramid' or not detach_compose, 'detach_compose 只給由粗到細的網路用'
+        assert stage == 'pyramid' or not corr_radius, 'corr_radius 只給由粗到細的網路用'
         net = vxm.networks.VxmDense if stage == 'vxm' else VxmPyramid
         kw = dict(nb_unet_features=nb_unet_features, int_steps=int_steps, int_downsize=int_downsize)
         if stage == 'pyramid':
             kw['detach_compose'] = detach_compose
+            kw['corr_radius'] = corr_radius
         self.stage = stage
         self.flow_mult = flow_mult
         self.stages = nn.ModuleList([net(inshape, **kw) for _ in range(n_cascades)])
@@ -183,10 +214,13 @@ class VxmPyramid(LoadableModel):
 
     @store_config_args
     def __init__(self, inshape, nb_unet_features=None, int_steps=7, int_downsize=1, arch='pyramid',
-                 detach_compose=False):
+                 detach_compose=False, corr_radius=0):
         super().__init__()
         assert arch == 'pyramid', arch
+        assert corr_radius >= 0, corr_radius
         self.detach_compose = detach_compose              # DWP：合成時 δ 不往回傳梯度（見檔頭）
+        self.corr_radius = corr_radius                    # DWCP：1/2～1/16 四層用 correlation 取代搬過的移動特徵（見檔頭）；0 = 不加
+        n_corr = (2 * corr_radius + 1) ** len(inshape) if corr_radius else 0
         assert int_downsize == 1, '由粗到細只做全尺寸積分（--int-downsize 1），粗的層本來就是縮小過的'
         ndims = len(inshape)
         enc_nf, dec_nf = nb_unet_features or ([16, 32, 32, 32], [32, 32, 32, 32, 32, 16, 16])
@@ -215,7 +249,8 @@ class VxmPyramid(LoadableModel):
                     chain.append(Block(ndims, prev, nf))
                     prev = nf
             else:                                         # 第 k 層：一個卷積，通道數照 VxmDense 的 dec_nf
-                cin = 2 * enc_nf[k - 1] + (dec_nf[n - k - 1] if k < n else 0)
+                # 有 correlation 時，搬過的移動特徵（enc_nf[k-1] 個通道）換成 (2r+1)³ 個 correlation 通道
+                cin = (n_corr if corr_radius else enc_nf[k - 1]) + enc_nf[k - 1] + (dec_nf[n - k - 1] if k < n else 0)
                 prev = dec_nf[n - k]
                 chain = nn.ModuleList([Block(ndims, cin, prev)])
             self.blocks.append(chain)
@@ -251,6 +286,8 @@ class VxmPyramid(LoadableModel):
             if U is not None:
                 U, h = self.up_flow(U), self.up_feat(h)
             m_k = fm[k] if U is None else self.warp[k](fm[k], U)   # 移動影像的特徵先照目前的形變拉過去
+            if self.corr_radius and k >= 1:                         # DWCP：[corr, 固定特徵]，搬過的移動特徵不直接放（見檔頭）
+                m_k = window_corr(ff[k], m_k, self.corr_radius)
             x = torch.cat([m_k, ff[k]] + ([h] if h is not None else []), dim=1)
             for blk in self.blocks[k]:
                 x = blk(x)

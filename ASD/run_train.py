@@ -73,6 +73,11 @@ ap.add_argument('--dwp', action='store_true', help='由粗到細照 DWP 原作�
 #   --dwp-ms-stage first（2026-11-13，手冊 §31.14）：串接＋由粗到細時，DWP 的子層 loss 改算第 1 顆（預設 last = 最後一顆）
 ap.add_argument('--dwp-ms-stage', default='last', choices=['last', 'first'],
                 help='--dwp 的子層 loss 算哪一顆（只給 --arch cascade --stage pyramid --dwp）')
+# 2026-12-09（ASD/train_arch.py 檔頭；thesis/methods/arch_methods.md I1）。不給就是以前的版本。
+#   --corr-radius r：由粗到細加 correlation 層（DWP 期刊版 DWCP），1/2～1/16 四層用 (2r+1)³ 個通道取代搬過的移動特徵；原作腦部用 1
+#   --seed s：固定初始權重與抽受試者的順序（只給 --arch cascade／pyramid；原本的 train.py 沒有這個參數）
+ap.add_argument('--corr-radius', type=int, default=0, help='由粗到細的 correlation 層半徑；0 = 不加')
+ap.add_argument('--seed', type=int, default=None, help='固定初始權重與抽受試者的順序（只給 --arch cascade／pyramid）')
 ap.add_argument('--gpu', default='0')
 ap.add_argument('--train-dir', '--data-dir', dest='train_dir', required=True,
                 help='train 資料夾，例如 data\\mixed_preprocessed_v1\\train')
@@ -103,6 +108,10 @@ if args.dwp and not PYR:
     sys.exit('[X] --dwp 只給由粗到細（--arch pyramid 或 --arch cascade --stage pyramid）用')
 if args.dwp_ms_stage != 'last' and not (args.dwp and args.arch == 'cascade' and args.stage == 'pyramid'):
     sys.exit('[X] --dwp-ms-stage first 只給 --arch cascade --stage pyramid --dwp 用')
+if args.corr_radius and not PYR:
+    sys.exit('[X] --corr-radius 只給由粗到細（--arch pyramid 或 --arch cascade --stage pyramid）用')
+if args.seed is not None and not ARCH:
+    sys.exit('[X] --seed 目前只給 --arch cascade／pyramid（ASD/train_arch.py）用')
 # 每步時間、存檔大小大約是一顆 VoxelMorph 的幾倍（2026-10-06 筆電實測：串兩顆 1.89、由粗到細 1.49、
 # 疊在一起 2.86、疊在一起＋省顯存 3.54 倍；參數 2、1.35、2.7 倍）
 per = 1.43 if args.stage == 'pyramid' else 0.95                         # 串接時每一顆的時間倍數
@@ -117,6 +126,10 @@ if ARCH_DESC and args.rcn:
 if ARCH_DESC and args.dwp:
     ARCH_DESC += '；照 DWP 原作：合成時 δ detach、子層 1/16、1/8、1/4 也算影像項＋平滑項' + (
         '（只算第 1 顆）' if args.dwp_ms_stage == 'first' else '（串接時只算最後一顆）' if args.arch == 'cascade' else '')
+if ARCH_DESC and args.corr_radius:
+    ARCH_DESC += '；correlation 層（DWCP）半徑 %d' % args.corr_radius
+if ARCH_DESC and args.seed is not None:
+    ARCH_DESC += '；seed %d' % args.seed
 DATA = os.path.abspath(args.train_dir)
 TEST = os.path.join(os.path.dirname(DATA), 'test')     # 只用來做起跑前檢查
 ATLAS = args.atlas or os.path.join(ROOT, 'IXI', 'atlas_mni152_09c_v3.npz')
@@ -275,6 +288,10 @@ if ARCH:
         cmd += ['--dwp']
     if args.dwp_ms_stage != 'last':
         cmd += ['--dwp-ms-stage', args.dwp_ms_stage]
+    if args.corr_radius:
+        cmd += ['--corr-radius', str(args.corr_radius)]
+    if args.seed is not None:
+        cmd += ['--seed', str(args.seed)]
 if initial_epoch > 0:
     cmd += ['--initial-epoch', str(initial_epoch),
             '--load-model', os.path.join(MODEL_DIR, '%04d.pt' % initial_epoch)]
