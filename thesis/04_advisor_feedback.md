@@ -17,7 +17,7 @@
 | 2026-10-13（10/14 簡報）| `meeting報告\ASD_老師紅字回覆_20261014.pptx` | p12、16、18 | `..._紅筆備份_20261013.pptx` |
 | 2026-10-29（10/28 簡報）| `meeting報告\ASD_老師紅字回覆_20261028_p14更新.pptx` | p3、8、15、17 | `..._紅筆備份_20261029.pptx` |
 | 2026-11-25 | `ASD\slides_src\2026-11-25_meeting\deck.pptx` | p1、7、12 | 同資料夾 `deck_紅筆備份_20261125.pptx` |
-| 2026-12-09（還沒開）| `ASD\slides_src\2026-12-09_meeting\deck.pptx`（16 頁） | — | — |
+| 2026-12-09（還沒開）| `ASD\slides_src\2026-12-09_meeting\deck.pptx`（17 頁） | — | — |
 
 抓紅字的做法（只讀）：見 `thesis/methods/environment.md`〈抓老師紅字〉。
 

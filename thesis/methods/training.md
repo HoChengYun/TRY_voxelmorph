@@ -13,7 +13,8 @@
 - 架構版（cascade、pyramid、合併）用 `ASD/run_train.py --arch ...`，會改跑 `ASD/train_arch.py`（`methods/architecture.md`）
 - v3 各顆的完整指令：`ASD/指令_v3_skullstrip.md`（第 7 節合併版、第 8 節 2 × 2 補兩格）、`ASD/指令_colab.md`（Colab）
 - 每顆實驗的指令一定要存成 `log/<實驗名>_script.txt`
-- `run_train.py --resume` 會用寫入模式重開 `log\<實驗名>.txt`；接著練一律換新的實驗名，免得蓋掉舊 log
+- `run_train.py --resume`：2026-12-09 起 log 與指令記錄都接在後面寫（commit 46d8472）；以前是寫入模式重開、會蓋掉舊 log
+- 固定 seed（2026-12-09 起，只有架構版）：`run_train.py --arch ... --seed s`；固定初始權重與抽受試者的順序，不會逐位元重現（`methods/architecture.md`〈固定 seed〉）。原版 `train.py` 沒有這個參數
 
 ## 🔬 超參數：λ 的尺度取決於 image-loss（最容易誤判的一點）
 

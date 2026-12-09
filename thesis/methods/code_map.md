@@ -17,7 +17,7 @@
 | 綽號 | 程式 | 是什麼 | 跑過／要跑的 |
 |---|---|---|---|
 | **原版** | `voxelmorph-code/scripts/torch/train.py` | 官方原版，原封不動 | mix_exp1～7、mix_wide、mix_wide_vel、tiger_exp1～3；之後 v3 資料的三種去頭殼也用它（mix_exp6 設定＝速度場，11-19 改）|
-| **架構版** | `ASD/train_arch.py` | 官方 train.py 加「串接」「由粗到細」（網路在 `ASD/arch.py`），開關 `--arch`、`--stage`、`--rcn`、`--dwp`、`--dwp-ms-stage`（11-13）| mix_cascade 系列、mix_pyramid 系列；第一目標的 `mix_cascade_pyramid_rep2`／`_rcn`／`_dwp`／`_dwp_ms1`／`_rcn_dwp_ms1`（都已帶回，手冊 §31.14）；v3 的合併版 `v3_freesurfer_cascade_pyramid_rcn`（要跑）；v3 的 2 × 2 補格 `v3_freesurfer_pyramid`（8-A，12-04 改在 Colab 練，`ASD/指令_colab.md`）；Colab 上的串 3 顆 `v3_freesurfer_cascade3_rcn`（12-03 開跑、12-04 延期）|
+| **架構版** | `ASD/train_arch.py` | 官方 train.py 加「串接」「由粗到細」（網路在 `ASD/arch.py`），開關 `--arch`、`--stage`、`--rcn`、`--dwp`、`--dwp-ms-stage`（11-13）、`--corr-radius`、`--seed`（12-09）| mix_cascade 系列、mix_pyramid 系列；第一目標的 `mix_cascade_pyramid_rep2`／`_rcn`／`_dwp`／`_dwp_ms1`／`_rcn_dwp_ms1`（都已帶回，手冊 §31.14）；v3 的合併版 `v3_freesurfer_cascade_pyramid_rcn`（要跑）；v3 的 2 × 2 補格 `v3_freesurfer_pyramid`（8-A，12-04 改在 Colab 練，`ASD/指令_colab.md`）；Colab 上的串 3 顆 `v3_freesurfer_cascade3_rcn`（12-03 開跑、12-04 延期）|
 | **標籤版** | `ASD/train_semisup.py` | 官方 train.py 加「訓練時也用標籤」（`run_train.py --seg-weight`）| mix_exp8、mix_exp9 |
 
 **2. 重現線：照原作重現這一支**（`ASD/reproduce/`，手冊 §31）
@@ -87,16 +87,17 @@ C:\Users\h4524\claude_cheng\
 │   ├── test_dice.py                    # ⭐ Dice 評估（--test-dir / --exp-name / --atlas-seg）；--surface 另算 HD95、SDlogJ、論文定義折疊率（手冊 §26）；--model-dir 掃曲線多一欄 val 的 ncc_loss（同訓練的影像項，10-22，§30.2）；CPU 可跑但慢 8～24 倍
 │   ├── check_semisup.py                # 半監督的檢查：沒參與訓練的結構 Dice、搬過去的影像 NCC（手冊 §27.2）；加寬版加 --gpu -1
 │   ├── test_multipass.py               # 改架構第 0 步：不訓練，同一顆模型連跑 2～3 次、位移接起來再算 Dice（待辦 5）
-│   ├── arch.py                         # 改架構用的網路：VxmCascade（串 n 顆，RCN；stage='pyramid' = 每一顆都由粗到細）、VxmPyramid（由粗到細）＋ load_model()（評估腳本都改用它讀 .pt，舊模型照舊）
+│   ├── arch.py                         # 改架構用的網路：VxmCascade（串 n 顆，RCN；stage='pyramid' = 每一顆都由粗到細）、VxmPyramid（由粗到細；corr_radius 加 correlation 層，12-09）＋ window_corr() ＋ load_model()（評估腳本都改用它讀 .pt，舊模型照舊）
 │   ├── train_arch.py                   # 訓練新架構（run_train.py --arch cascade / pyramid 會改跑這支）；--grad-checkpoint 省顯存；--crop / --max-steps 是筆電試跑用
 │   ├── verify_cascade.py               # 串接網路的四項驗證（串 1 顆 = VxmDense、串 2 顆 = 第 0 步連跑兩次、存讀一致、舊模型照舊）
 │   ├── verify_pyramid.py               # 由粗到細的驗證（一開始幾乎不動、平移測試、存讀一致）＋疊在一起的驗證（第 5～8 項）
 │   ├── verify_rcn_dwp.py               # 10-21 照原作補的開關（--rcn、--dwp）：舊模型改前改後逐 voxel 相同、×1/n、detach、border、各層總形變（手冊 §29）
+│   ├── verify_corr_seed.py             # 12-09 的 --corr-radius（correlation 層，DWCP）與 --seed：舊模型逐 voxel 不變、跟原作 WinCorrTorch 對答案、seed 與接著練的檢查
 │   ├── visualize_dice.py               # ⭐ 標籤重疊 / 輪廓 / 逐結構長條圖
 │   ├── plot_dice_curve.py              # dice_curve.csv -> Dice 曲線 + 折疊率兩格圖
 │   ├── plot_loss_curve.py              # 訓練 log -> 每個 epoch 的 loss 曲線（總 / 影像 / 平滑）
 │   ├── run_preprocess.py               # 前處理包裝（--src-dir / --out-dir / --n4 / --group-map）
-│   ├── run_train.py                    # 訓練包裝（--train-dir / --exp-name / --check-only / --resume / --enc / --dec / --seg-weight）
+│   ├── run_train.py                    # 訓練包裝（--train-dir / --exp-name / --check-only / --resume / --enc / --dec / --seg-weight / --corr-radius / --seed）
 │   ├── train_semisup.py                # 訓練時也用 FreeSurfer 標籤（論文式 10，γ·L_seg）；run_train.py --seg-weight > 0 會改跑這支（手冊 §20.5）
 │   ├── 指令_mix_wide.md                # mix_wide（U-Net 加寬 2 倍）的操作單，Drive 傳輸站\reg\script\mix_wide\ 也有一份（手冊 §23）
 │   ├── 指令_mix_exp5.md                # mix_exp5（速度場＋全解析度，拆開「版本」與「解析度」）的操作單，Drive 傳輸站\reg\script\mix_exp5\ 也有一份（手冊 §20.5）

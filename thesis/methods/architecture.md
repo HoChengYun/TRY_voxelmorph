@@ -36,19 +36,35 @@
 
 ## v3 的 2 × 2
 
-| 格 | 實驗名 | 指令 | 狀態（12-06） |
+| 格 | 實驗名 | 指令 | 狀態（12-09） |
 |---|---|---|---|
 | 原版 | `v3_freesurfer_exp6` | `voxelmorph-code/scripts/torch/train.py`，mix_exp6 設定 | ✅ test 0.8128 |
 | pyramid | `v3_freesurfer_pyramid` | `--arch pyramid`（不開 `--dwp`） | ✅ test 0.8238（ep380；Colab L4 練、筆電掃 val；跟合併版打平，`results/v3.md` §2.2） |
-| cascade | `v3_freesurfer_cascade_rcn` | `--arch cascade --n-cascades 2 --stage vxm --rcn` | Colab L4（8-B）：12-06 試跑通過（不省顯存、限制預留 90%，每步 4.04 秒、約 56 小時）|
+| cascade | `v3_freesurfer_cascade_rcn` | `--arch cascade --n-cascades 2 --stage vxm --rcn` | 12-09 14:24 起在 5060ti 掃 val、自動跑 test（排程 `chengyun_crcn_eval`） |
 | 合併版 | `v3_freesurfer_cascade_pyramid_rcn` | `--arch cascade --n-cascades 2 --stage pyramid --rcn` | ✅ test 0.8237 |
 
-另外：串 3 顆 `v3_freesurfer_cascade3_rcn`（`--n-cascades 3 --stage vxm --rcn`，參數 904,233）12-03 在 Colab 開跑、12-04 延期。
+另外：串 3 顆 `v3_freesurfer_cascade3_rcn`（`--n-cascades 3 --stage vxm --rcn`，參數 904,233）12-03 在 Colab 開跑、12-04 延期；12-09 改在 AI 從頭練（排程 `chengyun_v3c3_train`，預計 12-13 凌晨完；`03` 2026-12-09）。
+
+## 第五種設計：correlation 層（2026-12-09 加，還沒訓練）
+
+- 方向：研究「怎麼把串接與由粗到細組合得好」，合併版可以加新模組（`03` 2026-12-09）；候選與證據見 `arch_methods.md`〈I〉
+- 做法：照 DWP 期刊版的 C（DWCP；arXiv 2512.01913；原作 `rethink-reg` 的 `correlation.py`、`vxm_pwc.py` 的 `WarpCorrPyramidalDecoder`）：1/2～1/16 四層，固定特徵與搬過的移動特徵在 3×3×3 鄰域逐格做內積（27 個通道），**取代**搬過的移動特徵；原尺寸那層不加
+- 開關：`--corr-radius 1`（`ASD/arch.py` 的 `corr_radius`；由粗到細與 `--stage pyramid` 都能用）；預設 0 ＝ 舊行為
+- 參數：由粗到細 408,127 → 404,671；合併版 816,254 → 809,342
+- 驗證：`ASD/verify_corr_seed.py`（12-09 全部通過；見下方〈驗證程式〉）
+- 還沒量全尺寸的顯存與每步時間；還沒決定要練哪幾顆、在哪台練
+
+## 固定 seed（2026-12-09 加）
+
+- `train_arch.py`／`run_train.py --seed s`：固定初始權重；抽受試者用獨立的亂數產生器、每一輪用 (s, 第幾輪) 重新產生 → 不同架構同一個 s 抽到同一串受試者、`--resume` 後順序不變
+- 不會逐位元重現（grid_sample 反向傳播不固定、TF32）；不能取代重練雜訊（換 seed 重練才量得到）
+- 原版 VoxelMorph 的 `train.py` 沒有 `--seed`；v3 已練好的幾顆都沒固定 seed
 
 ## 驗證程式
 
 - `ASD/verify_cascade.py`：串 1 顆 = VxmDense、串 2 顆 = 第 0 步連跑兩次、存讀一致、舊模型照舊
 - `ASD/verify_pyramid.py`：一開始幾乎不動、平移測試、存讀一致；第 5～8 項驗合併版
 - `ASD/verify_rcn_dwp.py`：`--rcn`、`--dwp` 改前改後舊模型逐 voxel 相同、×1/n、detach、border、各層總形變
+- `ASD/verify_corr_seed.py`（12-09）：舊模型改前改後逐 voxel 相同；`window_corr` 跟原作 `WinCorrTorch` 一致；有 correlation 的網路梯度、存讀、訓練跑得起來；同一個 seed 初始權重逐位元相同、接著練的受試者順序不變；`--corr-radius` 不一致時接著練會擋下來
 - `ASD/analyze_combo_ablation.py`：合併版拆兩級（第 1 級後／兩級後 Dice、各級各層位移）
 - 顯存：`--grad-checkpoint` 數字一樣、顯存約一半、慢約 1.24 倍
