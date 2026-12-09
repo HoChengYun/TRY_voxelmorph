@@ -1,5 +1,6 @@
 # 架構修改：cascade、coarse-to-fine、合併版
 
+> 架構線有哪些方法、狀態、可發揮處（含圖的連結）：`arch_methods.md`。
 > 原理與記號的白話說明：`文獻/cascade與pyramid原理筆記.md`、`文獻/RCN、DWP 與合併架構/index.html`。
 > 論文用架構圖：`thesis_fig/arch/out/`（fig_rcn、fig_dwp、fig_combined／_plain、fig_compose、fig_ms、fig_scale、fig_border、fig_detach、fig_ms_place、fig_ch_vxm、fig_ch_dwp）。
 > 詳細過程與數字：手冊 §25（設計與驗證）、§29（照原作補細節）、§31.13（重讀原文的逐項對照）、§31.14（合併版消融）。
@@ -35,11 +36,11 @@
 
 ## v3 的 2 × 2
 
-| 格 | 實驗名 | 指令 | 狀態（12-05） |
+| 格 | 實驗名 | 指令 | 狀態（12-06） |
 |---|---|---|---|
 | 原版 | `v3_freesurfer_exp6` | `voxelmorph-code/scripts/torch/train.py`，mix_exp6 設定 | ✅ test 0.8128 |
-| pyramid | `v3_freesurfer_pyramid` | `--arch pyramid`（不開 `--dwp`） | Colab 練（8-A），狀態待確認 |
-| cascade | `v3_freesurfer_cascade_rcn` | `--arch cascade --stage vxm --rcn` | 沒有機器（8-B） |
+| pyramid | `v3_freesurfer_pyramid` | `--arch pyramid`（不開 `--dwp`） | ✅ test 0.8238（ep380；Colab L4 練、筆電掃 val；跟合併版打平，`results/v3.md` §2.2） |
+| cascade | `v3_freesurfer_cascade_rcn` | `--arch cascade --n-cascades 2 --stage vxm --rcn` | Colab L4（8-B）：12-06 試跑通過（不省顯存、限制預留 90%，每步 4.04 秒、約 56 小時）|
 | 合併版 | `v3_freesurfer_cascade_pyramid_rcn` | `--arch cascade --n-cascades 2 --stage pyramid --rcn` | ✅ test 0.8237 |
 
 另外：串 3 顆 `v3_freesurfer_cascade3_rcn`（`--n-cascades 3 --stage vxm --rcn`，參數 904,233）12-03 在 Colab 開跑、12-04 延期。

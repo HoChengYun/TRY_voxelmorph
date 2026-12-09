@@ -569,6 +569,50 @@ if (SHOW_EFFECT) {
   }
 }
 
+// ═════════════════════════════════════════════ Part 2　合併架構於 v3 資料：架構 2 × 2
+// 12-06 使用者：「2 × 2 都放，等單獨 cascade 結果回來再看要怎麼調整」，來不及就留白；只寫事實、不下「能不能相加」的解讀（03，2026-12-06）。
+// 數字＝make_arch2x2.py（1209_arch2x2.json）；cascade 單獨（8-B）的 epoch 補進該程式重跑，這頁就會自動填上那一格與比較
+const EB2 = 'Part 2　合併架構於 v3 資料';
+{
+  const A = JSON.parse(fs.readFileSync(CH('1209_arch2x2.json'), 'utf8'));
+  const CL = A.cells, PS = A.pairs;
+  const has = (k) => CL[k].epoch !== null;
+  const NAME = { base: 'VoxelMorph（原版）', casc: 'Cascade（2 級，RCN）', pyr: 'Coarse-to-fine', comb: '合併' };
+  const pP = (p) => (p >= 1e7 ? (p / 1e6).toFixed(1) : (p / 1e6).toFixed(2)) + ' M';
+  const pX = (p) => { const r = p / CL.base.params; return r < 1.05 ? '' : '（' + r.toFixed(1) + '×）'; };
+  const pF = (v) => (v < 1 ? v.toFixed(1) : String(Math.round(v)));
+  const cp = PS.comb_pyr.dice_mean;
+  const s = base(EB2, '架構 2 × 2（v3）' + (cp.p >= 0.05 ? '：coarse-to-fine 單獨與合併之 Dice 未見差異' : ''));
+  // 左：2 × 2 格（列＝有無 cascade、欄＝有無 coarse-to-fine）；還沒結果的格留白
+  const g = (k) => (has(k) ? { text: [{ text: NAME[k], options: { fontSize: 12, color: C.MUTED, breakLine: true } },
+    { text: 'Dice ' + f4(CL[k].dice), options: { fontSize: 18, bold: true } }], options: { align: 'center' } } : { text: '' });
+  const hd = (t) => ({ text: t, options: { bold: true, color: C.MUTED, fontSize: 12, align: 'center' } });
+  s.addTable([
+    [{ text: '' }, hd('無 coarse-to-fine'), hd('有 coarse-to-fine')],
+    [hd('無 cascade'), g('base'), g('pyr')],
+    [hd('有 cascade'), g('casc'), g('comb')],
+  ], { x: M, y: 1.55, w: 5.4, colW: [1.3, 2.05, 2.05], rowH: [0.45, 1.05, 1.05], fontFace: F.SANS, color: C.INK, valign: 'middle',
+    lang: 'zh-TW', border: { type: 'solid', pt: 0.75, color: C.RULE }, fill: { color: C.PAPER }, margin: [0.05, 0.08, 0.05, 0.08] });
+  // 右：各指標
+  const row = (k) => (has(k) ? [NAME[k], f4(CL[k].dice), f2(CL[k].hd95), f2(CL[k].sdlogj), pF(CL[k].fold_vox), pP(CL[k].params) + pX(CL[k].params)]
+    : [NAME[k], '', '', '', '', pP(CL[k].params) + pX(CL[k].params)]);
+  table(s, [['方法', 'Dice', 'HD95', 'SDlogJ', 'Folding', '參數量（倍）']].concat(['base', 'casc', 'pyr', 'comb'].map(row)),
+    { x: M + 5.75, y: 1.55, w: CW - 5.75, colW: [1.95, 0.75, 0.68, 0.72, 0.75, 1.48], fontSize: 11.5, rowH: 0.42, margin: [0.03, 0.06, 0.03, 0.06] });
+  const pb = PS.pyr_base.dice_mean, n = A.n;
+  const items = [
+    'Coarse-to-fine 單獨 vs 原版：Dice ' + (pb.diff >= 0 ? '+' : '−') + f4(Math.abs(pb.diff)) + '，' + pb.n_a_higher + '/' + n + ' 位較高（' + pval(pb.p) + '）',
+    '合併 vs coarse-to-fine 單獨：Dice 差 ' + (cp.diff >= 0 ? '+' : '−') + f4(Math.abs(cp.diff)) + '（合併 ' + cp.n_a_higher + '/' + n + ' 位較高，' + pval(cp.p)
+      + '）；HD95、SDlogJ、folding 皆 coarse-to-fine 單獨較小',
+  ];
+  if (has('casc')) {
+    const cb = PS.casc_base.dice_mean;
+    items.push('Cascade 單獨 vs 原版：Dice ' + (cb.diff >= 0 ? '+' : '−') + f4(Math.abs(cb.diff)) + '，' + cb.n_a_higher + '/' + n + ' 位較高（' + pval(cb.p) + '）');
+  } else items.push('Cascade 單獨（' + CL.casc.run + '）訓練中，結果出來後補上');
+  bullets(s, items, { x: M, y: 4.55, w: CW, h: 1.9, fontSize: 15, paraSpaceAfter: 8 });
+  txt(s, 'FreeSurfer 組，test ' + n + ' 位；epoch 取 val 最高者'
+    + '；配對 Wilcoxon；Dice、HD95（mm）：30 個結構；Folding（voxel／位）、SDlogJ：腦內', FOOT);
+}
+
 // ═════════════════════════════════════════════ Part 3　參數量（10/29 會議 p15：「加上 parameter 的大小」）
 const EB3 = 'Part 3　各模型之參數量';
 const MD = PR.models, VS = PR.comb_vs;

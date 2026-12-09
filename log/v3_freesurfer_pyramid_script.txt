@@ -1,0 +1,9 @@
+# v3_freesurfer_pyramid 訓練指令記錄（ASD/colab_train.py 產生，每次開跑或接著練各記一筆）
+# 資料: v3_freesurfer_preprocessed (train 1061)
+
+# [2026-12-04 06:26:31] 機器：Colab，NVIDIA L4（22 GB）；從頭開始
+/usr/bin/python3 ASD/train_arch.py /content/data/v3_freesurfer_preprocessed/train --atlas /content/TRY_voxelmorph/IXI/atlas_mni152_09c_v3.npz --model-dir /content/drive/MyDrive/vxm_colab/models/v3_freesurfer_pyramid --epochs 500 --steps-per-epoch 100 --gpu 0 --image-loss ncc --lambda 1.0 --int-steps 7 --int-downsize 1 --arch pyramid
+
+# [2026-12-05 08:12:29] 機器：Colab，NVIDIA L4（22 GB）；從第 261 輪接著練
+/usr/bin/python3 ASD/train_arch.py /content/data/v3_freesurfer_preprocessed/train --atlas /content/TRY_voxelmorph/IXI/atlas_mni152_09c_v3.npz --model-dir /content/drive/MyDrive/vxm_colab/models/v3_freesurfer_pyramid --epochs 500 --steps-per-epoch 100 --gpu 0 --image-loss ncc --lambda 1.0 --int-steps 7 --int-downsize 1 --arch pyramid --load-model /content/drive/MyDrive/vxm_colab/models/v3_freesurfer_pyramid/0261.pt --initial-epoch 261
+
