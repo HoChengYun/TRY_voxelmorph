@@ -17,7 +17,7 @@
 | 2026-10-13（10/14 簡報）| `meeting報告\ASD_老師紅字回覆_20261014.pptx` | p12、16、18 | `..._紅筆備份_20261013.pptx` |
 | 2026-10-29（10/28 簡報）| `meeting報告\ASD_老師紅字回覆_20261028_p14更新.pptx` | p3、8、15、17 | `..._紅筆備份_20261029.pptx` |
 | 2026-11-25 | `ASD\slides_src\2026-11-25_meeting\deck.pptx` | p1、7、12 | 同資料夾 `deck_紅筆備份_20261125.pptx` |
-| 2026-12-09（還沒開）| `ASD\slides_src\2026-12-09_meeting\deck.pptx`（17 頁） | — | — |
+| 2026-12-10（12/9 簡報）| `ASD\slides_src\2026-12-09_meeting\deck.pptx`（20 頁） | p6、10、11、14 | 同資料夾 `deck_紅筆備份_20261210.pptx` |
 
 抓紅字的做法（只讀）：見 `thesis/methods/environment.md`〈抓老師紅字〉。
 
@@ -76,8 +76,38 @@
 | 2026-12-05 你轉述 | 老師現在主要看 aparc+aseg（`skullstrip_comparereesurfer_segparc+aseg`） | wmparc（10/29 p17「之後」）等先不做，先整理現有分析（03，2026-12-05） |
 | 2026-10-06 | （你的推測，不是老師說的）老師可能不希望改架構，你說到時候會講 | 架構改動都做成「加上去的」（03，2026-10-06） |
 
-## 2026-12-09 meeting（準備中；12-09 改到 12/10 開，簡報不改日期）
+## 2026-12-09 meeting（12-09 改到 12/10 開，簡報不改日期；紅字見下一節）
 
-- 簡報：`ASD\slides_src\2026-12-09_meeting\deck.pptx`，17 頁（12-06 加第 15 頁 Part 2 架構 2 × 2，cascade 單獨那格留白）：受試者內比較、複習 11/25 p7（加 ANTs）、BA 圖、各腦區 Dice、β 公式、表面分區（各接 ANTs 版）、參數量
+- 簡報：`ASD\slides_src\2026-12-09_meeting\deck.pptx`，20 頁（12-06 加第 15 頁 Part 2 架構 2 × 2；12-09 加 Part 4 共 3 頁、晚上補上 cascade 單獨那格）：受試者內比較、複習 11/25 p7（加 ANTs）、BA 圖、各腦區 Dice、β 公式、表面分區（各接 ANTs 版）、參數量
 - 回應的是 11/25 的紅字（p1、p7、p12）、11/25 口頭兩則、10/29 p15
 - v3 合併版、pyramid 的結果放在第 15 頁（12-06 決定 2 × 2 四格都放；03）
+
+## 2026-12-10｜meeting（12/9 簡報，`ASD\slides_src\2026-12-09_meeting\deck.pptx`）
+
+紅字 4 則，12-10 照〈抓老師紅字〉抓出（deck.pptx 存檔 12-10 10:58）。
+
+### p6（Bland–Altman 圖，分三群）
+- 原話：「深層殘留，其他皮質殘留物是甚麼他不是不在表面嗎」
+- 回應（12-10 只讀現有 `models\skullstrip_check\v3_parcels\*_mask.csv`，沒改分析）：
+  - 「表面 32 區」只是外側面（外側面看得到之面積 ≥ 300 voxel 的 16 種 × 左右），不是腦外緣一整圈；「其他皮質 36 區」多在底面與內側，一樣貼著腦外緣 → 名稱容易誤會，候選改名「外側面 32 區／底面與內側 36 區」（還沒決定）
+  - 殘留是「球外、影像非 0 的 voxel，歸給最近的有標結構」，所以不在外側面的區也會分到
+  - 其他皮質的殘留集中在顱底：temporal pole、entorhinal、fusiform、medial orbitofrontal 約 5～6 cm³、frontal pole 約 3（FreeSurfer，131 位平均；tigerbx 約 2），工具之間有差 → 是去頭殼殘留；內側中線 precuneus、paracentral 約 1.6（推測大腦鐮，沒驗證）
+  - 深層：thalamus、caudate、putamen、pallidum 都是 0；只有 hippocampus、amygdala、ventral DC 各 0.3～0.6，三種工具一樣，旁邊 optic chiasm 也有 1～2 → 推測是腦底腦池的 CSF、血管等，不是去頭殼殘留（沒驗證）
+  - 小腦、腦幹分到的殘留（FreeSurfer 約 66、18 cm³）比其他皮質 36 區合計（59）還多，但不在三群裡
+  - 圖：`models\deck_charts\1210_p05_groups_marked.png`（p05 上標三群）、`1210_p05_residue_marked.png`（標殘留多寡）
+- 狀態：口頭可回答；殘留點實際位置沒畫圖確認
+
+### p10（β 的統計方法）
+- 原話：「確認他統計的名稱」
+- 回應：紙條 `ASD\slides_src\2026-12-09_meeting\紙條_第10頁統計名稱.md`：受試者固定效應迴歸的斜率（＝ rmcorr 斜率 ＝ within–between 混合模型的受試者內係數，子任務 20261206-residue-metrics 驗證過）；32 區合併 β 不是標準 rmcorr；CI 是以受試者為單位的重抽（cluster bootstrap）。rmcorr 原始文獻待查證
+- 狀態：紙條寫好；有沒有給老師看：待確認；正文名稱還沒定
+
+### p11（左半腦 16 個表面分區）
+- 原話：「可以把縱軸格子數值比例相同」
+- 回應（還沒做）：16 格的縱軸改成同樣寬的範圍（中心各自）；只統一縱軸的話，虛線陡度仍不能直接互比（各區橫軸的殘留範圍差很多）；p12～p14 是同一種圖，應一起改
+- 狀態：待做
+
+### p14（ANTs SyN 右半腦 16 區）
+- 原話：「Ant 和voxel不要用倍率來比較」
+- 回應（還沒做）：不報倍率，改報兩者的 β 與差值（右半腦 ANTs −0.0019、VoxelMorph −0.0011，差 −0.0008），差值用同一組受試者重抽算 95% CI；「1.8 倍」另外出現在 p7 講稿、p14 副標與講稿、`thesis/methods/residue_methods.md`、`thesis/results/v3.md`，要一起改
+- 狀態：待做
