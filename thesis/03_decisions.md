@@ -163,6 +163,11 @@
 - 放棄的選項：另存新檔；下次 meeting 再放
 - 來源：自己（本次對話，2026-12-09）
 
+## 2026-12-10｜AI 只把 pyramid＋C（v3_freesurfer_pyramid_corr）練完 500 輪，之後顯卡讓給同學；合併＋C 先不練
+- 理由：老師說練到 500 epoch（使用者 12-10 轉述，`04_advisor_feedback.md` 口頭意見）；使用者：「我只能練完pyramid＋C就好了，要把顯卡讓給同學」
+- 放棄的選項：pyramid＋C 練完後在 AI 上自動接著練合併＋C（v3_freesurfer_cascade_pyramid_rcn_corr，500 輪、seed 42）；接力排程 `chengyun_v3pccorr_train` 12-10 已停掉、刪除，啟動檔 `D:\chengyun\night\pccorr_train.cmd` 留著，之後要練可以參考
+- 來源：自己（本次對話，2026-12-10）
+
 ## 2026-12-13｜A0131 移出 v3 test（131 → 130 位），三種去頭殼都移；train、val 不動，不重練
 - 理由：使用者用 MRI 軟體目視，A0131 掃描沒掃好（使用者提供的三視角截圖）。使用者：「比較幸運他是在test，就跟你說的一樣只是那些數據要重算而已不用重train」。跟 CLAUDE.md「同一系列實驗用同一份資料；發現資料問題先記下來，換新一版時再一起改」衝突，使用者知道後仍決定現在改
 - 做法：`test\A0131.npz` 搬到資料夾外的 `v3_excluded\<工具>\`（筆電 `D:\MyHome\MRI\Cdisk_voxelmorph\`、AI `D:\chengyun\TRY_voxelmorph\data\`、5060ti `C:\Users\user\workspace\TRY_voxelmorph\data\`）；`split.json` 的 A0131 標 `excluded`、寫進 `excluded` 與 `excluded_reason`；`dataset_manifest.json` 拿掉那一筆；兩個 json 改前的原檔備份成 `v3_excluded\<工具>\*_before_A0131.json`。`verify_corr_seed.py`、`verify_rcn_dwp.py` 的 `--subject` 預設改 A022（commit 5a05032）

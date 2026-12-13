@@ -1,0 +1,179 @@
+
+==============================================================================
+  Dice 評估
+==============================================================================
+  atlas      : atlas_mni152_09c_v3.npz  (192, 224, 192)
+  atlas seg  : atlas_mni152_09c_v3_seg_aparc+aseg.npz  44 種標籤
+  評估結構   : 30 個（labels.npz）
+  皮質       : --merge-cortex（1000～1999 → 3、2000～2999 → 42，atlas 與受試者都併）
+  測試資料   : D:\MyHome\MRI\Cdisk_voxelmorph\v3_freesurfer_preprocessed\val  131 筆
+  裝置       : cuda
+C:\Users\h4524\claude_cheng\vxm_env\lib\site-packages\torch\functional.py:505: UserWarning: torch.meshgrid: in an upcoming release, it will be required to pass the indexing argument. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\TensorShape.cpp:4383.)
+  return _VF.meshgrid(tensors, **kwargs)  # type: ignore[attr-defined]
+
+  掃描 models\v3_freesurfer_pyramid_corr，共 101 個檢查點（--step 5）
+
+  epoch 0000     Dice 0.6876 ± 0.0345   folding（非背景）0.0000%
+                 影像項（NCC loss）-0.087413   546 秒（每位 4.2 秒）
+  epoch 0005     Dice 0.7248 ± 0.0234   folding（非背景）0.0000%
+                 影像項（NCC loss）-0.166910   539 秒（每位 4.1 秒）
+  epoch 0010     Dice 0.7447 ± 0.0210   folding（非背景）0.0000%
+                 影像項（NCC loss）-0.194429   537 秒（每位 4.1 秒）
+  epoch 0015     Dice 0.7830 ± 0.0159   folding（非背景）0.0000%
+                 影像項（NCC loss）-0.214053   538 秒（每位 4.1 秒）
+  epoch 0020     Dice 0.7892 ± 0.0159   folding（非背景）0.0000%
+                 影像項（NCC loss）-0.222220   539 秒（每位 4.1 秒）
+  epoch 0025     Dice 0.7977 ± 0.0149   folding（非背景）0.0000%
+                 影像項（NCC loss）-0.228290   539 秒（每位 4.1 秒）
+  epoch 0030     Dice 0.7997 ± 0.0142   folding（非背景）0.0000%
+                 影像項（NCC loss）-0.230878   538 秒（每位 4.1 秒）
+  epoch 0035     Dice 0.7941 ± 0.0139   folding（非背景）0.0000%
+                 影像項（NCC loss）-0.232701   539 秒（每位 4.1 秒）
+  epoch 0040     Dice 0.8052 ± 0.0135   folding（非背景）0.0000%
+                 影像項（NCC loss）-0.236955   538 秒（每位 4.1 秒）
+  epoch 0045     Dice 0.8009 ± 0.0135   folding（非背景）0.0000%
+                 影像項（NCC loss）-0.238525   538 秒（每位 4.1 秒）
+  epoch 0050     Dice 0.8051 ± 0.0131   folding（非背景）0.0000%
+                 影像項（NCC loss）-0.240467   540 秒（每位 4.1 秒）
+  epoch 0055     Dice 0.8093 ± 0.0135   folding（非背景）0.0000%
+                 影像項（NCC loss）-0.241925   538 秒（每位 4.1 秒）
+  epoch 0060     Dice 0.8089 ± 0.0136   folding（非背景）0.0000%
+                 影像項（NCC loss）-0.243355   538 秒（每位 4.1 秒）
+  epoch 0065     Dice 0.7987 ± 0.0132   folding（非背景）0.0001%
+                 影像項（NCC loss）-0.243697   538 秒（每位 4.1 秒）
+  epoch 0070     Dice 0.8076 ± 0.0133   folding（非背景）0.0001%
+                 影像項（NCC loss）-0.246154   538 秒（每位 4.1 秒）
+  epoch 0075     Dice 0.8094 ± 0.0127   folding（非背景）0.0000%
+                 影像項（NCC loss）-0.243734   539 秒（每位 4.1 秒）
+  epoch 0080     Dice 0.8021 ± 0.0129   folding（非背景）0.0001%
+                 影像項（NCC loss）-0.245698   539 秒（每位 4.1 秒）
+  epoch 0085     Dice 0.8101 ± 0.0129   folding（非背景）0.0001%
+                 影像項（NCC loss）-0.247904   539 秒（每位 4.1 秒）
+  epoch 0090     Dice 0.8119 ± 0.0125   folding（非背景）0.0001%
+                 影像項（NCC loss）-0.248565   539 秒（每位 4.1 秒）
+  epoch 0095     Dice 0.8084 ± 0.0127   folding（非背景）0.0001%
+                 影像項（NCC loss）-0.248760   538 秒（每位 4.1 秒）
+  epoch 0100     Dice 0.8086 ± 0.0126   folding（非背景）0.0001%
+                 影像項（NCC loss）-0.250049   539 秒（每位 4.1 秒）
+  epoch 0105     Dice 0.8089 ± 0.0127   folding（非背景）0.0002%
+                 影像項（NCC loss）-0.250310   540 秒（每位 4.1 秒）
+  epoch 0110     Dice 0.8128 ± 0.0121   folding（非背景）0.0001%
+                 影像項（NCC loss）-0.251470   538 秒（每位 4.1 秒）
+  epoch 0115     Dice 0.8160 ± 0.0127   folding（非背景）0.0001%
+                 影像項（NCC loss）-0.251967   539 秒（每位 4.1 秒）
+  epoch 0120     Dice 0.8148 ± 0.0129   folding（非背景）0.0001%
+                 影像項（NCC loss）-0.252214   538 秒（每位 4.1 秒）
+  epoch 0125     Dice 0.8126 ± 0.0125   folding（非背景）0.0001%
+                 影像項（NCC loss）-0.252258   539 秒（每位 4.1 秒）
+  epoch 0130     Dice 0.8140 ± 0.0122   folding（非背景）0.0001%
+                 影像項（NCC loss）-0.252235   544 秒（每位 4.2 秒）
+  epoch 0135     Dice 0.8112 ± 0.0121   folding（非背景）0.0001%
+                 影像項（NCC loss）-0.252856   540 秒（每位 4.1 秒）
+  epoch 0140     Dice 0.8130 ± 0.0125   folding（非背景）0.0002%
+                 影像項（NCC loss）-0.253599   538 秒（每位 4.1 秒）
+  epoch 0145     Dice 0.8148 ± 0.0128   folding（非背景）0.0002%
+                 影像項（NCC loss）-0.254304   540 秒（每位 4.1 秒）
+  epoch 0150     Dice 0.8168 ± 0.0129   folding（非背景）0.0002%
+                 影像項（NCC loss）-0.254014   541 秒（每位 4.1 秒）
+  epoch 0155     Dice 0.8107 ± 0.0113   folding（非背景）0.0003%
+                 影像項（NCC loss）-0.254511   539 秒（每位 4.1 秒）
+  epoch 0160     Dice 0.8152 ± 0.0123   folding（非背景）0.0002%
+                 影像項（NCC loss）-0.254606   539 秒（每位 4.1 秒）
+  epoch 0165     Dice 0.8154 ± 0.0124   folding（非背景）0.0002%
+                 影像項（NCC loss）-0.255007   538 秒（每位 4.1 秒）
+  epoch 0170     Dice 0.8164 ± 0.0126   folding（非背景）0.0002%
+                 影像項（NCC loss）-0.254622   539 秒（每位 4.1 秒）
+  epoch 0175     Dice 0.8150 ± 0.0118   folding（非背景）0.0003%
+                 影像項（NCC loss）-0.255820   539 秒（每位 4.1 秒）
+  epoch 0180     Dice 0.8171 ± 0.0120   folding（非背景）0.0003%
+                 影像項（NCC loss）-0.256098   539 秒（每位 4.1 秒）
+  epoch 0185     Dice 0.8179 ± 0.0121   folding（非背景）0.0002%
+                 影像項（NCC loss）-0.256448   539 秒（每位 4.1 秒）
+  epoch 0190     Dice 0.8144 ± 0.0121   folding（非背景）0.0003%
+                 影像項（NCC loss）-0.256091   539 秒（每位 4.1 秒）
+  epoch 0195     Dice 0.8147 ± 0.0125   folding（非背景）0.0002%
+                 影像項（NCC loss）-0.255659   538 秒（每位 4.1 秒）
+  epoch 0200     Dice 0.8169 ± 0.0124   folding（非背景）0.0003%
+                 影像項（NCC loss）-0.256992   537 秒（每位 4.1 秒）
+  epoch 0205     Dice 0.8179 ± 0.0126   folding（非背景）0.0003%
+                 影像項（NCC loss）-0.256680   538 秒（每位 4.1 秒）
+  epoch 0210     Dice 0.8131 ± 0.0116   folding（非背景）0.0003%
+                 影像項（NCC loss）-0.256594   538 秒（每位 4.1 秒）
+  epoch 0215     Dice 0.8166 ± 0.0126   folding（非背景）0.0003%
+                 影像項（NCC loss）-0.256443   538 秒（每位 4.1 秒）
+  epoch 0220     Dice 0.8138 ± 0.0124   folding（非背景）0.0002%
+                 影像項（NCC loss）-0.256620   538 秒（每位 4.1 秒）
+  epoch 0225     Dice 0.8152 ± 0.0126   folding（非背景）0.0003%
+                 影像項（NCC loss）-0.257082   539 秒（每位 4.1 秒）
+  epoch 0230     Dice 0.8157 ± 0.0124   folding（非背景）0.0003%
+                 影像項（NCC loss）-0.257811   539 秒（每位 4.1 秒）
+  epoch 0235     Dice 0.8168 ± 0.0124   folding（非背景）0.0003%
+                 影像項（NCC loss）-0.257707   538 秒（每位 4.1 秒）
+  epoch 0240     Dice 0.8149 ± 0.0128   folding（非背景）0.0002%
+                 影像項（NCC loss）-0.257495   539 秒（每位 4.1 秒）
+  epoch 0245     Dice 0.8184 ± 0.0116   folding（非背景）0.0003%
+                 影像項（NCC loss）-0.258177   539 秒（每位 4.1 秒）
+  epoch 0250     Dice 0.8169 ± 0.0122   folding（非背景）0.0004%
+                 影像項（NCC loss）-0.258272   540 秒（每位 4.1 秒）
+  epoch 0255     Dice 0.8154 ± 0.0120   folding（非背景）0.0004%
+                 影像項（NCC loss）-0.258808   538 秒（每位 4.1 秒）
+  epoch 0260     Dice 0.8155 ± 0.0122   folding（非背景）0.0004%
+                 影像項（NCC loss）-0.257711   538 秒（每位 4.1 秒）
+  epoch 0265     Dice 0.8153 ± 0.0120   folding（非背景）0.0003%
+                 影像項（NCC loss）-0.258412   538 秒（每位 4.1 秒）
+  epoch 0270     Dice 0.8161 ± 0.0116   folding（非背景）0.0005%
+                 影像項（NCC loss）-0.259166   537 秒（每位 4.1 秒）
+  epoch 0275     Dice 0.8183 ± 0.0117   folding（非背景）0.0003%
+                 影像項（NCC loss）-0.259134   538 秒（每位 4.1 秒）
+  epoch 0280     Dice 0.8180 ± 0.0114   folding（非背景）0.0003%
+                 影像項（NCC loss）-0.258765   538 秒（每位 4.1 秒）
+  epoch 0285     Dice 0.8155 ± 0.0122   folding（非背景）0.0003%
+                 影像項（NCC loss）-0.259113   538 秒（每位 4.1 秒）
+  epoch 0290     Dice 0.8191 ± 0.0129   folding（非背景）0.0003%
+                 影像項（NCC loss）-0.258652   540 秒（每位 4.1 秒）
+  epoch 0295     Dice 0.8165 ± 0.0127   folding（非背景）0.0003%
+                 影像項（NCC loss）-0.259142   539 秒（每位 4.1 秒）
+  epoch 0300     Dice 0.8208 ± 0.0124   folding（非背景）0.0003%
+                 影像項（NCC loss）-0.259070   539 秒（每位 4.1 秒）
+  epoch 0305     Dice 0.8176 ± 0.0122   folding（非背景）0.0005%
+                 影像項（NCC loss）-0.259600   539 秒（每位 4.1 秒）
+  epoch 0310     Dice 0.8138 ± 0.0122   folding（非背景）0.0005%
+                 影像項（NCC loss）-0.259350   539 秒（每位 4.1 秒）
+  epoch 0315     Dice 0.8208 ± 0.0125   folding（非背景）0.0003%
+                 影像項（NCC loss）-0.259885   538 秒（每位 4.1 秒）
+  epoch 0320     Dice 0.8194 ± 0.0127   folding（非背景）0.0003%
+                 影像項（NCC loss）-0.259197   538 秒（每位 4.1 秒）
+  epoch 0325     Dice 0.8197 ± 0.0126   folding（非背景）0.0003%
+                 影像項（NCC loss）-0.259781   538 秒（每位 4.1 秒）
+  epoch 0330     Dice 0.8174 ± 0.0116   folding（非背景）0.0004%
+                 影像項（NCC loss）-0.259363   538 秒（每位 4.1 秒）
+  epoch 0335     Dice 0.8120 ± 0.0119   folding（非背景）0.0005%
+                 影像項（NCC loss）-0.260084   538 秒（每位 4.1 秒）
+  epoch 0340     Dice 0.8183 ± 0.0121   folding（非背景）0.0004%
+                 影像項（NCC loss）-0.260710   538 秒（每位 4.1 秒）
+  epoch 0345     Dice 0.8170 ± 0.0124   folding（非背景）0.0004%
+                 影像項（NCC loss）-0.260480   539 秒（每位 4.1 秒）
+  epoch 0350     Dice 0.8171 ± 0.0120   folding（非背景）0.0004%
+                 影像項（NCC loss）-0.260171   593 秒（每位 4.5 秒）
+  epoch 0355     Dice 0.8176 ± 0.0124   folding（非背景）0.0004%
+                 影像項（NCC loss）-0.260407   578 秒（每位 4.4 秒）
+  epoch 0360     Dice 0.8158 ± 0.0119   folding（非背景）0.0004%
+                 影像項（NCC loss）-0.260402   582 秒（每位 4.4 秒）
+  epoch 0365     Dice 0.8220 ± 0.0123   folding（非背景）0.0004%
+                 影像項（NCC loss）-0.260261   594 秒（每位 4.5 秒）
+  epoch 0370     Dice 0.8153 ± 0.0124   folding（非背景）0.0004%
+                 影像項（NCC loss）-0.260523   603 秒（每位 4.6 秒）
+  epoch 0375     Dice 0.8202 ± 0.0127   folding（非背景）0.0004%
+                 影像項（NCC loss）-0.260447   601 秒（每位 4.6 秒）
+  epoch 0380     Dice 0.8203 ± 0.0124   folding（非背景）0.0003%
+                 影像項（NCC loss）-0.260767   637 秒（每位 4.9 秒）
+  epoch 0385     Dice 0.8217 ± 0.0120   folding（非背景）0.0004%
+                 影像項（NCC loss）-0.260816   680 秒（每位 5.2 秒）
+  epoch 0390     Dice 0.8204 ± 0.0121   folding（非背景）0.0004%
+                 影像項（NCC loss）-0.261055   691 秒（每位 5.3 秒）
+  epoch 0395     Dice 0.8190 ± 0.0120   folding（非背景）0.0004%
+                 影像項（NCC loss）-0.261146   684 秒（每位 5.2 秒）
+  epoch 0400     Dice 0.8207 ± 0.0122   folding（非背景）0.0004%
+                 影像項（NCC loss）-0.261252   667 秒（每位 5.1 秒）
+  epoch 0405     Dice 0.8179 ± 0.0123   folding（非背景）0.0003%
+                 影像項（NCC loss）-0.260707   679 秒（每位 5.2 秒）
