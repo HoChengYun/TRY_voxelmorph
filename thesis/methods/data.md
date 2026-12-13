@@ -14,7 +14,7 @@
   - tigerbx（遮罩比另兩者小約 10%）
   - 筆電 11-16 交叉檢查過：三組名單、資料包、大小與 affine 都相同；腦內亮度跟 orig 逐體素相同
 - **標籤**：FreeSurfer `aparc+aseg`（110 種標籤；併回 3／42 後跟 aseg 逐體素相同，1323 位中只有 MRS0100-3 差 5 個 voxel）；atlas 的標籤 `IXI/atlas_mni152_09c_v3_seg_aparc+aseg.npz`（`ASD/make_atlas_aparc.py`）
-- **切分**：依資料包分層、seed 42 → train 1061／val 131／test 131（`ASD/make_split_v3.py` → `skullstrip_compare\split_v3.json`）；三組共用同一個切分
+- **切分**：依資料包分層、seed 42 → train 1061／val 131／test 131（`ASD/make_split_v3.py` → `skullstrip_compare\split_v3.json`）；三組共用同一個切分。2026-12-13 起 test 130：A0131 目視掃描沒掃好，`test\A0131.npz` 搬到資料夾外的 `v3_excluded\<工具>\`，`split.json` 標 `excluded`（`03` 2026-12-13）。下面 11 月的進度紀錄保留當時的 131 位數字
 - **前處理**（`ASD/preprocess_fs.py`，三組都加 `--n4`）：N4 偏場校正 → 各自用自己的去頭殼影像算 affine 對到 atlas → 正規化；標籤用同一個 affine＋最近鄰內插
   - 輸出：`D:\MyHome\MRI\Cdisk_voxelmorph\v3_{freesurfer,synthstrip,tigerbx}_preprocessed\`（11-18 三組都跑完，失敗 0）
   - 指令：`log\v3_preprocess_script.txt`；紀錄：`log\v3_preprocess_<組>.txt`

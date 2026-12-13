@@ -28,11 +28,11 @@ TODO
 
 - **任務**：腦部 T1 MRI、scan-to-atlas、非監督（訓練不用標籤；標籤只用來評估）
 - **atlas**：MNI152 ICBM 2009c Nonlinear Asymmetric，去頭殼、裁成 192×224×192、1 mm
-- **主資料**：v3 資料集，1323 位（IXI 578、fs_subjects 233、ASD 164、Quanta_086~0200 103、MRS 70、VNT 68、DGM 54、QUANTA 53），依資料包分層切成 train 1061／val 131／test 131；三種去頭殼（FreeSurfer、SynthStrip、tigerbx）各一組、只差遮罩；標籤用 FreeSurfer aparc+aseg（見 `methods/data.md`）
+- **主資料**：v3 資料集，1323 位（IXI 578、fs_subjects 233、ASD 164、Quanta_086~0200 103、MRS 70、VNT 68、DGM 54、QUANTA 53），依資料包分層切成 train 1061／val 131／test 131（2026-12-13 A0131 掃描沒掃好、移出 test → test 130，`03`）；三種去頭殼（FreeSurfer、SynthStrip、tigerbx）各一組、只差遮罩；標籤用 FreeSurfer aparc+aseg（見 `methods/data.md`）
 - **模型設定**：VoxelMorph 速度場版（mix_exp6 設定：局部 NCC、λ 1、int_steps 7、int_downsize 1）、500 輪；val Dice 最高的那輪去跑 test 一次
 - **評估**：論文的 30 個結構的 Dice、HD95、SDlogJ、folding（見 `methods/evaluation.md`）
 - **架構比較**：v3 FreeSurfer 組上的 2 × 2（原版、cascade、pyramid、合併版）
-- **殘留分析**：v3 三組 test 131 位，VoxelMorph 與 ANTs SyN
+- **殘留分析**：v3 三組 test 130 位，VoxelMorph 與 ANTs SyN
 
 還沒決定的：
 

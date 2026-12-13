@@ -1,6 +1,6 @@
 # 結果：mixed_v2（2026-09～11，test 51 位）
 
-> ⚠️ 這是舊資料（520 位、test 51 位）的結果，**不能跟 v3（test 131 位）的數字直接比**。論文主結果在 `thesis/results/v3.md`。
+> ⚠️ 這是舊資料（520 位、test 51 位）的結果，**不能跟 v3（test 130 位）的數字直接比**。論文主結果在 `thesis/results/v3.md`。
 > 每顆模型資料夾的說明：`models/README.md`；細節：手冊 §20–§31。
 > 標 ⁵ 的是「舊設定」（`05_glossary.md`）；照原作重現的那幾列另見 `thesis/results/reproduction.md`。
 

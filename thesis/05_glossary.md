@@ -80,7 +80,7 @@
 | 受試者內 95% CI | Cousineau–Morey CI | 每人的值先扣掉自己三種方法的平均、再加回全體平均，算 CI 後乘 √(k/(k−1))（k = 3）；只能比同一區的三種方法 | `文獻/統計教學.md` §3.3 |
 | β（寬鬆版） | within-subject slope (subject fixed effects) | Dice₍s,t₎ = a_s + β·殘留₍s,t₎ + ε；殘留每多 1 cm³ 的 Dice 變化；12/9 簡報用這個 | `文獻/統計教學.md` §3.2；`03`（2026-12-04） |
 | β（嚴格版） | + tool fixed effects | Dice₍s,t₎ = a_s + b_t + β·殘留₍s,t₎ + ε；只看「同一種工具裡，殘留比平常多的人」 | `文獻/統計教學.md` §3.6 |
-| 以受試者重抽 | subject-level bootstrap | 131 位有放回抽 131 次、重複 2,000 次，取第 2.5、97.5 百分位當 95% CI | `文獻/統計教學.md` §3.4 |
+| 以受試者重抽 | subject-level bootstrap | test 130 位有放回抽 130 次、重複 2,000 次，取第 2.5、97.5 百分位當 95% CI | `文獻/統計教學.md` §3.4 |
 | Bland–Altman 圖 | Bland–Altman (BA) plot | x＝兩方法的平均、y＝兩方法的差；畫平均差（附 95% CI）與一致性界限（±1.96 SD） | `ASD/v3_ba_deep.py`；`04`（2026-11-25 p1） |
 | 配對 Wilcoxon | Wilcoxon signed-rank test | 兩方法逐人配對的無母數檢定 | `文獻/統計教學.md` §1 |
 | FDR、q 值 | false discovery rate (Benjamini–Hochberg) | 一次檢定很多區時的多重比較校正 | `文獻/統計教學.md` §4.2 |
@@ -95,7 +95,7 @@
 | mixed_v1 | 三包 286 位（train 258／test 28） |
 | mixed_v2 | 四包 520 位（train 418／val 51／test 51），2026-09～11 的主資料 |
 | tigerbx_preprocessed_v2 | 同 520 位，tigerbx 去頭殼＋tigerbx 標籤（舊對照，連標籤都換了） |
-| v3 資料集 | 2026-11 起的 1323 位、三種去頭殼、aparc+aseg 標籤；train 1061／val 131／test 131。⚠️ 跟 IXI v3 不同 |
+| v3 資料集 | 2026-11 起的 1323 位、三種去頭殼、aparc+aseg 標籤；train 1061／val 131／test 130（原本 131，2026-12-13 A0131 移出）。⚠️ 跟 IXI v3 不同 |
 
 ## 程式與實驗的綽號
 

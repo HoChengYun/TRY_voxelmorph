@@ -73,7 +73,7 @@
 
 - **做法**：同一個人分別用 FreeSurfer、SynthStrip、tigerbx 去頭殼，標籤都用 FreeSurfer aparc+aseg，三組只差影像（遮罩）。test 130 位（2026-12-13 A0131 移出，本檔數字已重算，`03`）
 - **為什麼重要**：把「人跟人比」變成「同一人跟自己比」，腦大小、年齡、affine 起點這些人跟人的差都排除了
-- **關鍵數字**：L superior parietal 人跟人的 SD 0.053，同一人換工具只有 0.016
+- **關鍵數字**：L superior parietal 人跟人的 SD 0.054，同一人換工具只有 0.016
 - **還能發揮**：論文用一段交代「為什麼要建 v3」，舉 mixed_v2 時期人跟人比被起點效應、腦體積干擾的例子（見 G）
 - **忘記時看**：統計教學 §0
 - **圖**：
@@ -113,7 +113,7 @@
 
 - **做法**：傳統方法，三組 test 都用論文 §V-A-3 的參數配準；跟 VoxelMorph 吃同一份 affine 後的資料、同一份殘留
 - **為什麼重要**：ANTs 沒有訓練，三種工具之間只差輸入影像。沒有它就沒辦法回答 (c)
-- **關鍵數字**：30 結構 Dice 比 VoxelMorph 低約 0.006（因為深層灰質較低；表面區反而略高）
+- **關鍵數字**：30 結構 Dice 比 VoxelMorph 低約 0.007（因為深層灰質較低；表面區反而略高）
 - **程式**：`ASD/ants_syn_baseline.py`、`ASD/v3_ants_residue.py`
 - **圖**：
   - [1209_review_dice_box.png](../../models/deck_charts/1209_review_dice_box.png)：p3 右圖，affine、VoxelMorph、ANTs 三組的 Dice
@@ -271,7 +271,7 @@
 ### D4　重複量數相關 r_rm
 
 - **做法**：每人扣掉自己的平均後，所有點的相關係數；β 講「平均掉多少」，r_rm 講「大家照著線走得多整齊」
-- **關鍵數字**：32 區合併 VoxelMorph −0.325（−0.368～−0.283）、ANTs −0.447（−0.488～−0.406）；解釋比例看 r²，約 11%、20%
+- **關鍵數字**：32 區合併 VoxelMorph −0.325（−0.367～−0.282）、ANTs −0.449（−0.489～−0.412）；解釋比例看 r²，約 11%、20%
 - **限制**：不能拿來比 VoxelMorph 和 ANTs，也不能跨區比（會被殘留變動範圍影響）
 - **決定**：附錄表格（`03`，2026-12-06）
 - **輸出**：`thesis/tasks/20261206-residue-metrics/out/per_region_*.csv`、`pooled.csv`

@@ -24,7 +24,7 @@
 ## 狀態欄
 
 - **重畫**：內容可用，要改成論文格式（英文、Times）
-- **等 v3**：現在是 mixed_v2（舊資料，test 51 位）的結果；論文主結果在 v3（test 131 位），2 × 2 四格在 v3 練完要重做（合併版 12-03 練完；cascade、pyramid 兩格還沒排）
+- **等 v3**：現在是 mixed_v2（舊資料，test 51 位）的結果；論文主結果在 v3（test 130 位），2 × 2 四格在 v3 練完要重做（合併版 12-03 練完；cascade、pyramid 兩格還沒排）
 - **等 ANTs**：FreeSurfer 組的 ANTs 約 12-04 做完，現在只有 SynthStrip − tigerbx 一對
 - **受試者影像**：見上面
 
