@@ -26,7 +26,7 @@ if not os.path.isdir(DATA_ROOT):
 sys.path.insert(0, HERE)
 ap = argparse.ArgumentParser()
 ap.add_argument('--old', required=True, help='改之前的 arch.py（git show HEAD~:ASD/arch.py > 某處）')
-ap.add_argument('--subject', default='A0131')
+ap.add_argument('--subject', default='A022', help='v3 test 裡的受試者（2026-12-13 A0131 移出 test，預設改 A022）')
 ap.add_argument('--gpu', default='0')
 args = ap.parse_args()
 os.environ['CUDA_VISIBLE_DEVICES'] = args.gpu
