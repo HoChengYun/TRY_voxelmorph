@@ -127,7 +127,7 @@ const MK = V.mask, MDL = V.model;
   const s = base(EB0, '三種去頭殼方法：僅去頭殼工具不同，其餘條件皆相同');
   fitImage(s, CH('1111_p1_masks.png'), M, 1.5, 7.6, 5.25, '三種去頭殼遮罩疊於同一張 orig.mgz（11/11 會議之三位受試者）');
   bullets(s, [
-    '標籤一律為 FreeSurfer 之 aparc+aseg（皮質細分為 68 區）；1323 位，train 1061／val 131／test 131',
+    '標籤一律為 FreeSurfer 之 aparc+aseg（皮質細分為 68 區）；1323 位，train 1061／val 131／test 130（A0131 移出）',
     '各方法以自身去頭殼後之影像計算 affine；模型皆為 VoxelMorph（SVF、λ = 1）、500 輪，以 val 挑選 epoch',
     '比較兩部分：去頭殼之結果（殘留、切除）與配準之結果（Dice）',
   ], { x: 8.45, y: 1.75, w: 4.28, h: 4.9, fontSize: 14.5, paraSpaceAfter: 14 });
@@ -156,7 +156,7 @@ const MK = V.mask, MDL = V.model;
       + ' cm³，不及殘留之 1/' + Math.floor(MK.tigerbx.res_med / MK.tigerbx.cut_med / 100) * 100 + '；多在顱頂（postcentral、parietal）',
     '兩種錯誤方向相反：殘留為腦外組織留在影像中，切除為腦組織缺失',
   ], { x: M, y: 5.25, w: CW, h: 1.65, fontSize: 14.5, paraSpaceAfter: 8 });
-  txt(s, '殘留：遮罩內、aparc+aseg 補成之「球」（closing 5 mm 並補洞）外之體積；切除：FreeSurfer 有標、去頭殼後影像為 0 之體積；affine 後之 MNI152 空間，test 131 位', FOOT);
+  txt(s, '殘留：遮罩內、aparc+aseg 補成之「球」（closing 5 mm 並補洞）外之體積；切除：FreeSurfer 有標、去頭殼後影像為 0 之體積；affine 後之 MNI152 空間，test 130 位', FOOT);
 }
 // 第 5 頁（使用者 11-23：怕老師看到分區名稱和腦圖對不起來）：DK 34 區編號對照（make_v3_dk_atlas.py → 1125_v3_dk_atlas.png）
 // 11-24 使用者：灰色（非皮質）部分也要放進圖 → 非皮質結構上色、以字母標示，圖變高，框加高、條列下移
@@ -178,7 +178,7 @@ const MK = V.mask, MDL = V.model;
     'FreeSurfer 於頂葉、枕葉、外側顳葉較多；SynthStrip 於 superior frontal 較多；tigerbx 各區皆少',
     '另約 ' + share('freesurfer') + '%（FreeSurfer）之殘留最近之結構為小腦、腦幹（顱底），未畫於圖中',
   ], { x: M + 9.7, y: 1.65, w: CW - 9.7, h: 5.0, fontSize: 13.5, paraSpaceAfter: 12 });
-  txt(s, '顏色 = 131 位之平均殘留（該區為殘留最近之有標結構）；淺灰 = 小腦、腦幹等非皮質；腦表面圖為 MNI152 之 aparc+aseg 沿視線投影，深淺表示遠近', FOOT);
+  txt(s, '顏色 = 130 位之平均殘留（該區為殘留最近之有標結構）；淺灰 = 小腦、腦幹等非皮質；腦表面圖為 MNI152 之 aparc+aseg 沿視線投影，深淺表示遠近', FOOT);
 }
 {
   // 11-25 tigerbx 練完：兩兩比較改成三組（前者較高之人數、配對 Wilcoxon）；標題依 p 值決定
@@ -208,7 +208,7 @@ const MK = V.mask, MDL = V.model;
     '皮質 68 區之平均 Dice：' + tools.map((t) => TN[t] + ' ' + f4(MDL[t].dk_dice)).join('、')
       + (TB.length === 2 ? '；tigerbx 較高（' + TB.map((e) => (V.n - e.o.dk.n) + '/' + V.n).join('、') + ' 位，' + pval(Math.max(...TB.map((e) => e.o.dk.p))) + '）' : ''),
   ], { x: 7.1, y: 3.95, w: 5.63, h: 2.95, fontSize: 13, paraSpaceAfter: 6 });
-  txt(s, 'test 131 位；論文之 30 個結構（皮質併回左右各一）；配對 Wilcoxon 檢定；folding：MNI152 腦內 |J| ≤ 0 之 voxel 數（每位平均）', FOOT);
+  txt(s, 'test 130 位；論文之 30 個結構（皮質併回左右各一）；配對 Wilcoxon 檢定；folding：MNI152 腦內 |J| ≤ 0 之 voxel 數（每位平均）', FOOT);
 }
 {
   const cr = V.cross.freesurfer_synthstrip;
@@ -218,11 +218,11 @@ const MK = V.mask, MDL = V.model;
   const s = base(EB0, '皮質 68 區：各分區旁之殘留差（FreeSurfer − SynthStrip）');
   fitImage(s, CH('1125_v3_map_diff.png'), M, 1.4, CW, 3.95, '各分區旁之殘留差（FreeSurfer − SynthStrip）與 Dice 受影響之分區（腦表面圖）');
   bullets(s, [
-    '顏色：分區旁之殘留差（FreeSurfer − SynthStrip，131 位平均）；紅 = FreeSurfer 較多，綠 = SynthStrip 較多',
+    '顏色：分區旁之殘留差（FreeSurfer − SynthStrip，130 位平均）；紅 = FreeSurfer 較多，綠 = SynthStrip 較多',
     '實線框 ' + neg.length + ' 區：殘留差越大之受試者，FreeSurfer 之 Dice 越常低於 SynthStrip；' + V.diff.n_neg_red + ' 區皆為紅色',
     '虛線框 ' + pos.length + ' 區（' + pos.map((e) => e.disp).join('、') + '）方向相反，皆位於內側面；後續改以事先依位置選定之表面分區逐區比較',
   ], { x: M, y: 5.5, w: CW, h: 1.4, fontSize: 14, paraSpaceAfter: 6 });
-  txt(s, '殘留差：該區為殘留最近之有標結構者；外框：131 位之殘留差與兩種方法 Dice 之差呈相關（Spearman，FDR q < 0.05，68 區）；同一位受試者比較，不受個體差異影響', FOOT);
+  txt(s, '殘留差：該區為殘留最近之有標結構者；外框：130 位之殘留差與兩種方法 Dice 之差呈相關（Spearman，FDR q < 0.05，68 區）；同一位受試者比較，不受個體差異影響', FOOT);
 }
 // 第 7、8 頁（使用者 11-23）：每一點 = 一位受試者、灰線連接同一人之兩種方法；三組折線圖（1125_v3_cross_small.png）改當備用
 {
@@ -281,7 +281,7 @@ for (const [hemi, name, lo, hi] of [['L', '左半腦', 1000, 2000], ['R', '右�
       + '；32 區之平均 Dice：' + ['freesurfer', 'synthstrip', 'tigerbx'].map((t) => TN[t] + ' ' + avgD(t).toFixed(3)).join('、')
       : 'tigerbx 之模型仍在訓練，Dice 最高目前僅比較 FreeSurfer 與 SynthStrip；完成後重新計算',
   ], { x: M, y: 6.1, w: CW, h: 0.8, fontSize: 14, paraSpaceAfter: 4 });
-  txt(s, '每位受試者在每一區比較各方法：殘留最多者、Dice 最高者各計 1 位；螢光 = 該欄人數最多；點 = 131 位之平均 Dice；括號內為 DK 編號', FOOT);
+  txt(s, '每位受試者在每一區比較各方法：殘留最多者、Dice 最高者各計 1 位；螢光 = 該欄人數最多；點 = 130 位之平均 Dice；括號內為 DK 編號', FOOT);
 }
 
 // ═════════════════════════════════════════════ Part 2　基本運算與 RCN

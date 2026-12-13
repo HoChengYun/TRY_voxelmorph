@@ -1,4 +1,4 @@
-﻿// 12/9 meeting 簡報（2026-12-02 開始）。預定內容（使用者 12-02）：
+// 12/9 meeting 簡報（2026-12-02 開始）。預定內容（使用者 12-02）：
 //   11/25 會議之紅字（p1 Bland–Altman、p7 傳統方法 ANTs SyN、p12 深層灰質）＋ v3 合併版之結果＋ 10/29 會議 p15 參數量
 //   目前 11 頁：統計方法（受試者內比較）1 頁、Part 1 複習 11/25 第 7 頁 1 頁（12-02 使用者：老師可能沒看清楚）、Bland–Altman 圖 2 頁（p1、p12）、各腦區 Dice（p12）1 頁、
 //   統計方法（受試者內斜率 β）1 頁、表面分區（改良 11/25 p10、p11）2 頁、Part 3 參數量 2 頁；
@@ -457,7 +457,7 @@ function surfaceSlide(hemi, hname, appendix) {
     const P = SL.pooled.subj[hemi];
     // nNeg 數的是 95% CI 整段 < 0 的區（12-03 標題從「斜率 < 0」改成「斜率顯著為負」：右半腦 16 區的 β 都 < 0，其中 14 區 CI 不含 0）
     const s = base(SHOW_SELECTION ? EBA : EB1 + '（p10、p11）', hname + ' ' + RG.length + ' 個表面分區：殘留較多之方法 Dice 較低（' + nNeg + ' 區之斜率顯著為負）');
-    fitImage(s, CH('1209_surface_tools_' + hemi + '.png'), M, 1.38, CW, 4.72, hname + '表面分區：三種去頭殼方法之殘留與 Dice（131 位之平均）');
+    fitImage(s, CH('1209_surface_tools_' + hemi + '.png'), M, 1.38, CW, 4.72, hname + '表面分區：三種去頭殼方法之殘留與 Dice（130 位之平均）');
     const exc = pos.length ? '；斜率 > 0：' + pos.join('、') : '';
     bullets(s, [
       line1,
@@ -476,7 +476,7 @@ function surfaceSlide(hemi, hname, appendix) {
   // 未入選、嚴格版 β 顯著為正之區（左 pars opercularis）：照實寫出
   const posFe = ALL.filter((r) => !r.selected && r.fe.beta > 0 && r.fe.q < 0.05).map((r) => r.name);
   const s = base(EB1 + '（p10、p11）', hname + '：殘留影響明顯之 ' + RG.length + ' 區，殘留較多之方法 Dice 較低');
-  fitImage(s, CH('1209_surface_tools_' + hemi + '_sel.png'), M, 1.38, CW, 4.6, hname + '殘留影響明顯之表面分區：三種去頭殼方法之殘留與 Dice（131 位之平均）');
+  fitImage(s, CH('1209_surface_tools_' + hemi + '_sel.png'), M, 1.38, CW, 4.6, hname + '殘留影響明顯之表面分區：三種去頭殼方法之殘留與 Dice（130 位之平均）');
   bullets(s, [
     line1,
     '入選依據：嚴格 β（再扣方法效應）< 0 且 FDR q < 0.05；入選區之嚴格 β 介於 ' + f4m(Math.min(...fb)) + '～' + f4m(Math.max(...fb)) + ' Dice／cm³',
@@ -502,7 +502,7 @@ function surfaceAntsSlide(hemi, hname) {
   const fsHiDice = fsHi.filter((r) => r.dice[0] > r.dice[1]);
   const P = SL.ants.pooled.subj[hemi], PV = SL.pooled.subj[hemi];
   const s = base(EB1 + '（p10、p11；p7 傳統方法 ANTs SyN）', 'ANTs SyN ' + hname + ' ' + RG.length + ' 區：殘留較多之方法 Dice 較低（' + nNeg + ' 區之斜率顯著為負）');
-  fitImage(s, CH('1209_surface_tools_' + hemi + '_ants.png'), M, 1.38, CW, 4.72, 'ANTs SyN，' + hname + '表面分區：三種去頭殼方法之殘留與 Dice（131 位之平均）');
+  fitImage(s, CH('1209_surface_tools_' + hemi + '_ants.png'), M, 1.38, CW, 4.72, 'ANTs SyN，' + hname + '表面分區：三種去頭殼方法之殘留與 Dice（130 位之平均）');
   bullets(s, [
     'tigerbx 殘留於 ' + tbLeast + ' 區最少、' + tbBest + ' 區 Dice 最高；FreeSurfer 殘留多於 SynthStrip 之 ' + fsHi.length + ' 區'
       + (fsHiDice.length ? '中，' + fsHiDice.length + ' 區 FreeSurfer 之 Dice 仍較高' : '，FreeSurfer 之 Dice 皆較低'),

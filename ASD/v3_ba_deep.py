@@ -199,7 +199,7 @@ def main():
             ax.set_title('%s − %s（%s）' % (DISP[a], DISP[b], name), fontsize=11, color=INK, loc='left')
             ax.set_xlabel('兩者之平均 Dice', fontsize=9.5, color=MUTED)
             ax.set_ylabel('Dice 差（A − B）', fontsize=9.5, color=MUTED)
-    fig.text(0.01, 0.995, '30 個結構平均 Dice 之 Bland–Altman 圖（test 131 位；每點 = 1 位）　虛線 = 平均差、點線 = 平均差 ± 1.96 SD',
+    fig.text(0.01, 0.995, '30 個結構平均 Dice 之 Bland–Altman 圖（test 130 位；每點 = 1 位）　虛線 = 平均差、點線 = 平均差 ± 1.96 SD',
              ha='left', va='top', fontsize=10.5, color=MUTED)
     fig.subplots_adjust(left=0.07, right=0.985, top=0.9, bottom=0.08, hspace=0.42, wspace=0.3)
     save(fig, 'v3_ba_dice30.png')
@@ -258,7 +258,7 @@ def main():
         ax.axvline(0, color=GRAY, lw=0.9)
         clean(ax, grid='x')
         ax.set_title('%s − %s' % (DISP[a], DISP[b]), fontsize=11.5, color=INK)
-        ax.set_xlabel('Dice 差（A − B），131 位平均與 95% CI', fontsize=9.5, color=MUTED)
+        ax.set_xlabel('Dice 差（A − B），130 位平均與 95% CI', fontsize=9.5, color=MUTED)
     axs[0].set_yticks(ys)
     axs[0].set_yticklabels([r[2] for r in rows], fontsize=8.6, color=INK)
     axs[0].set_ylim(ys.min() - 0.8, ys.max() + 0.8)
@@ -278,7 +278,7 @@ def main():
 
     # ── 4. 深層灰質：各結構三套之平均 Dice（affine → 配準後）
     num['deep'] = {}
-    print('\n深層灰質（131 位平均 Dice，affine → 配準後；旁邊的殘留平均 cm³）')
+    print('\n深層灰質（130 位平均 Dice，affine → 配準後；旁邊的殘留平均 cm³）')
     for a_, b_, nm in DEEP:
         for l, side in ((a_, 'L'), (b_, 'R')):
             e = {t: {'aff': float(D[t]['aff_%d' % l].mean()), 'reg': float(D[t]['reg_%d' % l].mean()),

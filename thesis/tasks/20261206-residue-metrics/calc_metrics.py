@@ -104,11 +104,12 @@ def region(X, Y, W):
                       beta_ci_param=np.array([b[0] - tq * se_b, b[0] + tq * se_b]), df=df, uv=uv, uu=uu, vv=vv)
     # 合併迴歸（不扣人）：Dice = β0 + β·殘留 + ε，393 個點
     o['pooled_ols'] = stats.linregress(X.ravel(), Y.ravel()).slope
-    # 受試者間：每人三種工具的平均，131 個點
+    # 受試者間：每人三種工具的平均，每人一個點
     o['between'] = stats.linregress(X.mean(1), Y.mean(1)).slope
     # 寬鬆 β 分母 Σ(x − x̄_s)² 裡，工具平均之間的差占幾成（統計教學 §3.6 的 61%）
     U = X - X.mean(1, keepdims=True)
     o['tool_share'] = n * ((U.mean(0)) ** 2).sum() / (U * U).sum()
+    o['n'] = n                                    # 受試者數（2026-12-13 A0131 移出 test 後是 130，pooled() 用）
     return o
 
 
@@ -175,8 +176,8 @@ def pooled(res, labs):
         vv = sum(res[l][tag]['vv'] for l in labs)
         b, r = uv / uu, uv / np.sqrt(uu * vv)
         o[tag] = dict(beta=b[0], beta_ci=ci(b), r=r[0], r_ci=ci(r), p=p_boot(b))
-    # 合併 r 若照標準 rmcorr 算 p（把 131 × 區數 個「受試者×區」當獨立單位）
-    n_units = 131 * len(labs)
+    # 合併 r 若照標準 rmcorr 算 p（把 受試者數 × 區數 個「受試者×區」當獨立單位）
+    n_units = res[labs[0]]['n'] * len(labs)       # 原本寫死 131（2026-12-13 改：A0131 移出 test）
     df = n_units * 2 - 1
     o['loose']['p_param'], o['loose']['r_ci_param'] = rm_parametric(o['loose']['r'], df)
     o['loose']['df_param'] = df
@@ -223,7 +224,7 @@ def lmm_block(data, L, R, res, method):
     sp = [l for l in L if B.DK_DISP[l % 1000] == 'superior parietal'][0]
     df = long_frame(data, [sp])
     o = res[sp]
-    say('\n── LMM，%s，%s（131 位 × 3 = 393 筆，受試者隨機截距）' % (method, name(sp)))
+    say('\n── LMM，%s，%s（%d 位 × 3 = %d 筆，受試者隨機截距）' % (method, name(sp), len(df) // 3, len(df)))
     specs = [('A 沒拆（Dice ~ 殘留）', 'dice ~ res', 'res'),
              ('B within–between（Dice ~ 殘留_w + 殘留_b）', 'dice ~ res_w + res_b', 'res_w'),
              ('C within–between＋工具（Dice ~ 殘留_w + 殘留_b + 工具）', 'dice ~ res_w + res_b + C(tool)', 'res_w'),
@@ -249,7 +250,7 @@ def lmm_block(data, L, R, res, method):
     # 32 區合併：每個「受試者×區」一個隨機截距，區的固定截距；殘留_b 的係數每區各一個（跟合併 β「每區各自扣受試者效應」對應）
     labs = L + R
     df = long_frame(data, labs)
-    say('\n── LMM，%s，表面 32 區合併（131 × 32 × 3 = %d 筆）' % (method, len(df)))
+    say('\n── LMM，%s，表面 32 區合併（%d × 32 × 3 = %d 筆）' % (method, len(df) // 96, len(df)))
     specs = [('D 沒拆（Dice ~ 區 + 殘留；受試者×區 隨機截距）', 'dice ~ C(region) + res', 'res', 'unit', None, None),
              ('E within–between（Dice ~ 區 + 殘留_w + 區:殘留_b；受試者×區 隨機截距）', 'dice ~ C(region) + res_w + C(region):res_b', 'res_w', 'unit', None, None),
              ('F 同 E，隨機效應改成「受試者」＋「受試者×區」兩層', 'dice ~ C(region) + res_w + C(region):res_b', 'res_w', 'subj',
@@ -379,7 +380,7 @@ def main():
     X = np.vstack([data['vxm'][l][0] for l in L + R])
     Y = np.vstack([data['vxm'][l][1] for l in L + R])
     uv, uu, vv = (a[0] for a in sums(X, Y, np.ones((1, X.shape[0])), False))
-    say('  驗證：把 131 × 32 = %d 個「受試者×區」各當一個單位、算一次 rmcorr：斜率 %+.6f、r %+.4f（上面 vxm 32 區合併 β、合併 r）'
+    say('  驗證：把 受試者數 × 32 = %d 個「受試者×區」各當一個單位、算一次 rmcorr：斜率 %+.6f、r %+.4f（上面 vxm 32 區合併 β、合併 r）'
         % (X.shape[0], uv / uu, uv / np.sqrt(uu * vv)))
 
     # ── LMM

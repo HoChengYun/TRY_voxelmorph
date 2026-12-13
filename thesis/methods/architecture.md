@@ -36,12 +36,12 @@
 
 ## v3 的 2 × 2
 
-| 格 | 實驗名 | 指令 | 狀態（12-09） |
+| 格 | 實驗名 | 指令 | 狀態（test 130 位，12-13 重算） |
 |---|---|---|---|
-| 原版 | `v3_freesurfer_exp6` | `voxelmorph-code/scripts/torch/train.py`，mix_exp6 設定 | ✅ test 0.8128 |
-| pyramid | `v3_freesurfer_pyramid` | `--arch pyramid`（不開 `--dwp`） | ✅ test 0.8238（ep380；Colab L4 練、筆電掃 val；跟合併版打平，`results/v3.md` §2.2） |
-| cascade | `v3_freesurfer_cascade_rcn` | `--arch cascade --n-cascades 2 --stage vxm --rcn` | 12-09 14:24 起在 5060ti 掃 val、自動跑 test（排程 `chengyun_crcn_eval`） |
-| 合併版 | `v3_freesurfer_cascade_pyramid_rcn` | `--arch cascade --n-cascades 2 --stage pyramid --rcn` | ✅ test 0.8237 |
+| 原版 | `v3_freesurfer_exp6` | `voxelmorph-code/scripts/torch/train.py`，mix_exp6 設定 | ✅ test 0.8133 |
+| pyramid | `v3_freesurfer_pyramid` | `--arch pyramid`（不開 `--dwp`） | ✅ test 0.8243（ep380；Colab L4 練、筆電掃 val；跟合併版打平，`results/v3.md` §2.2） |
+| cascade | `v3_freesurfer_cascade_rcn` | `--arch cascade --n-cascades 2 --stage vxm --rcn` | ✅ test 0.8235（ep480；5060ti 掃 val、跑 test，12-09 晚上完成） |
+| 合併版 | `v3_freesurfer_cascade_pyramid_rcn` | `--arch cascade --n-cascades 2 --stage pyramid --rcn` | ✅ test 0.8241 |
 
 另外：串 3 顆 `v3_freesurfer_cascade3_rcn`（`--n-cascades 3 --stage vxm --rcn`，參數 904,233）12-03 在 Colab 開跑、12-04 延期；12-09 14:12 改在 AI 從頭練，同日 17:02 練到第 17 輪時停掉、讓 AI 改練由粗到細＋correlation（`03` 2026-12-09）；.pt 你已刪，log 改名成 `log\v3_freesurfer_cascade3_rcn*_AIstop1209b.txt`（只在 AI）。下次從頭練。
 
@@ -53,7 +53,7 @@
 - 參數：由粗到細 408,127 → 404,671；合併版 816,254 → 809,342
 - 驗證：`ASD/verify_corr_seed.py`（12-09 全部通過；見下方〈驗證程式〉）
 - **訓練中**：`v3_freesurfer_pyramid_corr`（`--arch pyramid --corr-radius 1 --seed 42`，其他同 8-A 的 pyramid、500 輪），AI 排程 `chengyun_v3pcorr_train`（`D:\chengyun\night\pcorr_train.cmd`），12-09 17:04 開跑；TITAN RTX 每步約 2.0 秒 → 約 28 小時，預計 12-10 21 點左右練完；顯存約 13 GB（nvidia-smi 總共 16.4 GB，含其他程式）。練完要刪排程、掃 val、跑 test（先問）
-- 跟 pyramid（0.8238）比要注意：pyramid 沒固定 seed、在 Colab L4（TF32）練，這顆在 TITAN RTX；差 0.001 上下不能算成 C 的效果
+- 跟 pyramid（0.8243）比要注意：pyramid 沒固定 seed、在 Colab L4（TF32）練，這顆在 TITAN RTX；差 0.001 上下不能算成 C 的效果
 - 合併版＋C 還沒排
 
 ## 固定 seed（2026-12-09 加）

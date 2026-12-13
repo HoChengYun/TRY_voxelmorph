@@ -414,11 +414,11 @@ def main():
     rmax = max(max(MK[t]['r_%d' % l].mean() / 1000 for l in dk) for t in MK if MK[t] is not None)
     maps(seg, [(DISP[t], COL[t], None if MK[t] is None else {l: MK[t]['r_%d' % l].mean() / 1000 for l in dk}, ())
                for t, _, _ in TOOLS],
-         ['L', 'R', 'S', 'I'], '1125_v3_map_res.png', plt.cm.YlOrRd, Normalize(0, rmax), '殘留（cm³，131 位平均）')
+         ['L', 'R', 'S', 'I'], '1125_v3_map_res.png', plt.cm.YlOrRd, Normalize(0, rmax), '殘留（cm³，130 位平均）')
     cmax = max(max(MK[t]['c_%d' % l].mean() / 1000 for l in dk) for t in MK if MK[t] is not None)
     maps(seg, [(DISP[t], COL[t], None if MK[t] is None else {l: MK[t]['c_%d' % l].mean() / 1000 for l in dk}, ())
                for t, _, _ in TOOLS],
-         ['L', 'R', 'S', 'I'], '1125_v3_map_cut.png', plt.cm.PuBu, Normalize(0, max(cmax, 1e-3)), '被切掉（cm³，131 位平均）')
+         ['L', 'R', 'S', 'I'], '1125_v3_map_cut.png', plt.cm.PuBu, Normalize(0, max(cmax, 1e-3)), '被切掉（cm³，130 位平均）')
 
     # ── 圖：配準，30 個結構（每位受試者），affine 與配準後；tigerbx 留位置 ──
     fig, ax = plt.subplots(figsize=(6.2, 3.9))
@@ -550,7 +550,7 @@ def main():
             axs[k // ncol][k % ncol].axis('off')
         fig.legend([Line2D([0], [0], color=COL[a], marker='o', lw=1.6), Line2D([0], [0], color=COL[b], marker='s', lw=1.6)],
                    [DISP[a], DISP[b]], loc='upper right', ncol=2, frameon=False, fontsize=13)
-        fig.text(0.01, 1 - 0.12 / H, '縱軸：配準後 Dice（各組平均）；橫軸：該區旁之殘留差由小到大（131 位分三組）',
+        fig.text(0.01, 1 - 0.12 / H, '縱軸：配準後 Dice（各組平均）；橫軸：該區旁之殘留差由小到大（130 位分三組）',
                  ha='left', va='top', fontsize=12.5, color=MUTED)
         fig.subplots_adjust(left=0.055, right=0.99, top=1 - 1.05 / H, bottom=0.05, hspace=1.0, wspace=0.32)
         save(fig, '1125_v3_cross_small.png')
@@ -644,7 +644,7 @@ def main():
             ax.scatter(d['more'], y, s=70, color=INK, zorder=3)
         ax.set_yticks(ys)
         ax.set_yticklabels([d['disp'] for d in dumb], fontsize=11.5, color=INK)
-        ax.set_xlabel('配準後 Dice（131 位平均）', color=MUTED, fontsize=11.5)
+        ax.set_xlabel('配準後 Dice（130 位平均）', color=MUTED, fontsize=11.5)
         clean(ax, grid='x')
         ax.tick_params(axis='x', labelsize=10.5)
         ax.set_ylim(-0.7, len(dumb) - 0.3)
@@ -813,7 +813,7 @@ def main():
                 ptxt = 'p < 0.001' if d['p_sign'] < 0.001 else 'p = %.3f' % d['p_sign'] if d['p_sign'] < 0.1 else 'p = %.2f' % d['p_sign']
                 ax.text(1.03, y, '%d/%d' % (d['n_down'], d['n']), fontsize=10, color=INK, va='center', transform=tr)
                 ax.text(1.27, y, ptxt, fontsize=10, color=INK, va='center', transform=tr)
-        fig.text(0.5, 0.005, '配準後 Dice（131 位平均）', ha='center', va='bottom', fontsize=11, color=MUTED)
+        fig.text(0.5, 0.005, '配準後 Dice（130 位平均）', ha='center', va='bottom', fontsize=11, color=MUTED)
         fig.legend([Line2D([0], [0], color=INK, marker='o', lw=0, ms=7),
                     Line2D([0], [0], color=INK, marker='o', lw=0, ms=7, mfc='w', mew=1.2)],
                    ['殘留較多之方法', '殘留較少之方法'], loc='upper center', ncol=2, frameon=False, fontsize=11)
@@ -860,7 +860,7 @@ def main():
                             va='center', transform=tr, bbox=HL if v1 is not None and v1 == m1 else None)
                     ax.text(X2 + k_ * DX, y, '—' if v2 is None else str(v2), fontsize=10, color=COL[t_] if v2 is not None else GRAY,
                             va='center', transform=tr, bbox=HL if v2 is not None and v2 == m2 else None)
-        fig.text(0.5, 0.005, '配準後 Dice（131 位平均）', ha='center', va='bottom', fontsize=11, color=MUTED)
+        fig.text(0.5, 0.005, '配準後 Dice（130 位平均）', ha='center', va='bottom', fontsize=11, color=MUTED)
         fig.legend([Line2D([0], [0], color=COL[t_], marker='o', lw=0, ms=7) for t_, _, _ in TOOLS],
                    [DISP[t_] + ('' if MD[t_] is not None else '（模型訓練中，僅殘留）') for t_, _, _ in TOOLS],
                    loc='upper center', ncol=3, frameon=False, fontsize=11)
@@ -868,7 +868,7 @@ def main():
         save(fig, '1125_v3_dumbbell_tool.png')
         out['surface_tool'] = tool_rows
         print('各套直接比：殘留最多', {t_: sum(r_['most_res'][t_] for r_ in tool_rows) for t_ in t_res},
-              '；Dice 最高', {t_: sum(r_['best_dice'][t_] for r_ in tool_rows) for t_ in t_dice}, '（32 區 × 131 位加總）')
+              '；Dice 最高', {t_: sum(r_['best_dice'][t_] for r_ in tool_rows) for t_ in t_dice}, '（32 區 × 130 位加總）')
         json.dump(nonan(out), open(os.path.join(OUT, '1125_v3_numbers.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1, allow_nan=False)
 
         # ── 備用圖（使用者 11-22 提的設計；不放投影片，老師問「為什麼不直接畫殘留量 vs Dice」時用）：

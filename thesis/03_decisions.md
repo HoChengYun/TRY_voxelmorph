@@ -162,3 +162,10 @@
 - 理由：cascade 單獨（8-B，`v3_freesurfer_cascade_rcn`）12-09 晚上評估完，val 最高第 480 輪，test Dice 0.8230；使用者：「直接覆蓋原本的12/10簡報」。第 15 頁 2 × 2 那格與表、第 18 頁四格圖都補上；只報事實，「能不能相加」仍不下解讀（本檔 2026-12-06）
 - 放棄的選項：另存新檔；下次 meeting 再放
 - 來源：自己（本次對話，2026-12-09）
+
+## 2026-12-13｜A0131 移出 v3 test（131 → 130 位），三種去頭殼都移；train、val 不動，不重練
+- 理由：使用者用 MRI 軟體目視，A0131 掃描沒掃好（使用者提供的三視角截圖）。使用者：「比較幸運他是在test，就跟你說的一樣只是那些數據要重算而已不用重train」。跟 CLAUDE.md「同一系列實驗用同一份資料；發現資料問題先記下來，換新一版時再一起改」衝突，使用者知道後仍決定現在改
+- 做法：`test\A0131.npz` 搬到資料夾外的 `v3_excluded\<工具>\`（筆電 `D:\MyHome\MRI\Cdisk_voxelmorph\`、AI `D:\chengyun\TRY_voxelmorph\data\`、5060ti `C:\Users\user\workspace\TRY_voxelmorph\data\`）；`split.json` 的 A0131 標 `excluded`、寫進 `excluded` 與 `excluded_reason`；`dataset_manifest.json` 拿掉那一筆；兩個 json 改前的原檔備份成 `v3_excluded\<工具>\*_before_A0131.json`。`verify_corr_seed.py`、`verify_rcn_dwp.py` 的 `--subject` 預設改 A022（commit 5a05032）
+- 後續：v3 所有 test 結果（Dice 平均、配對 Wilcoxon、殘留線 β、LMM、ANTs SyN）都要拿掉 A0131 重算
+- 放棄的選項：留到換新一版資料時再改；刪掉 A0131 檔案（改用搬走，可還原）
+- 來源：自己（本次對話，2026-12-13）
