@@ -186,3 +186,24 @@
 - 狀態：已完成合併版第 0～2 輪、cascade 單獨第 0～1 輪（`models\<模型>\val_every\dice_NNNN_val.csv`）；排程與啟動檔 `night\val_every.cmd` 留著，重新執行會跳過做過的輪；全部跑完約 9 天（每輪約 6.5 分鐘）
 - 放棄的選項：（停之前的）一路跑完 4 個模型
 - 來源：自己（分支 session「工頭」轉述，2026-12-16）
+
+## 2026-12-16｜最佳輪改成「每一輪的 val 都比過再挑」；先只掃合併版，推翻同日「每一輪的 val 先停」的合併版部分
+- 做法：每一輪都用 `test_dice.py`（131eb0e，帶 loss 欄位）掃 val 131 位，挑 val Dice 最高的那一輪，再用新版跑那一輪的 test。test 結果另外放（例如 `models\<模型>\test_loss\`），不覆蓋 12-13 的 `dice_<輪>.csv`
+- 理由：使用者：「我要這個」（Claude 提的兩種做法裡，選「等 val 跑完、挑出新的最高輪再跑 test」）；接著：「先做這個就好吧，每個 epoch 都 val 現在只有合併版有做而已」
+- 範圍：先只做合併版。5060ti 排程 `chengyun_val_merged`（`night\val_merged.cmd`，12-16 17:30 開跑，每輪約 7.1 分鐘）；cascade 單獨、pyramid、原版、pyramid＋C 先不做（啟動檔 `night\val_rest.cmd` 留著，排程已刪）
+- ⚠️ 其他四顆還是每 5 輪挑的；合併版如果挑出新的最高輪，五顆挑法就不一致，`results/v3.md` §2 先不改，等決定其他四顆怎麼辦
+- pyramid＋C：.pt 只在筆電（790 MB），5060ti repo 停在 93976ac、沒有 correlation 層；使用者：「先不用做」
+- 放棄的選項：test 照舊跑每 5 輪挑出的那一輪、只為了補 loss 欄位；四顆排在合併版後面接著掃（排了又刪）
+- 來源：使用者（2026-12-16）
+
+## 2026-12-16｜原版、pyramid、cascade 單獨、合併版重練：2000 輪（20 萬步）、seed 42、同一台（AI）；先準備好，不開跑
+- 做法：四顆都用 `ASD/run_train.py --seed 42 --epochs 2000`，其餘參數同舊的那四顆（ncc、λ 1、int_steps 7、int_downsize 1；cascade 兩顆照舊 `--rcn`）。原版改走 `train_arch.py` 的 `--arch cascade --n-cascades 1 --stage vxm`（verify_cascade 驗過「串 1 顆 = VxmDense」；訓練迴圈逐項比過：抽樣、NCC、Grad、Adam 與 `train.py` 相同，多了存 Adam 狀態）。新資料夾 `models\<舊名>_s42_2000`，舊的不動
+- AI 上已備好（未建排程）：`D:\chengyun\night\s42_train.cmd`（四顆依序：合併版 → 原版 → pyramid → cascade 單獨，使用者：「順序是合併版先」；中斷後再執行會從最後一顆 .pt 接著練，有 2000.pt 的跳過）、`s42_train.xml`（排程設定）、`s42_check.cmd`（`--check-only`，12-16 四顆都通過）
+- 理由：使用者：「我覺得我訓練量太少了」；輪數、seed 個數、原版走法由使用者在 Claude 給的選項裡選（2000＋固定 seed、一個 seed 42、用 train_arch 串 1 顆、只準備等通知）
+- ⚠️ 跟老師衝突：12/10 老師說「練到 500 epoch」（`04`）；推翻 2026-11-17「v3 訓練量 500 輪」與 2026-12-10「顯卡讓給同學」（開跑前要先跟同學喬）
+- 預估（run_train 估的、AI 獨占）：原版約 79 小時、pyramid 125、cascade 單獨 158、合併版 238，共約 25 天；.pt 共約 16 GB（AI D 槽剩 150 GB）
+- val：每 5 輪掃一次（使用者：「每 5 輪掃一次」），做法同 `val_every`：每第 5 輪用 `test_dice.py --model` 各存一份 CSV（中斷不會白做；使用者：「這樣好」），每顆 401 點；在 5060ti 每顆約 43 小時。這四顆不套用同日「每一輪的 val 都比過再挑」
+- pyramid＋C 先不照這套重練（使用者：「這個先不用」）；它是 500 輪、不同 seed 條件，跟這四顆不可直接比
+- 待決定：只有一個 seed 量不到重練雜訊
+- 放棄的選項：1000 輪、1500 輪（論文 15 萬步）、500 輪＋固定 seed；改 train.py 加 --seed；原版不固定 seed；三個 seed；改在 5060ti 練；每一輪都掃 val（約 36 天）
+- 來源：使用者（2026-12-16）
