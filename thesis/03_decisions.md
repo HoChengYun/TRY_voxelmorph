@@ -207,3 +207,11 @@
 - 待決定：只有一個 seed 量不到重練雜訊
 - 放棄的選項：1000 輪、1500 輪（論文 15 萬步）、500 輪＋固定 seed；改 train.py 加 --seed；原版不固定 seed；三個 seed；改在 5060ti 練；每一輪都掃 val（約 36 天）
 - 來源：使用者（2026-12-16）
+
+## 2026-12-16｜train_arch.py、run_train.py 加 --amp（混合精度），先在筆電驗證、AI 實測後再決定重練要不要用；推翻同日「訓練程式不改」
+- 做法：卷積用 float16；積分（VecInt）、搬影像（SpatialTransformer、BorderTransformer）、放大縮小形變（ResizeTransform）在 train_arch.py 裡包一層關掉 autocast、轉 float32；影像項與平滑項在 autocast 外用 float32 算；GradScaler，狀態每輪存 `optim/NNNN.scaler`、接著練時讀回。arch.py、voxelmorph 不改；不給 --amp 時計算跟以前一樣
+- 筆電驗證（RTX 4060 Laptop、--crop 96 112 96、seed 42、合併版設定）：不給 --amp 時跟改前的程式差在第 3～4 步、小數第 6 位，跟改前的程式自己跑兩次的差異同一級（grid_sample 反向傳播不固定）；給 --amp：每步 0.58 → 0.39～0.42 秒（約 1.45 倍）、顯存峰值 2.35 → 1.63 GB；300 步內 GradScaler 沒跳過任何一步；第 201～300 步影像項 fp32 兩次 -0.4726／-0.4762、amp -0.4783（差距跟 fp32 自己重跑同一級）；四種架構都跑得起來；接著練讀得回 .optim 與 .scaler
+- 還沒做：AI（TITAN RTX，Turing）全尺寸實測速度、顯存，以及練幾輪後 val Dice 跟單精度比；要等 AI 顯卡空下來
+- 理由：使用者：「評估一下改半精度的 TRAIN 可行性」→「先加並實測」
+- 照原作的規矩：VoxelMorph 原作單精度；混合精度是我們自己定的（DWP 原作是 fp16 混合精度）
+- 來源：使用者（2026-12-16）

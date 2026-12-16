@@ -78,6 +78,8 @@ ap.add_argument('--dwp-ms-stage', default='last', choices=['last', 'first'],
 #   --seed s：固定初始權重與抽受試者的順序（只給 --arch cascade／pyramid；原本的 train.py 沒有這個參數）
 ap.add_argument('--corr-radius', type=int, default=0, help='由粗到細的 correlation 層半徑；0 = 不加')
 ap.add_argument('--seed', type=int, default=None, help='固定初始權重與抽受試者的順序（只給 --arch cascade／pyramid）')
+# 2026-12-16（ASD/train_arch.py 檔頭）：--amp 混合精度（卷積 float16，積分、搬影像、loss 留 float32）。不給就是以前的單精度
+ap.add_argument('--amp', action='store_true', help='混合精度訓練（只給 --arch cascade／pyramid）')
 ap.add_argument('--gpu', default='0')
 ap.add_argument('--train-dir', '--data-dir', dest='train_dir', required=True,
                 help='train 資料夾，例如 data\\mixed_preprocessed_v1\\train')
@@ -100,6 +102,8 @@ if args.stage != 'vxm' and args.arch != 'cascade':
     sys.exit('[X] --stage 只在 --arch cascade 時有意義')
 if PYR and args.int_downsize != 1:
     sys.exit('[X] 由粗到細只支援 --int-downsize 1（粗的層本來就是縮小過的）')
+if args.amp and not ARCH:
+    sys.exit('[X] --amp 只給 --arch cascade／pyramid（ASD/train_arch.py）；原版要用 --arch cascade --n-cascades 1')
 if args.grad_checkpoint and args.arch != 'cascade':
     sys.exit('[X] --grad-checkpoint 目前只給串接（--arch cascade）用')
 if args.rcn and args.arch != 'cascade':
@@ -292,6 +296,8 @@ if ARCH:
         cmd += ['--corr-radius', str(args.corr_radius)]
     if args.seed is not None:
         cmd += ['--seed', str(args.seed)]
+    if args.amp:
+        cmd += ['--amp']
 if initial_epoch > 0:
     cmd += ['--initial-epoch', str(initial_epoch),
             '--load-model', os.path.join(MODEL_DIR, '%04d.pt' % initial_epoch)]

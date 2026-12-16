@@ -44,6 +44,17 @@ log：  loss: 總計  (影像項, 平滑項)   —— 平滑項是 n 顆加起�
           TF32 也會造成差異；同一個 s 只保證起點和資料順序相同。
           不存進 .pt 的 config（不是模型設定）；寫在 log 第一行，指令記錄在 log/<實驗名>_script.txt。
 
+2026-12-16 加（使用者：「評估一下改半精度的 TRAIN 可行性」→「先加並實測」；不給＝以前的行為，一行計算都不變）
+    --amp：混合精度。網路（卷積）用半精度 float16 算，下面這些一律留在單精度 float32：
+            - 積分（VecInt，scaling and squaring 7 次，誤差會一次次累積）
+            - 搬影像／搬形變（SpatialTransformer、BorderTransformer 的 grid_sample）、形變放大縮小（ResizeTransform）
+            - 影像項 NCC（9³ 窗格的平方和相減，半精度只有約 3 位有效數字）與平滑項：在 autocast 外面、用 float32 算
+          做法：只在這支程式裡把上面幾個層的 forward 包一層「關掉 autocast、輸入轉 float32」，arch.py 與 voxelmorph 不改。
+          反向傳播用 GradScaler（loss 先放大再算梯度，免得太小的梯度在半精度變成 0；出現 inf 的那一步會跳過不更新）。
+          GradScaler 的狀態每輪存在 optim/NNNN.scaler（跟 .optim 一起留兩份），接著練時讀回。
+          ⚠️ 照原作的規矩：VoxelMorph 原作是單精度，這是我們自己定的（DWP 原作是 fp16 混合精度）。
+          不存進 .pt 的 config；接著練時要帶一樣的參數。
+
 用法（一般透過 ASD/run_train.py --arch cascade 呼叫，不直接跑）：
     python ASD\\train_arch.py data\\mixed_preprocessed_v2\\train --atlas IXI\\atlas_mni152_09c_v3.npz ^
         --model-dir models\\mix_cascade --epochs 250 --gpu 0 --image-loss ncc --lambda 1.0 ^
@@ -104,6 +115,8 @@ parser.add_argument('--corr-radius', type=int, default=0,
                     help='由粗到細加 correlation 層（DWCP），鄰域半徑；0 = 不加（預設，以前都是這樣）；原作腦部用 1')
 parser.add_argument('--seed', type=int, default=None,
                     help='固定初始權重與抽受試者的順序；不給 = 不固定（預設，以前都是這樣）')
+parser.add_argument('--amp', action='store_true',
+                    help='混合精度：卷積用 float16，積分、搬影像、loss 留在 float32（見檔頭 2026-12-16）；不給 = 以前的單精度')
 args = parser.parse_args()
 
 PYR = args.arch == 'pyramid' or (args.arch == 'cascade' and args.stage == 'pyramid')
@@ -153,7 +166,22 @@ os.makedirs(args.model_dir, exist_ok=True)
 if args.seed is not None:
     torch.manual_seed(args.seed)                    # 初始權重（建模型之前設；CPU 與所有 GPU 都設）
 
-enc_nf = args.enc if args.enc else [16, 32, 32, 32]
+# ── 混合精度（--amp，2026-12-16；見檔頭）──────────────────────────────
+# 積分、搬影像、放大縮小形變這幾層一律關掉 autocast、輸入轉 float32 再算。只在 --amp 時包，不給 --amp 時一行都不動。
+if args.amp:
+    import arch as _arch
+    def _keep_fp32(cls):
+        orig = cls.forward
+        def forward(self, *xs):
+            with torch.autocast('cuda', enabled=False):
+                return orig(self, *[x.float() for x in xs])
+        cls.forward = forward
+    for _cls in (vxm.torch.layers.VecInt, vxm.torch.layers.SpatialTransformer,
+                 vxm.torch.layers.ResizeTransform, _arch.BorderTransformer):
+        _keep_fp32(_cls)
+scaler = torch.amp.GradScaler('cuda') if args.amp else None
+
+enc_nf =args.enc if args.enc else [16, 32, 32, 32]
 dec_nf = args.dec if args.dec else [32, 32, 32, 32, 32, 16, 16]
 if args.load_model:
     model = load_model(args.load_model, device)
@@ -199,6 +227,14 @@ def save_optim(epoch):
     for old in glob.glob(os.path.join(OPT_DIR, '*.optim')):
         if os.path.basename(old) not in keep:
             os.remove(old)
+    if scaler is not None:                              # --amp：GradScaler 的狀態（放大倍數等），規則同 .optim
+        spath = os.path.join(OPT_DIR, '%04d.scaler' % epoch)
+        torch.save(scaler.state_dict(), spath + '.tmp')
+        os.replace(spath + '.tmp', spath)
+        keep_s = {'%04d.scaler' % epoch, '%04d.scaler' % (epoch - 1)}
+        for old in glob.glob(os.path.join(OPT_DIR, '*.scaler')):
+            if os.path.basename(old) not in keep_s:
+                os.remove(old)
 
 
 if args.load_model:
@@ -212,6 +248,13 @@ if args.load_model:
         print('優化器：讀回 %s（Adam 已走 %d 步）' % (os.path.relpath(opt_path), n_step), flush=True)
     else:
         print('優化器：找不到 %s，Adam 重新開始（動量歸零）' % os.path.relpath(opt_path), flush=True)
+    if scaler is not None:
+        sc_path = opt_path[:-len('.optim')] + '.scaler'
+        if os.path.exists(sc_path):
+            scaler.load_state_dict(torch.load(sc_path, map_location='cpu'))
+            print('混合精度：讀回 %s（放大倍數 %g）' % (os.path.relpath(sc_path), scaler.get_scale()), flush=True)
+        else:
+            print('混合精度：找不到 %s，GradScaler 從預設放大倍數重新開始' % os.path.relpath(sc_path), flush=True)
 
 if args.image_loss == 'ncc':
     image_loss = vxm.losses.NCC().loss
@@ -260,29 +303,44 @@ print('架構：%s，共 %d 個參數；影像項 %s，λ = %g（每一%s都罰�
          ('顆' if args.stage == 'vxm' else '顆的每一層') if args.arch == 'cascade' else '層',
          args.int_steps, args.int_downsize, len(files),
          'x'.join(map(str, inshape)), '（--crop 測試用）' if args.crop else ''), flush=True)
+if args.amp:
+    print('精度：混合精度（--amp）：卷積 float16；積分、搬影像、放大縮小形變、loss 用 float32；GradScaler', flush=True)
 
 # ── 訓練 ─────────────────────────────────────────────────────────────
+import contextlib
 done_steps = 0
 for epoch in range(args.initial_epoch, args.epochs):
     model.save(os.path.join(args.model_dir, '%04d.pt' % epoch))
     save_optim(epoch)
     rng = np.random.default_rng([args.seed, epoch]) if args.seed is not None else None   # 見檔頭 --seed
+    n_skip = 0                                          # --amp：這一輪 GradScaler 跳過（出現 inf／nan、沒更新）的步數
     for step in range(args.steps_per_epoch):
         t0 = time.time()
         source = torch.from_numpy(sample(rng))[:, None].to(device)
-        if args.dwp:
-            kw = {'levels_stage': 0} if args.dwp_ms_stage == 'first' else {}       # 預設不傳 = 最後一顆（同以前）
-            moved, pres, (src_in, Us, warps) = model(source, atlas_t, return_levels=True, **kw)
-            ms = dwp_sublevel_loss(src_in, Us, warps)
-        else:
-            moved, pres = model(source, atlas_t)
-            ms = None
-        terms = [image_loss(atlas_t, moved),
-                 args.weight * sum(grad_loss(None, p) for p in pres)]
+        # --amp 時網路在 autocast 裡跑；不給 --amp 時是空的 context，跟以前一樣
+        amp_ctx = torch.autocast('cuda', dtype=torch.float16) if args.amp else contextlib.nullcontext()
+        with amp_ctx:
+            if args.dwp:
+                kw = {'levels_stage': 0} if args.dwp_ms_stage == 'first' else {}       # 預設不傳 = 最後一顆（同以前）
+                moved, pres, (src_in, Us, warps) = model(source, atlas_t, return_levels=True, **kw)
+            else:
+                moved, pres = model(source, atlas_t)
+        # loss 一律在 autocast 外面算；--amp 時先轉 float32（.float() 對本來就是 float32 的張量是原物，不影響單精度）
+        ms = dwp_sublevel_loss(src_in, Us, warps) if args.dwp else None
+        terms = [image_loss(atlas_t, moved.float()),
+                 args.weight * sum(grad_loss(None, p.float()) for p in pres)]
         loss = sum(terms) + (ms if ms is not None else 0.0)
         optimizer.zero_grad()
-        loss.backward()
-        optimizer.step()
+        if scaler is None:
+            loss.backward()
+            optimizer.step()
+        else:
+            old_scale = scaler.get_scale()
+            scaler.scale(loss).backward()
+            scaler.step(optimizer)                      # 梯度有 inf／nan 時這一步不更新
+            scaler.update()
+            if scaler.get_scale() < old_scale:          # 放大倍數被調降 = 這一步被跳過
+                n_skip += 1
         if device.startswith('cuda'):
             torch.cuda.synchronize()   # 2026-10-11：CUDA 是非同步的，不等 GPU 算完，time 只量到讀資料＋送出指令（log 秒數偏低約一半）
 
@@ -299,7 +357,11 @@ for epoch in range(args.initial_epoch, args.epochs):
             print('--max-steps %d 到了，停止（測試用）。顯存峰值：實際用到 %.2f GB、PyTorch 預留 %.2f GB'
                   % (args.max_steps, torch.cuda.max_memory_allocated() / 1024 ** 3,
                      torch.cuda.max_memory_reserved() / 1024 ** 3), flush=True)
+            if scaler is not None:
+                print('[amp] 這一輪到目前：GradScaler 跳過 %d 步，放大倍數 %g' % (n_skip, scaler.get_scale()), flush=True)
             raise SystemExit(0)
+    if scaler is not None:                              # 這行沒有 "step:"，plot_loss_curve.py 讀 log 時不會讀到
+        print('[amp] 第 %04d 輪：GradScaler 跳過 %d 步，放大倍數 %g' % (epoch + 1, n_skip, scaler.get_scale()), flush=True)
 
 model.save(os.path.join(args.model_dir, '%04d.pt' % args.epochs))
 save_optim(args.epochs)
