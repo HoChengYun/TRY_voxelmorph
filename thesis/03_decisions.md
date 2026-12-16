@@ -174,3 +174,15 @@
 - 後續：v3 所有 test 結果（Dice 平均、配對 Wilcoxon、殘留線 β、LMM、ANTs SyN）都要拿掉 A0131 重算
 - 放棄的選項：留到換新一版資料時再改；刪掉 A0131 檔案（改用搬走，可還原）
 - 來源：自己（本次對話，2026-12-13）
+
+## 2026-12-16｜test_dice.py 記下各種 loss；train／val 對照只用總 loss、影像項、平滑項三項，test 不補算 loss，訓練程式不改
+- 做法：每位多跑一次訓練模式，`ncc_loss`、`grad_loss`（串接為各顆加總）、`total_loss`（影像項 ＋ λ × 平滑項）、`grad_1…n` 寫在 dice／dice_curve CSV 最後幾欄，舊欄位不動；新參數 `--lambda`、`--int-downsize`，預設 1（commit 131eb0e）。`grad_k` 留著但不拿來對照
+- 例外：開 `--dwp` 的模型，訓練總 loss 多一項 ms，val 沒算，兩條線不能直接比
+- 放棄的選項：test 也補算 loss；改訓練程式
+- 來源：自己（分支 session「工頭」轉述使用者決定，2026-12-16）
+
+## 2026-12-16｜5060ti 上 4 個模型每一輪的 val（排程 chengyun_val_every）先停，改天再做
+- 理由：使用者：「先把 val 停下，改天再做」（分支 session「工頭」轉述）
+- 狀態：已完成合併版第 0～2 輪、cascade 單獨第 0～1 輪（`models\<模型>\val_every\dice_NNNN_val.csv`）；排程與啟動檔 `night\val_every.cmd` 留著，重新執行會跳過做過的輪；全部跑完約 9 天（每輪約 6.5 分鐘）
+- 放棄的選項：（停之前的）一路跑完 4 個模型
+- 來源：自己（分支 session「工頭」轉述，2026-12-16）

@@ -108,6 +108,7 @@
 | mix_expN | mixed_v2 上的 VoxelMorph 實驗；mix_exp3＝論文設定（位移場、λ 1），mix_exp6＝速度場、λ 1 |
 | v3_<工具>_exp6 | v3 三種去頭殼各一顆（mix_exp6 設定、500 輪） |
 | 8-A、8-B | `ASD/指令_v3_skullstrip.md` 第 8 節：v3 的 pyramid、cascade 兩格 |
+| pyramid＋C、合併＋C | 加了 correlation 層（`--corr-radius 1`）的由粗到細、合併版；前者是 `v3_freesurfer_pyramid_corr`（`results/v3.md` §2.4），後者沒練（`03` 2026-12-10） |
 | 第 N 顆 | 合併版消融的第 1～5 顆（手冊 §31.14） |
 | B3、B4 | `ASD/指令_reproduce.md` 的節名（RCN 程式跑 VoxelMorph 1 顆、2 顆） |
 
