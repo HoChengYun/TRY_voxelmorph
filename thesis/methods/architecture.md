@@ -45,16 +45,16 @@
 
 另外：串 3 顆 `v3_freesurfer_cascade3_rcn`（`--n-cascades 3 --stage vxm --rcn`，參數 904,233）12-03 在 Colab 開跑、12-04 延期；12-09 14:12 改在 AI 從頭練，同日 17:02 練到第 17 輪時停掉、讓 AI 改練由粗到細＋correlation（`03` 2026-12-09）；.pt 你已刪，log 改名成 `log\v3_freesurfer_cascade3_rcn*_AIstop1209b.txt`（只在 AI）。下次從頭練。
 
-## 第五種設計：correlation 層（2026-12-09 加，還沒訓練）
+## 第五種設計：correlation 層（2026-12-09 加；由粗到細＋C 12-11 練完）
 
 - 方向：研究「怎麼把串接與由粗到細組合得好」，合併版可以加新模組（`03` 2026-12-09）；候選與證據見 `arch_methods.md`〈I〉
 - 做法：照 DWP 期刊版的 C（DWCP；arXiv 2512.01913；原作 `rethink-reg` 的 `correlation.py`、`vxm_pwc.py` 的 `WarpCorrPyramidalDecoder`）：1/2～1/16 四層，固定特徵與搬過的移動特徵在 3×3×3 鄰域逐格做內積（27 個通道），**取代**搬過的移動特徵；原尺寸那層不加
 - 開關：`--corr-radius 1`（`ASD/arch.py` 的 `corr_radius`；由粗到細與 `--stage pyramid` 都能用）；預設 0 ＝ 舊行為
 - 參數：由粗到細 408,127 → 404,671；合併版 816,254 → 809,342
 - 驗證：`ASD/verify_corr_seed.py`（12-09 全部通過；見下方〈驗證程式〉）
-- **訓練中**：`v3_freesurfer_pyramid_corr`（`--arch pyramid --corr-radius 1 --seed 42`，其他同 8-A 的 pyramid、500 輪），AI 排程 `chengyun_v3pcorr_train`（`D:\chengyun\night\pcorr_train.cmd`），12-09 17:04 開跑；TITAN RTX 每步約 2.0 秒 → 約 28 小時，預計 12-10 21 點左右練完；顯存約 13 GB（nvidia-smi 總共 16.4 GB，含其他程式）。練完要刪排程、掃 val、跑 test（先問）
+- **已練完**：`v3_freesurfer_pyramid_corr`（`--arch pyramid --corr-radius 1 --seed 42`，其他同 8-A 的 pyramid、500 輪），AI 12-09 17:04～12-11 04:32（TITAN RTX 每步約 2.55 秒；顯存約 13 GB）；排程 `chengyun_v3pcorr_train` 已刪。val 最高第 415 輪，test 130 位 Dice 0.8245，結果見 `thesis/results/v3.md` §2.4
 - 跟 pyramid（0.8243）比要注意：pyramid 沒固定 seed、在 Colab L4（TF32）練，這顆在 TITAN RTX；差 0.001 上下不能算成 C 的效果
-- 合併版＋C 還沒排
+- 合併版＋C 先不練：AI 顯卡讓給同學（`03` 2026-12-10）
 
 ## 固定 seed（2026-12-09 加）
 
