@@ -66,6 +66,16 @@ data/ASD_preprocessed_v1，指令上看不出用的是哪一版；有了 v2 之�
 
     python ASD\\test_dice.py --model models\\mix_exp6\\0190.pt --test-dir data\\mixed_preprocessed_v2\\test --surface
     python ASD\\test_dice.py --baseline --test-dir data\\mixed_preprocessed_v2\\test --exp-name mix_exp2 --surface
+
+各種 loss（2026-12-16 加，使用者：「記下來各種 loss」）：每位受試者另外用訓練模式（registration=False）跑一次，
+    拿到訓練時罰平滑的積分前形變場，用跟訓練一模一樣的函式算：
+    ncc_loss   ：影像項（原本就有）
+    grad_loss  ：平滑項，還沒乘 λ；cascade 是每一顆加起來（同 train_arch.py 的 sum(grad_loss(None, p) for p in pres)）
+    grad_1…n   ：平滑項拆開，每一顆（或每一份積分前形變場）一欄
+    total_loss ：ncc_loss + λ × grad_loss（同 train_arch.py 的總計；沒有 --dwp 的子層 loss）
+    λ 用 --lambda（預設 1，整個系列都是 1）；Grad 的 loss_mult 用 --int-downsize（預設 1）。
+    寫進 --model 的 dice CSV、--model-dir 的 dice_curve CSV（都加在最後幾欄，舊欄位不動）。
+    ⚠️ 總 loss、平滑項跨架構不能比（cascade 罰兩份）；影像項可以。基準線（--baseline）不算。
 """
 
 import os
@@ -107,6 +117,10 @@ ap.add_argument('--amp', action='store_true', help='網路用半精度（float16
 ap.add_argument('--merge-cortex', action='store_true',
                 help='標籤是 aparc+aseg（皮質 68 區）時加：atlas 與受試者的 1000～1999 → 3、2000～2999 → 42，'
                      '才算得到論文 30 個結構裡的左右皮質（v3 那批，2026-11-17）')
+ap.add_argument('--lambda', type=float, dest='weight', default=1.0,
+                help='算 total_loss 用的平滑項權重 λ，要跟訓練時一樣（整個系列都是 1）')
+ap.add_argument('--int-downsize', type=int, default=1,
+                help='算平滑項用的 Grad loss_mult，要跟訓練時一樣（整個系列都是 1）')
 args = ap.parse_args()
 if args.surface and args.model_dir:
     sys.exit('[X] --surface 只支援 --model 與 --baseline（掃 epoch 時 HD95 太慢）')
@@ -307,6 +321,27 @@ def ncc_loss(I, J, win=9):
     return float(-torch.mean(cross * cross / (I_var * J_var + 1e-5)))
 
 
+grad_fn = vxm.losses.Grad('l2', loss_mult=args.int_downsize).loss      # 同 train_arch.py:222、train.py:139
+
+
+def train_mode_losses(model, v, moved_reg):
+    """各種 loss（2026-12-16，見檔頭）：用訓練模式再跑一次，拿積分前的形變場算平滑項。
+    train_arch.py：model(source, atlas) -> (moved, pres)，pres 是每一顆的積分前形變場（tuple／list）；
+    VxmDense（train.py 練的原版）：-> (y_source, preint_flow)，只有一份。"""
+    with torch.autocast('cuda', dtype=torch.float16, enabled=args.amp):
+        out = model(v, atlas_t)
+    if len(out) != 2:
+        sys.exit('[X] 訓練模式回傳 %d 個東西（雙向 bidir？），這支程式只認 (moved, 積分前形變場)' % len(out))
+    moved_tr, pres = out
+    pres = list(pres) if isinstance(pres, (list, tuple)) else [pres]
+    # 訓練模式和推論模式搬出來的影像應該一樣（同一個 pos_flow 搬的）；不一樣代表影像項跟訓練算的不是同一個東西
+    dm = float((moved_tr.float() - moved_reg).abs().max())
+    if dm > 1e-3:
+        sys.exit('[X] 訓練模式和推論模式的 moved 差 %.3g，影像項對不上訓練' % dm)
+    parts = [float(grad_fn(None, p.float())) for p in pres]
+    return parts
+
+
 def evaluate(model_path):
     if model_path.endswith('.h5'):
         # 作者釋出的 Keras 模型：這台的 TF 載不起來，搬進 PyTorch 用（見 author_model.py）
@@ -355,6 +390,9 @@ def evaluate(model_path):
                 # 總 loss 跨模型不能比（cascade 每一顆都罰平滑、--dwp 另有粗的層的 loss），影像項可以
                 'ncc_loss': ncc_loss(atlas_t, moved.float()),
             }
+            r['grad_parts'] = train_mode_losses(model, v, moved.float())
+            r['grad_loss'] = float(sum(r['grad_parts']))
+            r['total_loss'] = r['ncc_loss'] + args.weight * r['grad_loss']
             if args.surface:
                 add_surface(r, seg_w, det)
             rows.append(r)
@@ -412,6 +450,27 @@ def summarize(rows, tag):
     jf = np.array([r['jneg_fg_pct'] for r in rows])
     print('  %-14s Dice %.4f ± %.4f   folding（非背景）%.4f%%' % (tag, dm.mean(), dm.std(), jf.mean()))
     return dm.mean(), jn.mean(), jf.mean()
+
+
+LOSS_COLS = ['ncc_loss', 'grad_loss', 'total_loss']
+
+
+def loss_header(rows):
+    return LOSS_COLS + ['grad_%d' % (k + 1) for k in range(len(rows[0]['grad_parts']))]
+
+
+def loss_values(r):
+    return [r[c] for c in LOSS_COLS] + r['grad_parts']
+
+
+def summarize_losses(rows):
+    """各種 loss 的平均（見檔頭）；回傳順序同 loss_header。"""
+    m = np.mean([loss_values(r) for r in rows], axis=0)
+    parts = m[len(LOSS_COLS):]
+    print('  %-14s 影像項 %.6f   平滑項 %.6f%s   總計 %.6f（λ = %g）'
+          % ('', m[0], m[1], '（%s）' % ' + '.join('%.6f' % p for p in parts) if len(parts) > 1 else '',
+             m[2], args.weight))
+    return m.tolist()
 
 
 def evaluate_baseline():
@@ -494,6 +553,7 @@ elif args.model:
         print('  %-38s %8.4f %9.4f%%' % (r['file'][:38], r['dice_mean'], r['jneg_fg_pct']))
     print('  ' + '-' * 60)
     dm, jn, jf = summarize(rows, '平均')
+    summarize_losses(rows)
     print('  耗時 %.1f 秒' % (time.time() - t0))
 
     # 逐結構
@@ -513,10 +573,13 @@ elif args.model:
     if not keep_existing(out, rows):
         with open(out, 'w', newline='', encoding='utf-8') as fh:
             w = csv.writer(fh)
-            w.writerow(['file', 'dice_mean', 'jneg_pct', 'jneg_fg_pct'] + ['label_%d' % l for l in LABELS])
+            # 各種 loss（2026-12-16）加在最後幾欄，舊欄位不動
+            w.writerow(['file', 'dice_mean', 'jneg_pct', 'jneg_fg_pct'] + ['label_%d' % l for l in LABELS]
+                       + loss_header(rows))
             for r in rows:
                 w.writerow([r['file'], '%.6f' % r['dice_mean'], '%.6f' % r['jneg_pct'], '%.6f' % r['jneg_fg_pct']]
-                           + ['%.6f' % r['per'][l] for l in LABELS])
+                           + ['%.6f' % r['per'][l] for l in LABELS]
+                           + ['%.6f' % x for x in loss_values(r)])
         print()
         print('  CSV -> %s' % out)
     if args.surface:
@@ -541,15 +604,18 @@ else:
         dm, jn, jf = summarize(rows, 'epoch %04d' % ep)
         nc = float(np.mean([r['ncc_loss'] for r in rows]))
         print('  %-14s 影像項（NCC loss）%.6f   %.0f 秒（每位 %.1f 秒）' % ('', nc, time.time() - t0, (time.time() - t0) / len(rows)))
-        curve.append((ep, dm, jn, jf, nc))
+        lm = summarize_losses(rows)
+        curve.append((ep, dm, jn, jf, nc, lm[1:], loss_header(rows)[1:]))
 
     import csv
     out = args.out_csv or os.path.join(md, 'dice_curve%s.csv' % _split_suffix(args.test_dir))
     with open(out, 'w', newline='', encoding='utf-8') as fh:
         w = csv.writer(fh)
         # ncc_loss（2026-10-22 加）放最後一欄：舊程式都用欄名讀，不受影響
-        w.writerow(['epoch', 'dice_mean', 'jneg_pct', 'jneg_fg_pct', 'ncc_loss'])
-        w.writerows([[e, '%.6f' % d, '%.6f' % j, '%.6f' % jf, '%.6f' % nc] for e, d, j, jf, nc in curve])
+        # 各種 loss（2026-12-16）：grad_loss、total_loss、grad_1…n 加在 ncc_loss 後面
+        w.writerow(['epoch', 'dice_mean', 'jneg_pct', 'jneg_fg_pct', 'ncc_loss'] + curve[0][6])
+        w.writerows([[e, '%.6f' % d, '%.6f' % j, '%.6f' % jf, '%.6f' % nc] + ['%.6f' % x for x in lm]
+                     for e, d, j, jf, nc, lm, _ in curve])
     print()
     print('  CSV -> %s' % out)
 
