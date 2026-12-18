@@ -215,3 +215,23 @@
 - 理由：使用者：「評估一下改半精度的 TRAIN 可行性」→「先加並實測」
 - 照原作的規矩：VoxelMorph 原作單精度；混合精度是我們自己定的（DWP 原作是 fp16 混合精度）
 - 來源：使用者（2026-12-16）
+
+## 2026-12-16｜四顆重練（s42_2000）改用 --amp 混合精度
+- 做法：AI `D:\chengyun\night\s42_train.cmd`、`s42_check.cmd` 的共同參數加 `--amp`，其他不變；四顆 `--check-only` 通過（12-16）。排程照舊沒建、沒開跑
+- 理由：使用者：「好」（回 Claude：「決定要用 --amp 的話，s42_train.cmd 要加上這個參數」）
+- ⚠️ AI 全尺寸實測（速度、顯存、練幾輪後 val Dice 跟單精度比）還沒做；同日那條「AI 實測後再決定」改成：先照 --amp 準備，開跑前或剛開跑時看前幾輪
+- 四顆彼此精度相同、可比；跟舊的 500 輪模型、pyramid＋C（單精度）比時多一個不同點
+- 來源：使用者（2026-12-16）
+
+## 2026-12-18｜5060ti 合併版掃完後，接著掃 pyramid（v3_freesurfer_pyramid）每一輪的 val
+- 做法：排程 `chengyun_val_pyramid`（`night\val_pyramid.cmd`）12-18 21:52 已執行，每 10 分鐘看一次合併版的 `dice_0500_val.csv` 出來沒，出來後掃 pyramid 第 0～500 輪，每輪一份 `models\v3_freesurfer_pyramid\val_every\dice_NNNN_val.csv`，算法同合併版
+- 理由：使用者：「這個下一個可以接著 v3_freesurfer_pyramid 去 val 每一個 epoch 嗎（之前只有 val 每五個 epoch）」
+- 來源：使用者（2026-12-18）
+
+## 2026-12-18｜四顆重練（s42_2000）延後；AI 改先練串 3 顆 v3_freesurfer_cascade3_rcn_s42：500 輪、seed 42、--amp
+- 做法：同 12-09 的串 3 顆指令（`--arch cascade --n-cascades 3 --stage vxm --rcn --grad-checkpoint`，顯存上限 0.85），加 `--seed 42 --amp`；換新名字 `_s42`，因為 AI 上還留著舊的 `log\v3_freesurfer_cascade3_rcn.txt`，同名會接在舊 log 後面。AI 上已備好 `night\c3s42_train.cmd`、`c3s42_train.xml`、`c3s42_check.cmd`，`--check-only` 通過；沒建排程、沒開跑（AI 顯卡 12-18 仍被同學占用：98%、11.7 GB）
+- 筆電試跑（--crop 96 112 96、4 步）：串 3 顆＋--grad-checkpoint＋--amp 跑得起來，每步 0.79 → 0.50 秒，顯存峰值 1.13 → 0.76 GB，沒跳步
+- 之後要練更多輪：`--resume` 加大 `--epochs` 接著練；Adam、GradScaler 狀態和抽受試者順序都接得上（見 `methods/training.md`、train_arch.py 檔頭）
+- 理由：使用者：「這個先延後，你還記得我們要做 cascade 3 顆嗎，我們改成先做這個，先跑 500 epoch……可以用 --amp」；seed 42 是 Claude 照 pyramid＋C、s42_2000 的慣例加的
+- 注意：跟串 2 顆（cascade 單獨，500 輪、沒 seed、單精度）比時，除了顆數還差 seed 與精度
+- 來源：使用者（2026-12-18）
