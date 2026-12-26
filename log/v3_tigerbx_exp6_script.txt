@@ -1,5 +1,5 @@
 # v3_tigerbx_exp6 訓練指令記錄
-# 執行時間: 2026-11-21 23:11:17
+# 執行時間: 2026-11-24 05:00:09
 # 機器: AI
 # 資料: v3_tigerbx_preprocessed (train 1061 / test 131, grouping=none)
 # 由 ASD/run_train.py 產生

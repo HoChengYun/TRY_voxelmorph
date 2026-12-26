@@ -1,0 +1,301 @@
+
+==============================================================================
+  Dice 評估
+==============================================================================
+  atlas      : atlas_mni152_09c_v3.npz  (192, 224, 192)
+  atlas seg  : atlas_mni152_09c_v3_seg_aparc+aseg.npz  44 種標籤
+  評估結構   : 30 個（labels.npz）
+  皮質       : --merge-cortex（1000～1999 → 3、2000～2999 → 42，atlas 與受試者都併）
+  測試資料   : data\v3_freesurfer_preprocessed\test  130 筆
+  裝置       : cuda
+C:\Users\user\workspace\TRY_voxelmorph\vxm_env\lib\site-packages\torch\functional.py:505: UserWarning: torch.meshgrid: in an upcoming release, it will be required to pass the indexing argument. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\TensorShape.cpp:4383.)
+  return _VF.meshgrid(tensors, **kwargs)  # type: ignore[attr-defined]
+
+  模型 : models\v3_freesurfer_cascade3_rcn_s42\0452.pt
+
+    A022.npz                       Dice 0.8076  HD95 2.74 mm  SDlogJ 0.7068  folding（非背景）0.0058%
+    A034.npz                       Dice 0.8151  HD95 2.40 mm  SDlogJ 0.6944  folding（非背景）0.0023%
+    A062.npz                       Dice 0.8211  HD95 2.30 mm  SDlogJ 0.6781  folding（非背景）0.0026%
+    D025.npz                       Dice 0.8195  HD95 2.39 mm  SDlogJ 0.6514  folding（非背景）0.0025%
+    D031.npz                       Dice 0.8251  HD95 2.72 mm  SDlogJ 0.6146  folding（非背景）0.0029%
+    D032.npz                       Dice 0.8151  HD95 2.24 mm  SDlogJ 0.6330  folding（非背景）0.0011%
+    D040.npz                       Dice 0.8146  HD95 2.71 mm  SDlogJ 0.6673  folding（非背景）0.0021%
+    D055.npz                       Dice 0.8195  HD95 2.40 mm  SDlogJ 0.6036  folding（非背景）0.0011%
+    EDP001.npz                     Dice 0.8294  HD95 1.99 mm  SDlogJ 0.5882  folding（非背景）0.0019%
+    EDP012.npz                     Dice 0.8245  HD95 2.13 mm  SDlogJ 0.6470  folding（非背景）0.0016%
+    EDP014.npz                     Dice 0.8225  HD95 2.12 mm  SDlogJ 0.6126  folding（非背景）0.0026%
+    EDP015.npz                     Dice 0.8259  HD95 2.14 mm  SDlogJ 0.6213  folding（非背景）0.0025%
+    EDP021.npz                     Dice 0.8268  HD95 2.15 mm  SDlogJ 0.6022  folding（非背景）0.0017%
+    HP_IA013.npz                   Dice 0.8310  HD95 2.11 mm  SDlogJ 0.6072  folding（非背景）0.0031%
+    HP_IA026.npz                   Dice 0.8257  HD95 2.12 mm  SDlogJ 0.6368  folding（非背景）0.0026%
+    HP_IA043.npz                   Dice 0.8259  HD95 1.98 mm  SDlogJ 0.6467  folding（非背景）0.0023%
+    HP_IA049.npz                   Dice 0.8440  HD95 1.79 mm  SDlogJ 0.5896  folding（非背景）0.0022%
+    HP_IA055.npz                   Dice 0.8409  HD95 2.05 mm  SDlogJ 0.6128  folding（非背景）0.0024%
+    IXI021-Guys-0703.npz           Dice 0.8414  HD95 1.92 mm  SDlogJ 0.6000  folding（非背景）0.0020%
+    IXI025-Guys-0852.npz           Dice 0.8380  HD95 2.55 mm  SDlogJ 0.6100  folding（非背景）0.0020%
+    IXI037-Guys-0704.npz           Dice 0.8390  HD95 2.11 mm  SDlogJ 0.5998  folding（非背景）0.0023%
+    IXI043-Guys-0714.npz           Dice 0.8297  HD95 2.14 mm  SDlogJ 0.5917  folding（非背景）0.0019%
+    IXI050-Guys-0711.npz           Dice 0.8381  HD95 2.13 mm  SDlogJ 0.6109  folding（非背景）0.0031%
+    IXI056-HH-1327.npz             Dice 0.8189  HD95 2.37 mm  SDlogJ 0.6301  folding（非背景）0.0028%
+    IXI060-Guys-0709.npz           Dice 0.8409  HD95 1.98 mm  SDlogJ 0.6013  folding（非背景）0.0025%
+    IXI078-Guys-0751.npz           Dice 0.8454  HD95 2.43 mm  SDlogJ 0.5998  folding（非背景）0.0019%
+    IXI086-Guys-0728.npz           Dice 0.8224  HD95 2.04 mm  SDlogJ 0.6182  folding（非背景）0.0018%
+    IXI093-HH-1359.npz             Dice 0.8254  HD95 2.50 mm  SDlogJ 0.6533  folding（非背景）0.0036%
+    IXI108-Guys-0865.npz           Dice 0.8309  HD95 2.63 mm  SDlogJ 0.6144  folding（非背景）0.0022%
+    IXI116-Guys-0739.npz           Dice 0.8356  HD95 1.99 mm  SDlogJ 0.6361  folding（非背景）0.0035%
+    IXI118-Guys-0764.npz           Dice 0.8451  HD95 1.81 mm  SDlogJ 0.6016  folding（非背景）0.0018%
+    IXI173-HH-1590.npz             Dice 0.8312  HD95 2.74 mm  SDlogJ 0.6003  folding（非背景）0.0008%
+    IXI182-Guys-0792.npz           Dice 0.8441  HD95 2.15 mm  SDlogJ 0.5860  folding（非背景）0.0017%
+    IXI189-Guys-0799.npz           Dice 0.8364  HD95 2.02 mm  SDlogJ 0.5924  folding（非背景）0.0018%
+    IXI191-Guys-0801.npz           Dice 0.8455  HD95 1.91 mm  SDlogJ 0.6323  folding（非背景）0.0036%
+    IXI206-HH-1650.npz             Dice 0.8313  HD95 2.22 mm  SDlogJ 0.6054  folding（非背景）0.0019%
+    IXI208-Guys-0808.npz           Dice 0.8426  HD95 1.99 mm  SDlogJ 0.5965  folding（非背景）0.0051%
+    IXI211-HH-1568.npz             Dice 0.8351  HD95 2.11 mm  SDlogJ 0.6361  folding（非背景）0.0029%
+    IXI218-HH-1815.npz             Dice 0.8240  HD95 2.81 mm  SDlogJ 0.6008  folding（非背景）0.0023%
+    IXI221-HH-1606.npz             Dice 0.8163  HD95 2.32 mm  SDlogJ 0.6386  folding（非背景）0.0031%
+    IXI228-Guys-0822.npz           Dice 0.8377  HD95 1.91 mm  SDlogJ 0.6226  folding（非背景）0.0045%
+    IXI242-HH-1722.npz             Dice 0.8309  HD95 2.51 mm  SDlogJ 0.6378  folding（非背景）0.0024%
+    IXI244-Guys-0841.npz           Dice 0.8329  HD95 2.16 mm  SDlogJ 0.5647  folding（非背景）0.0021%
+    IXI249-Guys-1072.npz           Dice 0.8355  HD95 2.08 mm  SDlogJ 0.6478  folding（非背景）0.0035%
+    IXI259-HH-1804.npz             Dice 0.8332  HD95 2.41 mm  SDlogJ 0.6186  folding（非背景）0.0024%
+    IXI263-HH-1684.npz             Dice 0.8030  HD95 2.85 mm  SDlogJ 0.6439  folding（非背景）0.0022%
+    IXI265-Guys-0845.npz           Dice 0.8321  HD95 1.95 mm  SDlogJ 0.6076  folding（非背景）0.0009%
+    IXI289-Guys-0864.npz           Dice 0.8411  HD95 2.07 mm  SDlogJ 0.5988  folding（非背景）0.0027%
+    IXI299-Guys-0893.npz           Dice 0.8324  HD95 2.53 mm  SDlogJ 0.6057  folding（非背景）0.0010%
+    IXI303-IOP-0968.npz            Dice 0.8290  HD95 2.36 mm  SDlogJ 0.6368  folding（非背景）0.0040%
+    IXI332-IOP-1134-T1.npz         Dice 0.8129  HD95 2.58 mm  SDlogJ 0.6446  folding（非背景）0.0013%
+    IXI336-Guys-0904-T1.npz        Dice 0.8405  HD95 1.96 mm  SDlogJ 0.6330  folding（非背景）0.0028%
+    IXI340-IOP-0915-T1.npz         Dice 0.8232  HD95 2.20 mm  SDlogJ 0.6433  folding（非背景）0.0024%
+    IXI380-Guys-0944-T1.npz        Dice 0.8424  HD95 1.89 mm  SDlogJ 0.6101  folding（非背景）0.0022%
+    IXI411-Guys-0959-T1.npz        Dice 0.8258  HD95 2.31 mm  SDlogJ 0.6536  folding（非背景）0.0032%
+    IXI416-Guys-1051-T1.npz        Dice 0.8423  HD95 2.39 mm  SDlogJ 0.6280  folding（非背景）0.0032%
+    IXI426-IOP-1011-T1.npz         Dice 0.7679  HD95 3.35 mm  SDlogJ 0.6289  folding（非背景）0.0016%
+    IXI427-IOP-1012-T1.npz         Dice 0.8279  HD95 2.01 mm  SDlogJ 0.6578  folding（非背景）0.0030%
+    IXI428-Guys-0996-T1.npz        Dice 0.8291  HD95 2.07 mm  SDlogJ 0.6044  folding（非背景）0.0022%
+    IXI431-Guys-0986-T1.npz        Dice 0.8311  HD95 2.06 mm  SDlogJ 0.6285  folding（非背景）0.0024%
+    IXI436-HH-2153-T1.npz          Dice 0.8326  HD95 2.14 mm  SDlogJ 0.6243  folding（非背景）0.0015%
+    IXI450-Guys-1093-T1.npz        Dice 0.8260  HD95 2.32 mm  SDlogJ 0.6506  folding（非背景）0.0036%
+    IXI463-IOP-1043.npz            Dice 0.7940  HD95 3.04 mm  SDlogJ 0.6672  folding（非背景）0.0021%
+    IXI469-IOP-1136.npz            Dice 0.8288  HD95 1.93 mm  SDlogJ 0.6189  folding（非背景）0.0013%
+    IXI500-Guys-1017.npz           Dice 0.8227  HD95 2.25 mm  SDlogJ 0.6410  folding（非背景）0.0026%
+    IXI528-Guys-1073.npz           Dice 0.8400  HD95 2.01 mm  SDlogJ 0.6346  folding（非背景）0.0054%
+    IXI538-HH-2411.npz             Dice 0.8092  HD95 2.76 mm  SDlogJ 0.6689  folding（非背景）0.0024%
+    IXI556-HH-2452.npz             Dice 0.8186  HD95 2.64 mm  SDlogJ 0.6733  folding（非背景）0.0032%
+    IXI561-IOP-1152.npz            Dice 0.7924  HD95 3.03 mm  SDlogJ 0.6372  folding（非背景）0.0025%
+    IXI565-HH-2534.npz             Dice 0.8301  HD95 2.03 mm  SDlogJ 0.6472  folding（非背景）0.0020%
+    IXI571-IOP-1154.npz            Dice 0.8299  HD95 2.13 mm  SDlogJ 0.6663  folding（非背景）0.0028%
+    IXI582-Guys-1127.npz           Dice 0.8379  HD95 1.87 mm  SDlogJ 0.6271  folding（非背景）0.0020%
+    IXI605-HH-2598-T1.npz          Dice 0.8255  HD95 2.44 mm  SDlogJ 0.6361  folding（非背景）0.0018%
+    IXI607-Guys-1097-T1.npz        Dice 0.8055  HD95 2.75 mm  SDlogJ 0.6872  folding（非背景）0.0035%
+    IXI642-Guys-1104-T1.npz        Dice 0.8151  HD95 2.05 mm  SDlogJ 0.6344  folding（非背景）0.0017%
+    IXI662-Guys-1120-T1.npz        Dice 0.8395  HD95 1.90 mm  SDlogJ 0.6117  folding（非背景）0.0017%
+    MRS0070.npz                    Dice 0.8288  HD95 2.14 mm  SDlogJ 0.6404  folding（非背景）0.0026%
+    MRS0090.npz                    Dice 0.8246  HD95 2.26 mm  SDlogJ 0.6080  folding（非背景）0.0021%
+    MRS0104-2.npz                  Dice 0.8308  HD95 2.17 mm  SDlogJ 0.6178  folding（非背景）0.0025%
+    MRS0271-2.npz                  Dice 0.8205  HD95 2.68 mm  SDlogJ 0.6049  folding（非背景）0.0018%
+    MRS0280-2.npz                  Dice 0.8284  HD95 2.22 mm  SDlogJ 0.6104  folding（非背景）0.0017%
+    MRS0321.npz                    Dice 0.8252  HD95 2.04 mm  SDlogJ 0.6137  folding（非背景）0.0017%
+    MRS0490-2.npz                  Dice 0.8187  HD95 2.33 mm  SDlogJ 0.6379  folding（非背景）0.0022%
+    PILOT001.npz                   Dice 0.8318  HD95 1.95 mm  SDlogJ 0.6406  folding（非背景）0.0047%
+    PILOT004.npz                   Dice 0.8283  HD95 1.95 mm  SDlogJ 0.6379  folding（非背景）0.0036%
+    PILOT011.npz                   Dice 0.8302  HD95 1.90 mm  SDlogJ 0.6261  folding（非背景）0.0021%
+    PILOT020.npz                   Dice 0.8268  HD95 2.13 mm  SDlogJ 0.6530  folding（非背景）0.0032%
+    PILOT044.npz                   Dice 0.8248  HD95 2.04 mm  SDlogJ 0.6062  folding（非背景）0.0020%
+    T008.npz                       Dice 0.8149  HD95 2.57 mm  SDlogJ 0.6563  folding（非背景）0.0012%
+    T013.npz                       Dice 0.8174  HD95 2.51 mm  SDlogJ 0.6519  folding（非背景）0.0025%
+    T037.npz                       Dice 0.8208  HD95 2.22 mm  SDlogJ 0.6710  folding（非背景）0.0029%
+    T053.npz                       Dice 0.8232  HD95 2.20 mm  SDlogJ 0.6724  folding（非背景）0.0028%
+    T054.npz                       Dice 0.8158  HD95 2.37 mm  SDlogJ 0.6681  folding（非背景）0.0049%
+    T070.npz                       Dice 0.8188  HD95 3.07 mm  SDlogJ 0.7051  folding（非背景）0.0047%
+    T073.npz                       Dice 0.8191  HD95 2.15 mm  SDlogJ 0.7223  folding（非背景）0.0041%
+    T076.npz                       Dice 0.8179  HD95 2.33 mm  SDlogJ 0.7199  folding（非背景）0.0013%
+    T079.npz                       Dice 0.8079  HD95 2.78 mm  SDlogJ 0.6885  folding（非背景）0.0025%
+    T091.npz                       Dice 0.8147  HD95 2.60 mm  SDlogJ 0.7252  folding（非背景）0.0029%
+    T099.npz                       Dice 0.8195  HD95 2.22 mm  SDlogJ 0.6449  folding（非背景）0.0012%
+    T108.npz                       Dice 0.8084  HD95 2.43 mm  SDlogJ 0.6819  folding（非背景）0.0028%
+    VNT010.npz                     Dice 0.8275  HD95 2.24 mm  SDlogJ 0.6231  folding（非背景）0.0030%
+    VNT024.npz                     Dice 0.8231  HD95 2.58 mm  SDlogJ 0.6296  folding（非背景）0.0026%
+    VNT029.npz                     Dice 0.8223  HD95 2.26 mm  SDlogJ 0.6067  folding（非背景）0.0012%
+    VNT040.npz                     Dice 0.8334  HD95 2.00 mm  SDlogJ 0.6245  folding（非背景）0.0029%
+    VNT047.npz                     Dice 0.8259  HD95 2.10 mm  SDlogJ 0.6188  folding（非背景）0.0022%
+    VNT049.npz                     Dice 0.8346  HD95 2.06 mm  SDlogJ 0.6037  folding（非背景）0.0021%
+    VNT062.npz                     Dice 0.8313  HD95 2.04 mm  SDlogJ 0.6328  folding（非背景）0.0055%
+    sub-0004.npz                   Dice 0.8291  HD95 2.01 mm  SDlogJ 0.6465  folding（非背景）0.0042%
+    sub-0007.npz                   Dice 0.8392  HD95 2.03 mm  SDlogJ 0.6313  folding（非背景）0.0020%
+    sub-0019.npz                   Dice 0.8289  HD95 2.17 mm  SDlogJ 0.6160  folding（非背景）0.0031%
+    sub-0024.npz                   Dice 0.8332  HD95 2.29 mm  SDlogJ 0.6700  folding（非背景）0.0050%
+    sub-0045.npz                   Dice 0.8333  HD95 2.00 mm  SDlogJ 0.5932  folding（非背景）0.0018%
+    sub-0046.npz                   Dice 0.8321  HD95 2.02 mm  SDlogJ 0.6026  folding（非背景）0.0028%
+    sub-0047.npz                   Dice 0.8341  HD95 1.93 mm  SDlogJ 0.6371  folding（非背景）0.0038%
+    sub-0065.npz                   Dice 0.8288  HD95 1.91 mm  SDlogJ 0.6087  folding（非背景）0.0020%
+    sub-0098.npz                   Dice 0.8341  HD95 2.09 mm  SDlogJ 0.6249  folding（非背景）0.0029%
+    sub-0100.npz                   Dice 0.8163  HD95 2.16 mm  SDlogJ 0.5997  folding（非背景）0.0017%
+    sub-0127.npz                   Dice 0.8192  HD95 2.18 mm  SDlogJ 0.6616  folding（非背景）0.0064%
+    sub-0148.npz                   Dice 0.8300  HD95 1.96 mm  SDlogJ 0.6260  folding（非背景）0.0043%
+    sub-0154.npz                   Dice 0.8294  HD95 1.98 mm  SDlogJ 0.6168  folding（非背景）0.0019%
+    sub-0159.npz                   Dice 0.8353  HD95 2.03 mm  SDlogJ 0.6032  folding（非背景）0.0025%
+    sub-0163.npz                   Dice 0.8302  HD95 2.60 mm  SDlogJ 0.6155  folding（非背景）0.0014%
+    sub-0181.npz                   Dice 0.8333  HD95 2.00 mm  SDlogJ 0.6264  folding（非背景）0.0041%
+    sub-0186.npz                   Dice 0.8171  HD95 2.31 mm  SDlogJ 0.6450  folding（非背景）0.0033%
+    sub-0196.npz                   Dice 0.8284  HD95 2.23 mm  SDlogJ 0.6511  folding（非背景）0.0069%
+    sub-0204.npz                   Dice 0.8256  HD95 2.02 mm  SDlogJ 0.6513  folding（非背景）0.0049%
+    sub-0230.npz                   Dice 0.8331  HD95 2.16 mm  SDlogJ 0.6281  folding（非背景）0.0017%
+    sub-0243.npz                   Dice 0.8337  HD95 2.08 mm  SDlogJ 0.6227  folding（非背景）0.0031%
+    sub-0260.npz                   Dice 0.8398  HD95 1.96 mm  SDlogJ 0.6070  folding（非背景）0.0037%
+    sub-0280.npz                   Dice 0.8356  HD95 1.92 mm  SDlogJ 0.6014  folding（非背景）0.0012%
+  受試者                                        Dice    folding
+  A022.npz                                 0.8076    0.0058%
+  A034.npz                                 0.8151    0.0023%
+  A062.npz                                 0.8211    0.0026%
+  D025.npz                                 0.8195    0.0025%
+  D031.npz                                 0.8251    0.0029%
+  D032.npz                                 0.8151    0.0011%
+  D040.npz                                 0.8146    0.0021%
+  D055.npz                                 0.8195    0.0011%
+  EDP001.npz                               0.8294    0.0019%
+  EDP012.npz                               0.8245    0.0016%
+  EDP014.npz                               0.8225    0.0026%
+  EDP015.npz                               0.8259    0.0025%
+  EDP021.npz                               0.8268    0.0017%
+  HP_IA013.npz                             0.8310    0.0031%
+  HP_IA026.npz                             0.8257    0.0026%
+  HP_IA043.npz                             0.8259    0.0023%
+  HP_IA049.npz                             0.8440    0.0022%
+  HP_IA055.npz                             0.8409    0.0024%
+  IXI021-Guys-0703.npz                     0.8414    0.0020%
+  IXI025-Guys-0852.npz                     0.8380    0.0020%
+  IXI037-Guys-0704.npz                     0.8390    0.0023%
+  IXI043-Guys-0714.npz                     0.8297    0.0019%
+  IXI050-Guys-0711.npz                     0.8381    0.0031%
+  IXI056-HH-1327.npz                       0.8189    0.0028%
+  IXI060-Guys-0709.npz                     0.8409    0.0025%
+  IXI078-Guys-0751.npz                     0.8454    0.0019%
+  IXI086-Guys-0728.npz                     0.8224    0.0018%
+  IXI093-HH-1359.npz                       0.8254    0.0036%
+  IXI108-Guys-0865.npz                     0.8309    0.0022%
+  IXI116-Guys-0739.npz                     0.8356    0.0035%
+  IXI118-Guys-0764.npz                     0.8451    0.0018%
+  IXI173-HH-1590.npz                       0.8312    0.0008%
+  IXI182-Guys-0792.npz                     0.8441    0.0017%
+  IXI189-Guys-0799.npz                     0.8364    0.0018%
+  IXI191-Guys-0801.npz                     0.8455    0.0036%
+  IXI206-HH-1650.npz                       0.8313    0.0019%
+  IXI208-Guys-0808.npz                     0.8426    0.0051%
+  IXI211-HH-1568.npz                       0.8351    0.0029%
+  IXI218-HH-1815.npz                       0.8240    0.0023%
+  IXI221-HH-1606.npz                       0.8163    0.0031%
+  IXI228-Guys-0822.npz                     0.8377    0.0045%
+  IXI242-HH-1722.npz                       0.8309    0.0024%
+  IXI244-Guys-0841.npz                     0.8329    0.0021%
+  IXI249-Guys-1072.npz                     0.8355    0.0035%
+  IXI259-HH-1804.npz                       0.8332    0.0024%
+  IXI263-HH-1684.npz                       0.8030    0.0022%
+  IXI265-Guys-0845.npz                     0.8321    0.0009%
+  IXI289-Guys-0864.npz                     0.8411    0.0027%
+  IXI299-Guys-0893.npz                     0.8324    0.0010%
+  IXI303-IOP-0968.npz                      0.8290    0.0040%
+  IXI332-IOP-1134-T1.npz                   0.8129    0.0013%
+  IXI336-Guys-0904-T1.npz                  0.8405    0.0028%
+  IXI340-IOP-0915-T1.npz                   0.8232    0.0024%
+  IXI380-Guys-0944-T1.npz                  0.8424    0.0022%
+  IXI411-Guys-0959-T1.npz                  0.8258    0.0032%
+  IXI416-Guys-1051-T1.npz                  0.8423    0.0032%
+  IXI426-IOP-1011-T1.npz                   0.7679    0.0016%
+  IXI427-IOP-1012-T1.npz                   0.8279    0.0030%
+  IXI428-Guys-0996-T1.npz                  0.8291    0.0022%
+  IXI431-Guys-0986-T1.npz                  0.8311    0.0024%
+  IXI436-HH-2153-T1.npz                    0.8326    0.0015%
+  IXI450-Guys-1093-T1.npz                  0.8260    0.0036%
+  IXI463-IOP-1043.npz                      0.7940    0.0021%
+  IXI469-IOP-1136.npz                      0.8288    0.0013%
+  IXI500-Guys-1017.npz                     0.8227    0.0026%
+  IXI528-Guys-1073.npz                     0.8400    0.0054%
+  IXI538-HH-2411.npz                       0.8092    0.0024%
+  IXI556-HH-2452.npz                       0.8186    0.0032%
+  IXI561-IOP-1152.npz                      0.7924    0.0025%
+  IXI565-HH-2534.npz                       0.8301    0.0020%
+  IXI571-IOP-1154.npz                      0.8299    0.0028%
+  IXI582-Guys-1127.npz                     0.8379    0.0020%
+  IXI605-HH-2598-T1.npz                    0.8255    0.0018%
+  IXI607-Guys-1097-T1.npz                  0.8055    0.0035%
+  IXI642-Guys-1104-T1.npz                  0.8151    0.0017%
+  IXI662-Guys-1120-T1.npz                  0.8395    0.0017%
+  MRS0070.npz                              0.8288    0.0026%
+  MRS0090.npz                              0.8246    0.0021%
+  MRS0104-2.npz                            0.8308    0.0025%
+  MRS0271-2.npz                            0.8205    0.0018%
+  MRS0280-2.npz                            0.8284    0.0017%
+  MRS0321.npz                              0.8252    0.0017%
+  MRS0490-2.npz                            0.8187    0.0022%
+  PILOT001.npz                             0.8318    0.0047%
+  PILOT004.npz                             0.8283    0.0036%
+  PILOT011.npz                             0.8302    0.0021%
+  PILOT020.npz                             0.8268    0.0032%
+  PILOT044.npz                             0.8248    0.0020%
+  T008.npz                                 0.8149    0.0012%
+  T013.npz                                 0.8174    0.0025%
+  T037.npz                                 0.8208    0.0029%
+  T053.npz                                 0.8232    0.0028%
+  T054.npz                                 0.8158    0.0049%
+  T070.npz                                 0.8188    0.0047%
+  T073.npz                                 0.8191    0.0041%
+  T076.npz                                 0.8179    0.0013%
+  T079.npz                                 0.8079    0.0025%
+  T091.npz                                 0.8147    0.0029%
+  T099.npz                                 0.8195    0.0012%
+  T108.npz                                 0.8084    0.0028%
+  VNT010.npz                               0.8275    0.0030%
+  VNT024.npz                               0.8231    0.0026%
+  VNT029.npz                               0.8223    0.0012%
+  VNT040.npz                               0.8334    0.0029%
+  VNT047.npz                               0.8259    0.0022%
+  VNT049.npz                               0.8346    0.0021%
+  VNT062.npz                               0.8313    0.0055%
+  sub-0004.npz                             0.8291    0.0042%
+  sub-0007.npz                             0.8392    0.0020%
+  sub-0019.npz                             0.8289    0.0031%
+  sub-0024.npz                             0.8332    0.0050%
+  sub-0045.npz                             0.8333    0.0018%
+  sub-0046.npz                             0.8321    0.0028%
+  sub-0047.npz                             0.8341    0.0038%
+  sub-0065.npz                             0.8288    0.0020%
+  sub-0098.npz                             0.8341    0.0029%
+  sub-0100.npz                             0.8163    0.0017%
+  sub-0127.npz                             0.8192    0.0064%
+  sub-0148.npz                             0.8300    0.0043%
+  sub-0154.npz                             0.8294    0.0019%
+  sub-0159.npz                             0.8353    0.0025%
+  sub-0163.npz                             0.8302    0.0014%
+  sub-0181.npz                             0.8333    0.0041%
+  sub-0186.npz                             0.8171    0.0033%
+  sub-0196.npz                             0.8284    0.0069%
+  sub-0204.npz                             0.8256    0.0049%
+  sub-0230.npz                             0.8331    0.0017%
+  sub-0243.npz                             0.8337    0.0031%
+  sub-0260.npz                             0.8398    0.0037%
+  sub-0280.npz                             0.8356    0.0012%
+  ------------------------------------------------------------
+  平均             Dice 0.8270 ± 0.0113   folding（非背景）0.0027%
+                 影像項 -0.270544   平滑項 0.020179（0.005647 + 0.006467 + 0.008065）   總計 -0.250365（λ = 1）
+  耗時 774.6 秒
+
+  逐結構 Dice（30 個）：
+      2:0.890         3:0.818         4:0.889         7:0.825         8:0.911
+     10:0.897        11:0.858        12:0.808        13:0.791        14:0.827
+     15:0.853        16:0.920        17:0.854        18:0.827        24:0.742
+     28:0.847        31:0.464        41:0.892        42:0.817        43:0.889
+     46:0.816        47:0.910        49:0.890        50:0.850        51:0.853
+     52:0.829        53:0.864        54:0.848        60:0.832        63:0.499
+
+  CSV -> models\v3_freesurfer_cascade3_rcn_s42\test_loss\dice_0452_test.csv
+
+  HD95   2.237 ± 0.294 mm（30 個結構平均，再平均 130 位）
+  SDlogJ 0.6319 ± 0.0297
+  folding：分母整個影像 0.0006%；分母 atlas 非背景 0.0027%
+  CSV -> models\v3_freesurfer_cascade3_rcn_s42\test_loss\surface_0452.csv
+
+==============================================================================
+  ⚠️ 解讀提醒：atlas 是 152 顆腦的非線性平均，結構邊界比個體模糊，
+     存在系統性天花板 —— 即使配準完美 Dice 也達不到 1.0。
+     絕對值會低於論文（0.75 量級），但方法間的相對比較仍然有效。
+==============================================================================

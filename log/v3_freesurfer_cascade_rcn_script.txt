@@ -1,0 +1,9 @@
+# v3_freesurfer_cascade_rcn 訓練指令記錄（ASD/colab_train.py 產生，每次開跑或接著練各記一筆）
+# 資料: v3_freesurfer_preprocessed (train 1061)
+
+# [2026-12-06 15:08:45] 機器：Colab，NVIDIA L4（22 GB）；從頭開始
+PYTORCH_CUDA_ALLOC_CONF=per_process_memory_fraction:0.9 /usr/bin/python3 ASD/train_arch.py /content/data/v3_freesurfer_preprocessed/train --atlas /content/TRY_voxelmorph/IXI/atlas_mni152_09c_v3.npz --model-dir /content/drive/MyDrive/vxm_colab/models/v3_freesurfer_cascade_rcn --epochs 500 --steps-per-epoch 100 --gpu 0 --image-loss ncc --lambda 1.0 --int-steps 7 --int-downsize 1 --arch cascade --n-cascades 2 --stage vxm --rcn
+
+# [2026-12-07 14:01:06] 機器：Colab，NVIDIA L4（22 GB）；從第 187 輪接著練
+PYTORCH_CUDA_ALLOC_CONF=per_process_memory_fraction:0.9 /usr/bin/python3 ASD/train_arch.py /content/data/v3_freesurfer_preprocessed/train --atlas /content/TRY_voxelmorph/IXI/atlas_mni152_09c_v3.npz --model-dir /content/drive/MyDrive/vxm_colab/models/v3_freesurfer_cascade_rcn --epochs 500 --steps-per-epoch 100 --gpu 0 --image-loss ncc --lambda 1.0 --int-steps 7 --int-downsize 1 --arch cascade --n-cascades 2 --stage vxm --rcn --load-model /content/drive/MyDrive/vxm_colab/models/v3_freesurfer_cascade_rcn/0187.pt --initial-epoch 187
+
